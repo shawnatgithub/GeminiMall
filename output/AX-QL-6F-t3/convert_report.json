@@ -1,0 +1,230 @@
+{
+  "source": "CADFiles\\GLA面积线20260713(更新版)\\DXFfromT3Sliced\\AX-QL-6F-area_t3.dxf",
+  "dxf_version": "AC1032",
+  "units": "mm(INSUNITS=4) → SVG m",
+  "crop_bbox_mm": [
+    1508255.5793584604,
+    115001.00210767872,
+    1896241.1349335948,
+    329137.63984134
+  ],
+  "svg_size_m": [
+    388.0,
+    214.1
+  ],
+  "svg_bytes": 197465,
+  "labels_outside_shops_dropped": 33,
+  "kept_entities": {
+    "facade": 735,
+    "cores": 405,
+    "voids": 141,
+    "axes": 10,
+    "columns": 123,
+    "walls": 970,
+    "zones": 20
+  },
+  "out_of_crop": 252,
+  "dropped_top": [
+    [
+      "0",
+      3823
+    ],
+    [
+      "text_noise",
+      1138
+    ],
+    [
+      "AX-TL-core-6F$0$LOL314__ Window",
+      704
+    ],
+    [
+      "AX-QL-RF-N-plan$0$A-RAIN",
+      430
+    ],
+    [
+      "AX-QL-RF-N-plan$0$S-0-BEAM",
+      421
+    ],
+    [
+      "SX-QL-2-PLAN-RF$0$S-0-BEAM-CON",
+      375
+    ],
+    [
+      "AX-QL-N-ZTS-RF$0$DIM_ELEV",
+      363
+    ],
+    [
+      "AX-QL-RF-N-plan$0$A-0-光伏板",
+      319
+    ],
+    [
+      "AX-QL-N-ZTS-RF$0$A-ANN0-ELEV",
+      237
+    ],
+    [
+      "AX-QL-RF-N-plan$0$A-ROOF",
+      220
+    ],
+    [
+      "HATCH",
+      191
+    ],
+    [
+      "AX-QL-RF-S-plan$0$A-ROOF",
+      184
+    ],
+    [
+      "AX-QL-RF-N-plan$0$AX-QL-RF-S-plan$0$glass玻璃幕墙",
+      109
+    ],
+    [
+      "SX-QL-2-PLAN-RF$0$S-1-DETL-CRSR",
+      103
+    ],
+    [
+      "AX-QL-RF-S-plan$0$A-0-MODY",
+      100
+    ]
+  ],
+  "unrecoverable_proxy_entities": 0,
+  "proxy_layers_top": [],
+  "zones": [
+    {
+      "id": "L6-ZONE-01",
+      "area_m2": 30.21,
+      "cx_m": 1841.33,
+      "cy_m": 307.4,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-02",
+      "area_m2": 9.12,
+      "cx_m": 1856.64,
+      "cy_m": 311.24,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-03",
+      "area_m2": 45.9,
+      "cx_m": 1849.12,
+      "cy_m": 299.46,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-04",
+      "area_m2": 66.55,
+      "cx_m": 1808.89,
+      "cy_m": 285.11,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-05",
+      "area_m2": 53.73,
+      "cx_m": 1831.92,
+      "cy_m": 279.76,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-06",
+      "area_m2": 83.29,
+      "cx_m": 1840.07,
+      "cy_m": 264.41,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-07",
+      "area_m2": 19.72,
+      "cx_m": 1871.96,
+      "cy_m": 262.31,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-08",
+      "area_m2": 19.3,
+      "cx_m": 1878.18,
+      "cy_m": 253.53,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-09",
+      "area_m2": 38.88,
+      "cx_m": 1822.98,
+      "cy_m": 236.79,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-10",
+      "area_m2": 9.12,
+      "cx_m": 1577.97,
+      "cy_m": 208.52,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-11",
+      "area_m2": 30.21,
+      "cx_m": 1562.66,
+      "cy_m": 204.67,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-12",
+      "area_m2": 45.9,
+      "cx_m": 1570.45,
+      "cy_m": 196.73,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-13",
+      "area_m2": 66.55,
+      "cx_m": 1530.22,
+      "cy_m": 182.39,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-14",
+      "area_m2": 53.73,
+      "cx_m": 1553.25,
+      "cy_m": 177.03,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-15",
+      "area_m2": 83.29,
+      "cx_m": 1561.4,
+      "cy_m": 161.69,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-16",
+      "area_m2": 19.72,
+      "cx_m": 1593.29,
+      "cy_m": 159.59,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-17",
+      "area_m2": 19.3,
+      "cx_m": 1599.52,
+      "cy_m": 150.8,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L6-ZONE-18",
+      "area_m2": 38.88,
+      "cx_m": 1544.32,
+      "cy_m": 134.06,
+      "source_layer": "店铺分区"
+    }
+  ],
+  "zone_total_area_m2": 733.4,
+  "checks": {
+    "zones_closed": true,
+    "zone_ids_unique": true,
+    "svg_zone_ids_match": true,
+    "no_script_external_refs": true,
+    "space_codes_pending": 18
+  },
+  "warnings": [
+    "店铺分区无编码文字, 18 个分区需人工对照招商图填写 space_code (见 zones_mapping.csv)"
+  ]
+}

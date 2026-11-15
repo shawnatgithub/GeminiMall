@@ -1,0 +1,2175 @@
+{
+ "level": "L1",
+ "source_hand_svg": "L1平面图_未完成.svg",
+ "source_dxf": "AX-QL-1F-area_t3-转T3.dxf",
+ "coord": "CAD mm (与 DXF 同一坐标系)",
+ "align": {
+  "flip": true,
+  "scale": 696.9856,
+  "rot_deg": 110.2648,
+  "res_med_m": 0.047,
+  "res_max_m": 0.2519,
+  "n_used": 38
+ },
+ "seeds": [
+  {
+   "id": "塔楼大堂",
+   "name": "塔楼大堂",
+   "category": "P_LOBBY",
+   "category_cn": "客梯厅/大堂",
+   "cad_mm": [
+    595351.9,
+    4242092.0
+   ],
+   "svg_m": [
+    -151.18,
+    -3981.681
+   ],
+   "hand_area_m2": 2761413.0,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 3993.57,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL127",
+   "name": "NL127",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    895157.8,
+    77531.7
+   ],
+   "svg_m": [
+    148.626,
+    182.879
+   ],
+   "hand_area_m2": 216.8,
+   "in_zone": "L1-ZONE-31",
+   "zone_cad_text": "NL127",
+   "wall_dist_m": 5.08,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL126",
+   "name": "NL126",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    885458.5,
+    82142.3
+   ],
+   "svg_m": [
+    138.927,
+    178.269
+   ],
+   "hand_area_m2": 163.4,
+   "in_zone": "L1-ZONE-30",
+   "zone_cad_text": "NL126",
+   "wall_dist_m": 5.19,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL125",
+   "name": "NL125",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    875262.3,
+    74507.4
+   ],
+   "svg_m": [
+    128.731,
+    185.904
+   ],
+   "hand_area_m2": 116.5,
+   "in_zone": "L1-ZONE-34",
+   "zone_cad_text": "NL125",
+   "wall_dist_m": 4.21,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL124",
+   "name": "NL124",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    870574.6,
+    65032.9
+   ],
+   "svg_m": [
+    124.043,
+    195.378
+   ],
+   "hand_area_m2": 98.9,
+   "in_zone": "L1-ZONE-33",
+   "zone_cad_text": "NL124",
+   "wall_dist_m": 3.66,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL123",
+   "name": "NL123",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    865753.1,
+    58907.1
+   ],
+   "svg_m": [
+    119.221,
+    201.504
+   ],
+   "hand_area_m2": 117.4,
+   "in_zone": "L1-ZONE-38",
+   "zone_cad_text": "NL123",
+   "wall_dist_m": 3.75,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL122",
+   "name": "NL122",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    862082.6,
+    52994.4
+   ],
+   "svg_m": [
+    115.551,
+    207.417
+   ],
+   "hand_area_m2": 93.8,
+   "in_zone": "L1-ZONE-37",
+   "zone_cad_text": "NL122",
+   "wall_dist_m": 2.88,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL121",
+   "name": "NL121",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    853535.3,
+    50417.9
+   ],
+   "svg_m": [
+    107.004,
+    209.993
+   ],
+   "hand_area_m2": 140.2,
+   "in_zone": "L1-ZONE-39",
+   "zone_cad_text": "NL121",
+   "wall_dist_m": 4.08,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL120",
+   "name": "NL120",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    845133.0,
+    44996.1
+   ],
+   "svg_m": [
+    98.601,
+    215.415
+   ],
+   "hand_area_m2": 160.2,
+   "in_zone": "L1-ZONE-41",
+   "zone_cad_text": "NL120",
+   "wall_dist_m": 4.87,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL119",
+   "name": "NL119",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    832013.4,
+    34971.2
+   ],
+   "svg_m": [
+    85.482,
+    225.44
+   ],
+   "hand_area_m2": 142.2,
+   "in_zone": "L1-ZONE-40",
+   "zone_cad_text": "NL119",
+   "wall_dist_m": 4.26,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL118",
+   "name": "NL118",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    797730.2,
+    32773.2
+   ],
+   "svg_m": [
+    51.198,
+    227.638
+   ],
+   "hand_area_m2": 1467.7,
+   "in_zone": "L1-ZONE-42",
+   "zone_cad_text": "NL118",
+   "wall_dist_m": 14.66,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL117",
+   "name": "NL117",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    817349.8,
+    56809.6
+   ],
+   "svg_m": [
+    70.818,
+    203.601
+   ],
+   "hand_area_m2": 82.8,
+   "in_zone": "L1-ZONE-35",
+   "zone_cad_text": "NL117",
+   "wall_dist_m": 3.98,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL116",
+   "name": "NL116",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    825463.4,
+    58659.6
+   ],
+   "svg_m": [
+    78.932,
+    201.751
+   ],
+   "hand_area_m2": 48.6,
+   "in_zone": "L1-ZONE-36",
+   "zone_cad_text": "NL116",
+   "wall_dist_m": 2.01,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL115",
+   "name": "NL115",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    836374.8,
+    71827.2
+   ],
+   "svg_m": [
+    89.843,
+    188.584
+   ],
+   "hand_area_m2": 153.0,
+   "in_zone": "L1-ZONE-32",
+   "zone_cad_text": "NL115",
+   "wall_dist_m": 5.81,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL114",
+   "name": "NL114",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    844775.8,
+    79491.5
+   ],
+   "svg_m": [
+    98.244,
+    180.92
+   ],
+   "hand_area_m2": 112.2,
+   "in_zone": "L1-ZONE-29",
+   "zone_cad_text": "NL114",
+   "wall_dist_m": 4.66,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL113",
+   "name": "NL113",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    849709.6,
+    91025.5
+   ],
+   "svg_m": [
+    103.178,
+    169.386
+   ],
+   "hand_area_m2": 186.8,
+   "in_zone": "L1-ZONE-28",
+   "zone_cad_text": "NL113",
+   "wall_dist_m": 5.77,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL112",
+   "name": "NL112",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    851772.8,
+    103852.0
+   ],
+   "svg_m": [
+    105.241,
+    156.559
+   ],
+   "hand_area_m2": 226.6,
+   "in_zone": "L1-ZONE-26",
+   "zone_cad_text": "NL112",
+   "wall_dist_m": 6.6,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL111",
+   "name": "NL111",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    851671.2,
+    124199.3
+   ],
+   "svg_m": [
+    105.139,
+    136.212
+   ],
+   "hand_area_m2": 161.4,
+   "in_zone": "L1-ZONE-23",
+   "zone_cad_text": "NL111",
+   "wall_dist_m": 5.16,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL110",
+   "name": "NL110",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    847872.1,
+    133250.2
+   ],
+   "svg_m": [
+    101.34,
+    127.161
+   ],
+   "hand_area_m2": 113.7,
+   "in_zone": "L1-ZONE-20",
+   "zone_cad_text": "NL110",
+   "wall_dist_m": 3.89,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL109",
+   "name": "NL109",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    843636.5,
+    140180.7
+   ],
+   "svg_m": [
+    97.105,
+    120.23
+   ],
+   "hand_area_m2": 155.3,
+   "in_zone": "L1-ZONE-18",
+   "zone_cad_text": "NL109",
+   "wall_dist_m": 3.86,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL108",
+   "name": "NL108",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    844050.7,
+    150053.7
+   ],
+   "svg_m": [
+    97.519,
+    110.357
+   ],
+   "hand_area_m2": 176.0,
+   "in_zone": "L1-ZONE-16",
+   "zone_cad_text": "NL108",
+   "wall_dist_m": 4.82,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL107",
+   "name": "NL107",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    841302.0,
+    158259.3
+   ],
+   "svg_m": [
+    94.77,
+    102.152
+   ],
+   "hand_area_m2": 80.8,
+   "in_zone": "L1-ZONE-13",
+   "zone_cad_text": "NL107",
+   "wall_dist_m": 3.52,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL106",
+   "name": "NL106",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    836298.0,
+    170489.0
+   ],
+   "svg_m": [
+    89.766,
+    89.922
+   ],
+   "hand_area_m2": 155.0,
+   "in_zone": "L1-ZONE-10",
+   "zone_cad_text": "NL106",
+   "wall_dist_m": 5.42,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL105",
+   "name": "NL105",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    831793.6,
+    182430.9
+   ],
+   "svg_m": [
+    85.262,
+    77.98
+   ],
+   "hand_area_m2": 133.1,
+   "in_zone": "L1-ZONE-09",
+   "zone_cad_text": "NL105",
+   "wall_dist_m": 5.32,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL104",
+   "name": "NL104",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    827696.6,
+    195531.9
+   ],
+   "svg_m": [
+    81.165,
+    64.879
+   ],
+   "hand_area_m2": 100.6,
+   "in_zone": "L1-ZONE-06",
+   "zone_cad_text": "NL104",
+   "wall_dist_m": 4.46,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL103",
+   "name": "NL103",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    824479.8,
+    203737.2
+   ],
+   "svg_m": [
+    77.948,
+    56.674
+   ],
+   "hand_area_m2": 86.6,
+   "in_zone": "L1-ZONE-05",
+   "zone_cad_text": "NL103",
+   "wall_dist_m": 3.88,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL102",
+   "name": "NL102",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    826110.5,
+    217500.3
+   ],
+   "svg_m": [
+    79.579,
+    42.911
+   ],
+   "hand_area_m2": 148.4,
+   "in_zone": "L1-ZONE-02",
+   "zone_cad_text": "NL102",
+   "wall_dist_m": 5.04,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL101b",
+   "name": "NL101b",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    834928.3,
+    222170.2
+   ],
+   "svg_m": [
+    88.397,
+    38.241
+   ],
+   "hand_area_m2": 88.1,
+   "in_zone": "L1-ZONE-03",
+   "zone_cad_text": "",
+   "wall_dist_m": 3.95,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL101a",
+   "name": "NL101a",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    844462.3,
+    232402.6
+   ],
+   "svg_m": [
+    97.931,
+    28.008
+   ],
+   "hand_area_m2": 359.0,
+   "in_zone": "L1-ZONE-01",
+   "zone_cad_text": "",
+   "wall_dist_m": 8.14,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL140",
+   "name": "NL140",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    861678.9,
+    210287.9
+   ],
+   "svg_m": [
+    115.147,
+    50.123
+   ],
+   "hand_area_m2": 279.0,
+   "in_zone": "L1-ZONE-04",
+   "zone_cad_text": "NL140",
+   "wall_dist_m": 7.15,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL139",
+   "name": "NL139",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    859310.0,
+    196988.5
+   ],
+   "svg_m": [
+    112.778,
+    63.423
+   ],
+   "hand_area_m2": 101.7,
+   "in_zone": "L1-ZONE-07",
+   "zone_cad_text": "NL139",
+   "wall_dist_m": 4.31,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL138",
+   "name": "NL138",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    859799.7,
+    188119.0
+   ],
+   "svg_m": [
+    113.268,
+    72.292
+   ],
+   "hand_area_m2": 119.1,
+   "in_zone": "L1-ZONE-08",
+   "zone_cad_text": "NL138",
+   "wall_dist_m": 3.95,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL137",
+   "name": "NL137",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    863896.2,
+    171419.8
+   ],
+   "svg_m": [
+    117.365,
+    88.991
+   ],
+   "hand_area_m2": 141.4,
+   "in_zone": "L1-ZONE-11",
+   "zone_cad_text": "NL137",
+   "wall_dist_m": 3.34,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL136",
+   "name": "NL136",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    864297.1,
+    164186.9
+   ],
+   "svg_m": [
+    117.765,
+    96.224
+   ],
+   "hand_area_m2": 163.2,
+   "in_zone": "L1-ZONE-12",
+   "zone_cad_text": "NL136",
+   "wall_dist_m": 3.24,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL135",
+   "name": "NL135",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    866819.8,
+    157294.4
+   ],
+   "svg_m": [
+    120.288,
+    103.117
+   ],
+   "hand_area_m2": 195.2,
+   "in_zone": "L1-ZONE-14",
+   "zone_cad_text": "NL135",
+   "wall_dist_m": 3.9,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL134B",
+   "name": "NL134B",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    884673.5,
+    155890.4
+   ],
+   "svg_m": [
+    138.142,
+    104.521
+   ],
+   "hand_area_m2": 67.2,
+   "in_zone": "L1-ZONE-15",
+   "zone_cad_text": "",
+   "wall_dist_m": 2.76,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL134A",
+   "name": "NL134A",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    870829.5,
+    150784.6
+   ],
+   "svg_m": [
+    124.298,
+    109.626
+   ],
+   "hand_area_m2": 88.9,
+   "in_zone": "L1-ZONE-17",
+   "zone_cad_text": "",
+   "wall_dist_m": 3.4,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL133",
+   "name": "NL133",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    872895.8,
+    143343.4
+   ],
+   "svg_m": [
+    126.364,
+    117.068
+   ],
+   "hand_area_m2": 104.4,
+   "in_zone": "L1-ZONE-19",
+   "zone_cad_text": "NL133",
+   "wall_dist_m": 4.01,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL132",
+   "name": "NL132",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    873969.1,
+    134569.0
+   ],
+   "svg_m": [
+    127.437,
+    125.842
+   ],
+   "hand_area_m2": 88.1,
+   "in_zone": "L1-ZONE-21",
+   "zone_cad_text": "NL132",
+   "wall_dist_m": 4.3,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL131",
+   "name": "NL131",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    876494.2,
+    126191.9
+   ],
+   "svg_m": [
+    129.962,
+    134.219
+   ],
+   "hand_area_m2": 92.2,
+   "in_zone": "L1-ZONE-22",
+   "zone_cad_text": "NL131",
+   "wall_dist_m": 4.02,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL130",
+   "name": "NL130",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    879085.4,
+    117282.2
+   ],
+   "svg_m": [
+    132.554,
+    143.129
+   ],
+   "hand_area_m2": 68.9,
+   "in_zone": "L1-ZONE-24",
+   "zone_cad_text": "NL130",
+   "wall_dist_m": 3.41,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL129",
+   "name": "NL129",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    882007.7,
+    109561.8
+   ],
+   "svg_m": [
+    135.476,
+    150.849
+   ],
+   "hand_area_m2": 105.9,
+   "in_zone": "L1-ZONE-25",
+   "zone_cad_text": "NL129",
+   "wall_dist_m": 4.45,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "NL128",
+   "name": "NL128",
+   "category": "SHOP",
+   "category_cn": "店铺",
+   "cad_mm": [
+    896258.8,
+    104171.1
+   ],
+   "svg_m": [
+    149.727,
+    156.24
+   ],
+   "hand_area_m2": 142.3,
+   "in_zone": "L1-ZONE-27",
+   "zone_cad_text": "NL128",
+   "wall_dist_m": 3.83,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "中庭中",
+   "name": "中庭中",
+   "category": "ATRIUM",
+   "category_cn": "中庭",
+   "cad_mm": [
+    869745.5,
+    96350.3
+   ],
+   "svg_m": [
+    123.214,
+    164.061
+   ],
+   "hand_area_m2": 1157.3,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 11.85,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "中庭北",
+   "name": "中庭北",
+   "category": "ATRIUM",
+   "category_cn": "中庭",
+   "cad_mm": [
+    841105.2,
+    207803.9
+   ],
+   "svg_m": [
+    94.573,
+    52.607
+   ],
+   "hand_area_m2": 1006.1,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 3.21,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "中庭南",
+   "name": "中庭南",
+   "category": "ATRIUM",
+   "category_cn": "中庭",
+   "cad_mm": [
+    821006.2,
+    43938.5
+   ],
+   "svg_m": [
+    74.474,
+    216.472
+   ],
+   "hand_area_m2": 538.7,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.29,
+   "issues": [
+    "离墙线仅 0.29 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "过渡中庭南",
+   "name": "过渡中庭南",
+   "category": "ATRIUM",
+   "category_cn": "中庭",
+   "cad_mm": [
+    840598.8,
+    57812.9
+   ],
+   "svg_m": [
+    94.067,
+    202.598
+   ],
+   "hand_area_m2": 501.6,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 7.07,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "过渡中庭北",
+   "name": "过渡中庭北",
+   "category": "ATRIUM",
+   "category_cn": "中庭",
+   "cad_mm": [
+    849981.1,
+    173441.0
+   ],
+   "svg_m": [
+    103.449,
+    86.97
+   ],
+   "hand_area_m2": 1035.6,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 8.29,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "客梯井-客梯厅北南侧",
+   "name": "客梯井-客梯厅北南侧",
+   "category": "P_LOBBY",
+   "category_cn": "客梯厅/大堂",
+   "cad_mm": [
+    862036.5,
+    175962.9
+   ],
+   "svg_m": [
+    115.505,
+    84.448
+   ],
+   "hand_area_m2": 15.9,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.94,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "客梯井-客梯厅北北侧",
+   "name": "客梯井-客梯厅北北侧",
+   "category": "P_LOBBY",
+   "category_cn": "客梯厅/大堂",
+   "cad_mm": [
+    861146.9,
+    182888.9
+   ],
+   "svg_m": [
+    114.615,
+    77.522
+   ],
+   "hand_area_m2": 17.6,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.03,
+   "issues": [
+    "离墙线仅 0.03 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "客梯厅北",
+   "name": "客梯厅北",
+   "category": "P_LOBBY",
+   "category_cn": "客梯厅/大堂",
+   "cad_mm": [
+    866452.9,
+    181141.1
+   ],
+   "svg_m": [
+    119.921,
+    79.27
+   ],
+   "hand_area_m2": 40.8,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 1.96,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "客梯厅南",
+   "name": "客梯厅南",
+   "category": "P_LOBBY",
+   "category_cn": "客梯厅/大堂",
+   "cad_mm": [
+    827649.1,
+    71681.4
+   ],
+   "svg_m": [
+    81.117,
+    188.73
+   ],
+   "hand_area_m2": 40.1,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 1.58,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "客梯南",
+   "name": "客梯南",
+   "category": "P_LOBBY",
+   "category_cn": "客梯厅/大堂",
+   "cad_mm": [
+    828645.9,
+    63036.4
+   ],
+   "svg_m": [
+    82.114,
+    197.375
+   ],
+   "hand_area_m2": 25.4,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.78,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "竖井北侧电梯厅北4个",
+   "name": "竖井北侧电梯厅北4个",
+   "category": "SHAFT",
+   "category_cn": "竖井",
+   "cad_mm": [
+    868220.0,
+    187882.3
+   ],
+   "svg_m": [
+    121.688,
+    72.529
+   ],
+   "hand_area_m2": 12.9,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.57,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "竖井北侧电梯厅东3个",
+   "name": "竖井北侧电梯厅东3个",
+   "category": "SHAFT",
+   "category_cn": "竖井",
+   "cad_mm": [
+    875152.8,
+    180485.3
+   ],
+   "svg_m": [
+    128.621,
+    79.926
+   ],
+   "hand_area_m2": 22.6,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.32,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "竖井3北端3个",
+   "name": "竖井3北端3个",
+   "category": "SHAFT",
+   "category_cn": "竖井",
+   "cad_mm": [
+    819553.2,
+    225907.0
+   ],
+   "svg_m": [
+    73.021,
+    34.504
+   ],
+   "hand_area_m2": 18.1,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.33,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "竖井3北端1个中间有柱子",
+   "name": "竖井3北端1个中间有柱子",
+   "category": "SHAFT",
+   "category_cn": "竖井",
+   "cad_mm": [
+    810366.4,
+    220566.2
+   ],
+   "svg_m": [
+    63.835,
+    39.845
+   ],
+   "hand_area_m2": 20.9,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 1.29,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "竖井3北端2个D",
+   "name": "竖井3北端2个D",
+   "category": "SHAFT",
+   "category_cn": "竖井",
+   "cad_mm": [
+    813029.4,
+    188336.7
+   ],
+   "svg_m": [
+    66.498,
+    72.074
+   ],
+   "hand_area_m2": 23.0,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 1.61,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "竖井NL108西侧",
+   "name": "竖井NL108西侧",
+   "category": "SHAFT",
+   "category_cn": "竖井",
+   "cad_mm": [
+    826875.4,
+    149781.5
+   ],
+   "svg_m": [
+    80.344,
+    110.63
+   ],
+   "hand_area_m2": 15.7,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.92,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "竖井西侧靠幕墙",
+   "name": "竖井西侧靠幕墙",
+   "category": "SHAFT",
+   "category_cn": "竖井",
+   "cad_mm": [
+    816603.1,
+    145867.9
+   ],
+   "svg_m": [
+    70.071,
+    114.543
+   ],
+   "hand_area_m2": 11.6,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.9,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "货梯北端1",
+   "name": "货梯北端1",
+   "category": "BOH_LOBBY",
+   "category_cn": "货梯/货梯厅",
+   "cad_mm": [
+    825664.6,
+    228169.8
+   ],
+   "svg_m": [
+    79.133,
+    32.241
+   ],
+   "hand_area_m2": 19.4,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.76,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "货梯北端3",
+   "name": "货梯北端3",
+   "category": "BOH_LOBBY",
+   "category_cn": "货梯/货梯厅",
+   "cad_mm": [
+    813168.8,
+    197123.4
+   ],
+   "svg_m": [
+    66.637,
+    63.288
+   ],
+   "hand_area_m2": 20.5,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.49,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "货梯NL137北侧",
+   "name": "货梯NL137北侧",
+   "category": "BOH_LOBBY",
+   "category_cn": "货梯/货梯厅",
+   "cad_mm": [
+    871114.0,
+    179068.8
+   ],
+   "svg_m": [
+    124.582,
+    81.342
+   ],
+   "hand_area_m2": 10.5,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.69,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "货梯NL107西侧",
+   "name": "货梯NL107西侧",
+   "category": "BOH_LOBBY",
+   "category_cn": "货梯/货梯厅",
+   "cad_mm": [
+    829533.9,
+    152889.8
+   ],
+   "svg_m": [
+    83.002,
+    107.521
+   ],
+   "hand_area_m2": 18.9,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.55,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "消防楼梯北1",
+   "name": "消防楼梯北1",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    830317.3,
+    234050.9
+   ],
+   "svg_m": [
+    83.786,
+    26.36
+   ],
+   "hand_area_m2": 17.5,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.04,
+   "issues": [
+    "离墙线仅 0.04 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯北2",
+   "name": "消防楼梯北2",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    819009.4,
+    230323.6
+   ],
+   "svg_m": [
+    72.478,
+    30.087
+   ],
+   "hand_area_m2": 33.7,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.36,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "消防楼梯北3",
+   "name": "消防楼梯北3",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    801777.8,
+    221330.7
+   ],
+   "svg_m": [
+    55.246,
+    39.08
+   ],
+   "hand_area_m2": 65.5,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.16,
+   "issues": [
+    "离墙线仅 0.16 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯西北1",
+   "name": "消防楼梯西北1",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    806040.8,
+    189882.8
+   ],
+   "svg_m": [
+    59.509,
+    70.528
+   ],
+   "hand_area_m2": 146.9,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.07,
+   "issues": [
+    "离墙线仅 0.07 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯西侧2",
+   "name": "消防楼梯西侧2",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    823128.4,
+    139729.9
+   ],
+   "svg_m": [
+    76.597,
+    120.681
+   ],
+   "hand_area_m2": 36.9,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.03,
+   "issues": [
+    "离墙线仅 0.03 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯西侧1",
+   "name": "消防楼梯西侧1",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    825670.6,
+    132893.3
+   ],
+   "svg_m": [
+    79.139,
+    127.518
+   ],
+   "hand_area_m2": 23.9,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.04,
+   "issues": [
+    "离墙线仅 0.04 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯西侧3",
+   "name": "消防楼梯西侧3",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    817471.7,
+    152674.2
+   ],
+   "svg_m": [
+    70.94,
+    107.737
+   ],
+   "hand_area_m2": 88.0,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.08,
+   "issues": [
+    "离墙线仅 0.08 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯东侧1",
+   "name": "消防楼梯东侧1",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    870392.8,
+    190714.6
+   ],
+   "svg_m": [
+    123.861,
+    69.696
+   ],
+   "hand_area_m2": 58.1,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.05,
+   "issues": [
+    "离墙线仅 0.05 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯东侧NL128北",
+   "name": "消防楼梯东侧NL128北",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    893884.0,
+    113082.0
+   ],
+   "svg_m": [
+    147.352,
+    147.329
+   ],
+   "hand_area_m2": 69.8,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.01,
+   "issues": [
+    "离墙线仅 0.01 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯东侧NL132东",
+   "name": "消防楼梯东侧NL132东",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    887468.6,
+    133583.6
+   ],
+   "svg_m": [
+    140.937,
+    126.827
+   ],
+   "hand_area_m2": 83.4,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.0,
+   "issues": [
+    "离墙线仅 0.0 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯东侧NL134B南侧",
+   "name": "消防楼梯东侧NL134B南侧",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    883855.7,
+    148967.8
+   ],
+   "svg_m": [
+    137.324,
+    111.443
+   ],
+   "hand_area_m2": 39.4,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.05,
+   "issues": [
+    "离墙线仅 0.05 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯东南侧1NL124东侧",
+   "name": "消防楼梯东南侧1NL124东侧",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    881223.5,
+    58560.9
+   ],
+   "svg_m": [
+    134.692,
+    201.85
+   ],
+   "hand_area_m2": 95.0,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.02,
+   "issues": [
+    "离墙线仅 0.02 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯东南侧NL121东侧",
+   "name": "消防楼梯东南侧NL121东侧",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    869461.7,
+    43099.2
+   ],
+   "svg_m": [
+    122.93,
+    217.312
+   ],
+   "hand_area_m2": 96.5,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.06,
+   "issues": [
+    "离墙线仅 0.06 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯东南侧NL120东侧",
+   "name": "消防楼梯东南侧NL120东侧",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    853888.6,
+    28698.8
+   ],
+   "svg_m": [
+    107.357,
+    231.712
+   ],
+   "hand_area_m2": 30.7,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.04,
+   "issues": [
+    "离墙线仅 0.04 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯东南侧NL119东侧1",
+   "name": "消防楼梯东南侧NL119东侧1",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    842918.3,
+    32557.7
+   ],
+   "svg_m": [
+    96.387,
+    227.853
+   ],
+   "hand_area_m2": 35.2,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.07,
+   "issues": [
+    "离墙线仅 0.07 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "消防楼梯东南侧NL119东侧2",
+   "name": "消防楼梯东南侧NL119东侧2",
+   "category": "FIRE_STAIR",
+   "category_cn": "消防楼梯",
+   "cad_mm": [
+    849524.0,
+    20959.3
+   ],
+   "svg_m": [
+    102.992,
+    239.452
+   ],
+   "hand_area_m2": 24.8,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.54,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道北东1",
+   "name": "后勤通道北东1",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    872946.3,
+    196739.4
+   ],
+   "svg_m": [
+    126.415,
+    63.672
+   ],
+   "hand_area_m2": 124.2,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 2.93,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道北东2",
+   "name": "后勤通道北东2",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    879841.4,
+    180022.2
+   ],
+   "svg_m": [
+    133.31,
+    80.389
+   ],
+   "hand_area_m2": 42.2,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 1.48,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道北1",
+   "name": "后勤通道北1",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    825028.1,
+    232809.3
+   ],
+   "svg_m": [
+    78.496,
+    27.602
+   ],
+   "hand_area_m2": 94.6,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 2.25,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道北2",
+   "name": "后勤通道北2",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    807597.2,
+    228045.4
+   ],
+   "svg_m": [
+    61.066,
+    32.366
+   ],
+   "hand_area_m2": 46.1,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.73,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道西北",
+   "name": "后勤通道西北",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    805508.6,
+    209033.0
+   ],
+   "svg_m": [
+    58.977,
+    51.378
+   ],
+   "hand_area_m2": 268.3,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 2.89,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道西NL105西侧",
+   "name": "后勤通道西NL105西侧",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    823360.6,
+    187453.6
+   ],
+   "svg_m": [
+    76.829,
+    72.957
+   ],
+   "hand_area_m2": 86.7,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 1.39,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道西NL107北侧",
+   "name": "后勤通道西NL107北侧",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    815189.9,
+    159584.5
+   ],
+   "svg_m": [
+    68.658,
+    100.827
+   ],
+   "hand_area_m2": 114.9,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 2.46,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道东NL128至NL135",
+   "name": "后勤通道东NL128至NL135",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    887194.2,
+    133802.0
+   ],
+   "svg_m": [
+    140.662,
+    126.609
+   ],
+   "hand_area_m2": 483.3,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.08,
+   "issues": [
+    "离墙线仅 0.08 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "后勤通道东NL128至NL135#2",
+   "name": "后勤通道东NL128至NL135",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    887415.1,
+    133632.5
+   ],
+   "svg_m": [
+    140.883,
+    126.778
+   ],
+   "hand_area_m2": 91.1,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.04,
+   "issues": [
+    "离墙线仅 0.04 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "后勤通道东NL128至NL135#3",
+   "name": "后勤通道东NL128至NL135",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    891895.5,
+    124387.5
+   ],
+   "svg_m": [
+    145.364,
+    136.023
+   ],
+   "hand_area_m2": 23.3,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.11,
+   "issues": [
+    "离墙线仅 0.11 m (疑似压墙)"
+   ],
+   "status": "near_wall"
+  },
+  {
+   "id": "后勤通道西N108西侧",
+   "name": "后勤通道西N108西侧",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    836465.0,
+    151512.6
+   ],
+   "svg_m": [
+    89.933,
+    108.898
+   ],
+   "hand_area_m2": 77.7,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 1.74,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道西NL111南侧",
+   "name": "后勤通道西NL111南侧",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    848088.4,
+    116040.6
+   ],
+   "svg_m": [
+    101.557,
+    144.37
+   ],
+   "hand_area_m2": 90.9,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 2.23,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道西NL111西侧",
+   "name": "后勤通道西NL111西侧",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    838356.2,
+    124273.2
+   ],
+   "svg_m": [
+    91.824,
+    136.138
+   ],
+   "hand_area_m2": 94.6,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 1.96,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道西NL112北侧",
+   "name": "后勤通道西NL112北侧",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    850687.9,
+    112144.4
+   ],
+   "svg_m": [
+    104.156,
+    148.267
+   ],
+   "hand_area_m2": 51.4,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 1.28,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道西NL112西侧",
+   "name": "后勤通道西NL112西侧",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    835900.7,
+    80416.4
+   ],
+   "svg_m": [
+    89.369,
+    179.995
+   ],
+   "hand_area_m2": 114.3,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 1.57,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道NL119至NL121",
+   "name": "后勤通道NL119至NL121",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    860614.5,
+    31514.4
+   ],
+   "svg_m": [
+    114.083,
+    228.897
+   ],
+   "hand_area_m2": 521.6,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 4.44,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道南客梯厅西侧",
+   "name": "后勤通道南客梯厅西侧",
+   "category": "P_LOBBY",
+   "category_cn": "客梯厅/大堂",
+   "cad_mm": [
+    822974.4,
+    74611.5
+   ],
+   "svg_m": [
+    76.443,
+    185.8
+   ],
+   "hand_area_m2": 41.0,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 1.75,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道NL116西侧",
+   "name": "后勤通道NL116西侧",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    819440.5,
+    71029.6
+   ],
+   "svg_m": [
+    72.909,
+    189.381
+   ],
+   "hand_area_m2": 67.5,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 2.69,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道西挨幕墙",
+   "name": "后勤通道西挨幕墙",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    823545.4,
+    145528.9
+   ],
+   "svg_m": [
+    77.014,
+    114.882
+   ],
+   "hand_area_m2": 164.2,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 2.83,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道NL140南侧",
+   "name": "后勤通道NL140南侧",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    866883.1,
+    202964.1
+   ],
+   "svg_m": [
+    120.351,
+    57.447
+   ],
+   "hand_area_m2": 15.5,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 1.22,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道NL118西侧1",
+   "name": "后勤通道NL118西侧1",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    788526.4,
+    48041.7
+   ],
+   "svg_m": [
+    41.995,
+    212.369
+   ],
+   "hand_area_m2": 90.0,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 2.59,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道NL118西侧2",
+   "name": "后勤通道NL118西侧2",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    795850.5,
+    54775.2
+   ],
+   "svg_m": [
+    49.319,
+    205.636
+   ],
+   "hand_area_m2": 59.5,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 2.48,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道NL139东侧",
+   "name": "后勤通道NL139东侧",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    844708.1,
+    15701.4
+   ],
+   "svg_m": [
+    98.176,
+    244.71
+   ],
+   "hand_area_m2": 102.9,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 2.84,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤通道NL118东侧1",
+   "name": "后勤通道NL118东侧1",
+   "category": "BOH_CORRIDOR",
+   "category_cn": "后勤通道",
+   "cad_mm": [
+    787600.7,
+    7765.0
+   ],
+   "svg_m": [
+    41.069,
+    252.646
+   ],
+   "hand_area_m2": 44.5,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.76,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤房间北端1",
+   "name": "后勤房间北端1",
+   "category": "BOH_ROOM",
+   "category_cn": "后勤用房",
+   "cad_mm": [
+    813596.3,
+    205704.9
+   ],
+   "svg_m": [
+    67.065,
+    54.706
+   ],
+   "hand_area_m2": 19.2,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.3,
+   "issues": [],
+   "status": "ok"
+  },
+  {
+   "id": "后勤房间北端2",
+   "name": "后勤房间北端2",
+   "category": "BOH_ROOM",
+   "category_cn": "后勤用房",
+   "cad_mm": [
+    810992.0,
+    206702.8
+   ],
+   "svg_m": [
+    64.46,
+    53.708
+   ],
+   "hand_area_m2": 10.5,
+   "in_zone": null,
+   "zone_cad_text": "",
+   "wall_dist_m": 0.73,
+   "issues": [],
+   "status": "ok"
+  }
+ ],
+ "empty_dxf_zones": []
+}

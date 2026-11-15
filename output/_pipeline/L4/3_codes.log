@@ -1,0 +1,17 @@
+读取上一版映射表: 27 行 (保留其中的人工修改)
+店铺分区 27 个, CAD 编号文字 27 个
+匹配方式: 未找到编号文字 2, 分区内有 2 个编号文字 5, 编号文字在分区内 20
+人工修改 0 个;  正式编码 20/27
+需处理 7 个, 需核对 0 个
+  [处理] (无编号) L4-ZONE-25: 缺编号: 请在'人工修改编号'列填写
+  [处理] (无编号) L4-ZONE-18: 缺编号: 请在'人工修改编号'列填写；分区内有多个编号文字 (NL420+NL421), 请人工指定
+  [处理] (无编号) L4-ZONE-17: 缺编号: 请在'人工修改编号'列填写；分区内有多个编号文字 (NL409 / +NL410), 请人工指定
+  [处理] (无编号) L4-ZONE-19: 缺编号: 请在'人工修改编号'列填写；分区内有多个编号文字 (+NL419 / NL418), 请人工指定
+  [处理] (无编号) L4-ZONE-12: 缺编号: 请在'人工修改编号'列填写；分区内有多个编号文字 (NL424+NL425), 请人工指定
+  [处理] (无编号) L4-ZONE-23: 缺编号: 请在'人工修改编号'列填写
+  [处理] (无编号) L4-ZONE-22: 缺编号: 请在'人工修改编号'列填写；分区内有多个编号文字 (NL416+NL417), 请人工指定
+
+映射表 (用 Excel 修改): D:\Codex\ChoukaiManager\data\L4_shop_mapping.csv
+正式登记表:            D:\Codex\ChoukaiManager\data\L4_spaces.csv
+带编码的 SVG:          D:\Codex\ChoukaiManager\output\shop_codes\L4\L4_base_coded.svg
+核对页:                D:\Codex\ChoukaiManager\output\shop_codes\L4\shop_codes_preview.html

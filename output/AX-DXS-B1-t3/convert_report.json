@@ -1,0 +1,490 @@
+{
+  "source": "CADFiles\\GLA面积线20260713(更新版)\\DXFfromT3Sliced\\AX-DXS-B1-area(G)_t8_t3.dxf",
+  "dxf_version": "AC1032",
+  "units": "mm(INSUNITS=4) → SVG m",
+  "crop_bbox_mm": [
+    721611.2940182085,
+    -37750.37385769165,
+    935509.5966376776,
+    271243.1246015936
+  ],
+  "svg_size_m": [
+    213.9,
+    309.0
+  ],
+  "svg_bytes": 516196,
+  "labels_outside_shops_dropped": 64,
+  "kept_entities": {
+    "labels": 153,
+    "zones": 55,
+    "walls": 5411,
+    "cores": 2225,
+    "facade": 265,
+    "voids": 14,
+    "axes": 127,
+    "columns": 22
+  },
+  "out_of_crop": 14,
+  "dropped_top": [
+    [
+      "0",
+      20880
+    ],
+    [
+      "text_noise",
+      3518
+    ],
+    [
+      "POINT",
+      1452
+    ],
+    [
+      "AX-DSX-B1-WC$0$DPH-SANITRAY",
+      1152
+    ],
+    [
+      "HATCH",
+      1067
+    ],
+    [
+      "AX-DXS-B1-plan$0$A-ANNO-LEAD",
+      733
+    ],
+    [
+      "AX-DXS-B1-plan$0$DIM_ELEV",
+      716
+    ],
+    [
+      "AX-DXS-B1-plan$0$A-ANNO-DIMS",
+      699
+    ],
+    [
+      "AX-DXS-B1-plan$0$修改隔墙",
+      605
+    ],
+    [
+      "AX-DXS-B1-plan$0$暂不砌筑墙体",
+      544
+    ],
+    [
+      "AX-DXS-B1-plan$0$精装中庭",
+      353
+    ],
+    [
+      "Defpoints",
+      286
+    ],
+    [
+      "AX-QL-S-Elevator.dwg$0$A-ANNO-DIMS",
+      231
+    ],
+    [
+      "AX-QL-N-Elevator$0$PUB_DIM",
+      162
+    ],
+    [
+      "AX-DSX-B1-WC$0$DPH-WALL FINISHES",
+      154
+    ]
+  ],
+  "unrecoverable_proxy_entities": 0,
+  "proxy_layers_top": [],
+  "zones": [
+    {
+      "id": "B1-ZONE-01",
+      "area_m2": 1222.22,
+      "cx_m": 846.68,
+      "cy_m": 235.53,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-02",
+      "area_m2": 140.26,
+      "cx_m": 860.32,
+      "cy_m": 225.68,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-03",
+      "area_m2": 315.82,
+      "cx_m": 824.78,
+      "cy_m": 206.93,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-04",
+      "area_m2": 85.03,
+      "cx_m": 864.38,
+      "cy_m": 207.32,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-05",
+      "area_m2": 47.67,
+      "cx_m": 856.99,
+      "cy_m": 196.6,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-06",
+      "area_m2": 51.65,
+      "cx_m": 858.62,
+      "cy_m": 203.8,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-07",
+      "area_m2": 55.72,
+      "cx_m": 871.29,
+      "cy_m": 201.51,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-08",
+      "area_m2": 80.06,
+      "cx_m": 829.89,
+      "cy_m": 189.53,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-09",
+      "area_m2": 84.92,
+      "cx_m": 858.69,
+      "cy_m": 187.27,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-10",
+      "area_m2": 142.42,
+      "cx_m": 833.9,
+      "cy_m": 181.88,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-11",
+      "area_m2": 206.84,
+      "cx_m": 838.58,
+      "cy_m": 171.21,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-12",
+      "area_m2": 99.16,
+      "cx_m": 863.39,
+      "cy_m": 171.61,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-13",
+      "area_m2": 159.62,
+      "cx_m": 871.03,
+      "cy_m": 166.7,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-14",
+      "area_m2": 165.09,
+      "cx_m": 843.01,
+      "cy_m": 160.27,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-15",
+      "area_m2": 399.03,
+      "cx_m": 876.08,
+      "cy_m": 157.14,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-16",
+      "area_m2": 241.24,
+      "cx_m": 845.09,
+      "cy_m": 144.26,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-17",
+      "area_m2": 58.52,
+      "cx_m": 872.09,
+      "cy_m": 144.66,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-18",
+      "area_m2": 102.92,
+      "cx_m": 851.12,
+      "cy_m": 134.9,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-19",
+      "area_m2": 48.81,
+      "cx_m": 856.49,
+      "cy_m": 125.58,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-20",
+      "area_m2": 74.24,
+      "cx_m": 874.05,
+      "cy_m": 134.98,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-21",
+      "area_m2": 42.08,
+      "cx_m": 875.61,
+      "cy_m": 127.46,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-22",
+      "area_m2": 43.28,
+      "cx_m": 858.8,
+      "cy_m": 118.28,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-23",
+      "area_m2": 58.43,
+      "cx_m": 878.38,
+      "cy_m": 117.24,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-24",
+      "area_m2": 506.23,
+      "cx_m": 851.46,
+      "cy_m": 109.85,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-25",
+      "area_m2": 79.16,
+      "cx_m": 881.15,
+      "cy_m": 111.08,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-26",
+      "area_m2": 35.18,
+      "cx_m": 905.69,
+      "cy_m": 105.7,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-27",
+      "area_m2": 96.16,
+      "cx_m": 882.47,
+      "cy_m": 101.46,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-28",
+      "area_m2": 35.89,
+      "cx_m": 888.29,
+      "cy_m": 100.48,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-29",
+      "area_m2": 43.62,
+      "cx_m": 897.06,
+      "cy_m": 103.19,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-30",
+      "area_m2": 60.99,
+      "cx_m": 912.33,
+      "cy_m": 103.87,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-31",
+      "area_m2": 62.06,
+      "cx_m": 850.44,
+      "cy_m": 85.69,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-32",
+      "area_m2": 133.32,
+      "cx_m": 854.64,
+      "cy_m": 92.67,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-33",
+      "area_m2": 40.95,
+      "cx_m": 917.07,
+      "cy_m": 88.59,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-34",
+      "area_m2": 43.04,
+      "cx_m": 847.8,
+      "cy_m": 77.82,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-35",
+      "area_m2": 29.41,
+      "cx_m": 874.58,
+      "cy_m": 77.18,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-36",
+      "area_m2": 42.3,
+      "cx_m": 905.8,
+      "cy_m": 77.66,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-37",
+      "area_m2": 20.37,
+      "cx_m": 912.96,
+      "cy_m": 83.21,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-38",
+      "area_m2": 62.41,
+      "cx_m": 839.04,
+      "cy_m": 70.6,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-39",
+      "area_m2": 37.0,
+      "cx_m": 844.23,
+      "cy_m": 72.78,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-40",
+      "area_m2": 64.14,
+      "cx_m": 868.42,
+      "cy_m": 66.82,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-41",
+      "area_m2": 34.35,
+      "cx_m": 879.06,
+      "cy_m": 74.12,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-42",
+      "area_m2": 57.9,
+      "cx_m": 884.98,
+      "cy_m": 70.17,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-43",
+      "area_m2": 46.9,
+      "cx_m": 891.55,
+      "cy_m": 71.38,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-44",
+      "area_m2": 138.01,
+      "cx_m": 902.49,
+      "cy_m": 69.43,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-45",
+      "area_m2": 36.66,
+      "cx_m": 818.46,
+      "cy_m": 55.55,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-46",
+      "area_m2": 62.54,
+      "cx_m": 825.57,
+      "cy_m": 60.71,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-47",
+      "area_m2": 55.79,
+      "cx_m": 859.28,
+      "cy_m": 55.61,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-48",
+      "area_m2": 69.75,
+      "cx_m": 863.49,
+      "cy_m": 60.83,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-49",
+      "area_m2": 93.99,
+      "cx_m": 810.91,
+      "cy_m": 51.55,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-50",
+      "area_m2": 50.83,
+      "cx_m": 855.7,
+      "cy_m": 51.29,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-51",
+      "area_m2": 98.76,
+      "cx_m": 843.15,
+      "cy_m": 37.0,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-52",
+      "area_m2": 135.87,
+      "cx_m": 849.72,
+      "cy_m": 42.05,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-53",
+      "area_m2": 142.49,
+      "cx_m": 823.81,
+      "cy_m": 25.72,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-54",
+      "area_m2": 71.79,
+      "cx_m": 832.92,
+      "cy_m": 32.15,
+      "source_layer": "260128商业线"
+    },
+    {
+      "id": "B1-ZONE-55",
+      "area_m2": 4397.31,
+      "cx_m": 788.77,
+      "cy_m": 19.27,
+      "source_layer": "260128商业线"
+    }
+  ],
+  "zone_total_area_m2": 10810.2,
+  "checks": {
+    "zones_closed": true,
+    "zone_ids_unique": true,
+    "svg_zone_ids_match": true,
+    "no_script_external_refs": true,
+    "space_codes_pending": 55
+  },
+  "warnings": [
+    "260128商业线无编码文字, 55 个分区需人工对照招商图填写 space_code (见 zones_mapping.csv)"
+  ]
+}

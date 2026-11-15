@@ -1,0 +1,6 @@
+已按 --force-root 覆盖: L1_base.svg
+SVG: D:\Codex\ChoukaiManager\output\AX-QL-1F-t3\L1_base.svg (850 KB), 画布 171.5×262.3 m
+保留实体: {'voids': 66, 'zones': 42, 'cores': 5031, 'labels': 118, 'columns': 875, 'axes': 272, 'walls': 4183, 'facade': 2396}
+分区: 42 个, 总面积 7090.96 ㎡
+对账表: D:\Codex\ChoukaiManager\output\AX-QL-1F-t3\zones_mapping.csv
+报告: D:\Codex\ChoukaiManager\output\AX-QL-1F-t3\convert_report.json

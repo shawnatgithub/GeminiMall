@@ -1,0 +1,34 @@
+{
+ "floor": "B1",
+ "source": "D:\\Codex\\ChoukaiManager\\output\\shop_codes\\B1\\B1_base_coded.svg",
+ "gates": {
+  "spaces_reconciled": true,
+  "ids_unique": true,
+  "codes_unique": true,
+  "uids_injected": true,
+  "element_budget": true,
+  "no_inline_style": true,
+  "no_script": true,
+  "size_budget": true
+ },
+ "fixed": [
+  {
+   "id": "B1-ZONE-27",
+   "reason": "Self-intersection[168.125839675644 167.415059108022]",
+   "area_before": 96.165,
+   "area_after": 96.165
+  }
+ ],
+ "errors": [],
+ "removed_layers": [
+  "layer-axes",
+  "layer-facade",
+  "layer-walls",
+  "layer-cores"
+ ],
+ "element_count": 304,
+ "size_bytes": 57825,
+ "space_count": 55,
+ "passed": true,
+ "output": "D:\\Codex\\ChoukaiManager\\svg\\release\\B1_release.svg"
+}

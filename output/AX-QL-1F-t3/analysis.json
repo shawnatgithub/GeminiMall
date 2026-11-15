@@ -1,0 +1,4561 @@
+{
+  "file": "AX-QL-1F-area_t3-转T3.dxf",
+  "dxf_version": "AC1032",
+  "encoding": "gbk",
+  "insunits": 4,
+  "extmin": [
+    527569.9327566506,
+    -2414889.215505031,
+    -911.5703720008023
+  ],
+  "extmax": [
+    1513195.387807827,
+    899426.7187960643,
+    440.9852423848537
+  ],
+  "layouts": {
+    "Model": 4349,
+    "布局1": 0,
+    "布局2": 0
+  },
+  "entity_type_totals": [
+    [
+      "LINE",
+      3653
+    ],
+    [
+      "INSERT",
+      332
+    ],
+    [
+      "LWPOLYLINE",
+      160
+    ],
+    [
+      "TEXT",
+      128
+    ],
+    [
+      "DIMENSION",
+      35
+    ],
+    [
+      "HATCH",
+      20
+    ],
+    [
+      "ARC",
+      19
+    ],
+    [
+      "CIRCLE",
+      2
+    ]
+  ],
+  "modelspace_entities": 4349,
+  "layers": [
+    {
+      "name": "AX-QL-1F-N-plan$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 1459
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 926
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-WALL-ALC",
+      "color": 33,
+      "off": false,
+      "frozen": false,
+      "entities": 750
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-STAIR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 189
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-FIRE-DOOR",
+      "color": 22,
+      "off": false,
+      "frozen": false,
+      "entities": 177
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-WALL-ALC",
+      "color": 33,
+      "off": false,
+      "frozen": false,
+      "entities": 115
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-FIRE-DOOR",
+      "color": 22,
+      "off": false,
+      "frozen": false,
+      "entities": 82
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-ANNO-LEAD",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 66
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$DIM_LEAD",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 48
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$DIM_SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 48
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-0-MODY",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 48
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-DETL-THIN",
+      "color": 151,
+      "off": false,
+      "frozen": false,
+      "entities": 39
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 26
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-HDRL",
+      "color": 205,
+      "off": false,
+      "frozen": false,
+      "entities": 25
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$PUB_DIM",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 24
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-HOLE",
+      "color": 11,
+      "off": false,
+      "frozen": false,
+      "entities": 23
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$H-DIM_MODI",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 20
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-C2C3C7-1F-Plan$0$Ax-C3-QL-5F-Plan$0$A-ANN0-ELEV",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 19
+    },
+    {
+      "name": "0",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 17
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-DOWN",
+      "color": 77,
+      "off": false,
+      "frozen": false,
+      "entities": 17
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$Ax-QT-C2C3-1F$0$A-FIRE-DOOR-TEXT",
+      "color": 22,
+      "off": false,
+      "frozen": false,
+      "entities": 15
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 12
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 12
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$A-LATRINE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 12
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$$0$COLUMN",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 12
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 11
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 11
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 10
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-ANNO-DIMS",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 10
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$H-DUCT-排油烟管",
+      "color": 11,
+      "off": false,
+      "frozen": false,
+      "entities": 9
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$AX-QL-4F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$Ax-1-hxt-Pbzc-D1$0$A-Fixt",
+      "color": 81,
+      "off": false,
+      "frozen": false,
+      "entities": 8
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-C3-QL-5F-Plan$0$A-ANN0-ELEV",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 8
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$DIM_ELEV",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 6
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-HOLE",
+      "color": 11,
+      "off": false,
+      "frozen": false,
+      "entities": 6
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$A-0-MODY",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 6
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-WBLK",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 5
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-HDRL",
+      "color": 205,
+      "off": false,
+      "frozen": false,
+      "entities": 5
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-DETL-METAL",
+      "color": 41,
+      "off": false,
+      "frozen": false,
+      "entities": 4
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$Ax-1-hxt-Pbzc-D1$0$A-Fixt",
+      "color": 81,
+      "off": false,
+      "frozen": false,
+      "entities": 4
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$$1$A-BEAM",
+      "color": 40,
+      "off": false,
+      "frozen": false,
+      "entities": 3
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-ROAD-CENT",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 3
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-WBLK",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 3
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-DETL-METAL",
+      "color": 41,
+      "off": false,
+      "frozen": false,
+      "entities": 3
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-QT-C2C3-1F$0$A-FIRE-DOOR-TEXT",
+      "color": 22,
+      "off": false,
+      "frozen": false,
+      "entities": 3
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$AX-QL-1F-N-plan$0$A-ROAD-CENT",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 3
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$S-0-BEAM",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 3
+    },
+    {
+      "name": "AX-QL-1F-plan$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 2
+    },
+    {
+      "name": "AX-QL-1F-plan$0$A-ANNO-TITLE",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 2
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$WINDOW_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 2
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$314 window",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 2
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-BEAM",
+      "color": 40,
+      "off": false,
+      "frozen": false,
+      "entities": 2
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$$2$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 2
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$LOL210__External Walls",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 2
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-BEAM",
+      "color": 40,
+      "off": false,
+      "frozen": false,
+      "entities": 2
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$AX-QL-1F-S-plan$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 2
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$AX-QL-WC$0$A-LATRINE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 2
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 2
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 2
+    },
+    {
+      "name": "Defpoints",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "A-ANNO-TITLE",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "A-HOLE",
+      "color": 11,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "面积测量",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$XRF-AR-P-L1-N$0$220 Internal Wall",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-GROUND",
+      "color": 152,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-ANNO-LEAD",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-ANNO-TITLE",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$$0$A-HOLE",
+      "color": 11,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$AX-QL-1F-S-plan$0$A-ANNO-DIMS",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$AX-QL-WC$0$0A-平面看线",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$S-0-COLS",
+      "color": 50,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-ANNO-SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$AED_210276-00_BNDY_N$0$line",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$$4$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$0-结构板控制线",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$S-1-BEAM-SIZE",
+      "color": 25,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$0-DPH-建筑意见",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 1
+    },
+    {
+      "name": "A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-plan$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-SURFACE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$SURFACE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$3T_WOOD",
+      "color": 21,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-FIRE-DOOR-TEXT",
+      "color": 22,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$建-三维-玻璃",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$建-三维-窗框",
+      "color": 42,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$建-三维-窗台板",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$建-门窗编号",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$WALL",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-ANNO-DIMS",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$Ax-C2C3C7-1F-Plan$0$Ax-1-hxt-Pbzc-D1$0$Ax-1-hxt-Pbzc-D1$0$A-Fixt",
+      "color": 81,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$DIM_SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-EVTR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$A-ANNO-SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-red$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-red$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-red$0$AED_210276-00_BNDY_N$0$line",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-WINDOW-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-FIRE-DOOR-TEXT",
+      "color": 22,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$A-SURFACE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$A-WINDOW-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$A-HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$A-LATRINE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$A-Fixt",
+      "color": 81,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$SURFACE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$H-TH_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$AX-QL-WC$0$00-立面看线",
+      "color": 255,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$建-门窗编号",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$建-三维-玻璃",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$建-三维-窗框",
+      "color": 42,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$建-三维-窗台板",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-C2C3C7-1F-Plan$0$Ax-C3-QL-5F-Plan$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$A-LATRINE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$Ax-C3-QL-5F-Plan$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-ZTS-1F$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-ZTS-1F$0$XRF-AR-P-L2-N$0$送审关闭-卫生间洁具",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-ZTS-1F$0$A-HOLE",
+      "color": 11,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-ZTS-1F$0$SPACE",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-ZTS-1F$0$SPACE_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-ZTS-1F$0$Ax-C3-QL-5F-Plan$0$A-ANN0-ELEV",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-ZTS-1F$0$Ax-C3-QL-5F-Plan$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-ZTS-1F$0$A-SPACE",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-ZTS-1F$0$Ax-C2C3C7-1F-Plan$0$Ax-C3-QL-5F-Plan$0$A-ANN0-ELEV",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-ZTS-1F$0$Ax-C2C3C7-1F-Plan$0$Ax-C3-QL-5F-Plan$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$DIM_SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$A-STAIR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$A-HDRL",
+      "color": 205,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$A-RAIL",
+      "color": 163,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$A-ANNO-SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$A-WBLK",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$DIM_ELEV",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$A-HOLE",
+      "color": 11,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C3-QL-Elevator$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C3-QL-Elevator$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C3-QL-Elevator$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C3-QL-Elevator$0$A-SURFACE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C3-QL-Elevator$0$A-EVTR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C3-QL-Elevator$0$A-WINDOW-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C3-QL-Elevator$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C3-QL-Elevator$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C3-QL-Elevator$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C3-QL-Elevator$0$A-FIRE-DOOR-TEXT",
+      "color": 22,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$A-0-本图不打印图层",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C3-QL-Elevator$0$A-HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$A-WBLK",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$PUB_DIM",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$A-HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$A-EVTR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$A-WINDOW-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$A-WBLK",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$A-SURFACE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$A-EVTR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$A-WINDOW-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$A-FIRE-DOOR-TEXT",
+      "color": 22,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$A-0-本图不打印图层",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$A-HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-Elevator$0$PUB_DIM",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$A-WBLK",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$DIM_SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$A-FIRE-DOOR",
+      "color": 22,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$A-STAIR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$A-HDRL",
+      "color": 205,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$SURFACE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$WINDOW_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$A-RAIL",
+      "color": 163,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$WALL",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$DOOR_FIRE_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$A-EVTR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-TL-core-1F$0$A-0-防火分区",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-QL-2-COLS-1F~2F$0$S-0-WALL",
+      "color": 90,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-QL-2-COLS-1F~2F$0$S-0-COLS-PATT",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-QL-2-COLS-1F~2F$0$S-0-WALL-PATT",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-QL-2-COLS-1F~2F$0$S-0-COLS-TEXT",
+      "color": 50,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-QL-2-COLS-1F~2F$0$S-0-WALL-TEXT",
+      "color": 90,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1F~2F-3$0$S-0-COLS",
+      "color": 50,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1F~2F-3$0$S-0-COLD-LZ",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1F~2F-3$0$WALL-HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1F~2F-3$0$WALL",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1F~2F-3$0$S-0-COLS-DASH",
+      "color": 50,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1F~2F-3$0$COLS-HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1F~2F-3$0$S-0-COLD-LZ-JC",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$XRF-AR-P-L2-N$0$送审关闭-卫生间洁具",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-ANNO-DIMS",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-ANNO-LEAD",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-ANNO-SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-HOLE",
+      "color": 11,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-0-MODY",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-ANNO-TITLE",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$Ax-C2C3C7-1F-Plan$0$A-DETL-THIN",
+      "color": 151,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-STAIR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-SURFACE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$DIM_SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-HDRL",
+      "color": 205,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-RAIL",
+      "color": 163,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-ANN0-ELEV",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$Ax-C2C3C7-1F-Plan$0$A-FIRE-LEAD",
+      "color": 22,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$Ax-C2C3C7-1F-Plan$0$DIM_SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$Ax-C2C3C7-1F-Plan$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$AX-QL-1F-N-plan$0$XRF-AR-P-L1-N$0$LOL060__ Hatching",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-BALCONY",
+      "color": 224,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-ROAD-CENT",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$Ax-QT-C2C3-1F$0$A-GROUND",
+      "color": 152,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$Ax-QT-C2C3-1F$0$Ax-Ramp-Detail$0$A-HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-WINDOW-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$A-SPACE",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$SPACE_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$行车道",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$$6$A-STAIR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$$3$A-STAIR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$AX-DXS-B1-stairs$1$A-STAIR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$AX-DXS-B1-stairs$1$A-HDRL",
+      "color": 205,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$AX-DXS-B1-stairs$1$A-RAIL",
+      "color": 163,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$AX-DXS-B1-stairs$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$AX-DXS-B1-stairs$0$DIM_SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$$2$A-STAIR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$SDIM_引标",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$SDIM_公文",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$A-WBLK",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$3T_WOOD",
+      "color": 21,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$WINDOW_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$WALL",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$$AUDIT-BAD-LAYER",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$A-WBLK",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$Ax-C3-QL-Elevator$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$Ax-C3-QL-Elevator$0$A-SURFACE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$Ax-C3-QL-Elevator$0$A-EVTR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$Ax-C3-QL-Elevator$0$A-WINDOW-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$Ax-C3-QL-Elevator$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$Ax-C3-QL-Elevator$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$Ax-C3-QL-Elevator$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$A-0-本图不打印图层",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$A-ANNO-DIMS",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$A-EVTR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$XRF-AR-P-L1-N$0$Retail plan 0928(商铺轮廓调整)$0$220 Internal Wall",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$$2$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$$0$A-EVTR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$$0$Ax-C3-QL-Elevator$0$A-EVTR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$$0$Ax-C3-QL-Elevator$0$A-WINDOW-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$$0$Ax-C3-QL-Elevator$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$$0$Ax-C3-QL-Elevator$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$$0$Ax-C3-QL-Elevator$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$$0$Ax-C3-QL-Elevator$0$A-HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$$0$A-ANNO-DIMS",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$A-ANNO-LEAD",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$A-WBLK",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$A-STAIR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$A-HDRL",
+      "color": 205,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$A-RAIL",
+      "color": 163,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$DIM_SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$PUB_DIM",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$A-ANNO-SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$STAIR",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$DIM_ELEV",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-J-1F-D$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-J-1F-D$0$XRF-AR-P-L2-N$0$送审关闭-卫生间洁具",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-J-1F-D$0$A-HOLE",
+      "color": 11,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$A-WBLK",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$AX-QL-WLK-1F$0$01$0$01$0$LOL214_Curtain Wall",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$AX-QL-WLK-1F$0$01$0$01$0$铝板",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$3T_WOOD",
+      "color": 21,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$A-DETL-METAL",
+      "color": 41,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$AX-QL-WLK-1F$0$01$0$01$0$00_mullion",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$AX-QL-WLK-1F$0$01$0$02$0$00_mullion",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$AX-QL-WLK-1F$0$20240530_L&O",
+      "color": 130,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$AX-QL-WLK-1F$0$AX-QL-WLK-1F$0$01$0$01$0$LOL214_Curtain Wall",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$AX-QL-WLK-1F$0$LOL_百叶",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$AX-TL-core-1F$0$A-WBLK",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$建-门窗编号",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$建-三维-玻璃",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$建-三维-窗框",
+      "color": 42,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$建-三维-窗台板",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1f-ZNQ$0$A-0-DOTE",
+      "color": 16,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1f-ZNQ$0$QBJ_S_Co-阻尼器$0$SLAB_DIM",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1f-ZNQ$0$QBJ_S_Co-阻尼器$0$0-粘滞阻尼器",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-TL-COLS-1F~2F$0$S-0-COLS",
+      "color": 50,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-TL-COLS-1F~2F$0$S-0-WALL",
+      "color": 90,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-TL-COLS-1F~2F$0$S-1-ASIS",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-TL-COLS-1F~2F$0$DIM",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-TL-COLS-1F~2F$0$S-0-WALL-PATT",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-TL-COLS-1F~2F$0$S-0-COLS-PATT",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-QL-2-COLS-1F~2F-XT$0$S-0-COLS",
+      "color": 50,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-QL-2-COLS-1F~2F-XT$0$S-0-WALL",
+      "color": 90,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-QL-2-COLS-1F~2F-XT$0$型钢",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1f~2f-1-xt$0$S-0-COLS",
+      "color": 50,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1f~2f-1-xt$0$A-0-DOTE",
+      "color": 16,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1f~2f-1-tc$0$S-0-COLS-PATT",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$AX-QL-1F-N-plan$0$AX-QL-1F-N-plan$0$Retail plan 0928(商铺轮廓调整)$0$220 Internal Wall",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$20241225 调整",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-stairs$0$20241225 调整",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-QL-2-COLS-1F~2F$0$AED_210276-00_BNDY_N$0$line",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-M-stairs$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-M-stairs$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-M-stairs$0$A-WBLK",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-M-stairs$0$A-STAIR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-M-stairs$0$DIM_SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-M-stairs$0$A-ANNO-SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1f~2f-1-xt$0$AED_210276-00_BNDY_N$0$line",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$AX-QL-N-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$A-EVTR",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$A-FIRE-DOOR-TEXT",
+      "color": 22,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$AX-QL-N-Elevator$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$AX-QL-N-Elevator$0$PUB_DIM",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$AX-QL-N-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$AX-QL-N-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$AX-QL-N-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$A-WINDOW-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-Elevator$0$AX-QL-N-Elevator$0$Ax-C2C3-XSY-Elevator$0$Ax-C2-QL-Elevator$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-M-stairs$0$A-COLUMN",
+      "color": 30,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$AX-QL-1F-S-stairs$0$DIM_LEAD",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$AX-QL-1F-S-stairs$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$AX-QL-1F-S-stairs$0$A-DETL-THIN",
+      "color": 151,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$AX-QL-1F-S-stairs$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$AX-QL-1F-S-stairs$0$PUB_DIM",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-stairs$0$A-ANNO-LEAD",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-bianxingfeng$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-bianxingfeng$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-bianxingfeng$0$A-DETL-THIN",
+      "color": 151,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$AX-QL-WLK-1F$0$A-DETL-METAL",
+      "color": 41,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$AX-QL-WLK-1F$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$AX-QL-WLK-1F$0$WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$AX-QL-WLK-1F$0$$AUDIT-BAD-LAYER",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$AX-QL-WLK-1F$0$WINDOW_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$AX-QL-WLK-1F$0$建-门窗编号",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$AX-QL-WLK-1F$0$LOL_百叶",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$AX-QL-WLK-1F$0$AUDIT_D_240918144931-0",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$AX-QL-WLK-1F$0$Ax-QT-C2C3-1F$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$AX-QL-WLK-1F$0$Ax-QT-C2C3-1F$0$建-门窗编号",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$AX-QL-1F-N-plan$0$$1$A-BEAM",
+      "color": 40,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-Elevator.dwg$0$$1$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$A-COLUMN-地下室",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$DIM_SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$RFA-P-标注",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$RFA-P-砼墙",
+      "color": 30,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$3T_BAR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$3T_GLASS",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$WALL",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$RFA-P-门窗编",
+      "color": 86,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$RFA-P-楼梯",
+      "color": 86,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$HANDRAIL",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$RAIL",
+      "color": 163,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$SURFACE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$地下室顶板$0$A-ROOF",
+      "color": 155,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-QL-2-COLS-1F~2F$0$DIM",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1F~2F-3$0$梯柱",
+      "color": 83,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "人防出地面风井位置$0$SX-COLS-B03~B02-1$0$AED_210276-00_BNDY_N$0$line",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-QL-2-COLS-1F~2F$0$夹层柱 1F-2F",
+      "color": 50,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1F~2F-3$0$S-1-BEAM-SIZE",
+      "color": 25,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$AUDIT_D_250508162821-7",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$AUDIT_D_250508162821-9",
+      "color": 251,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-S-J-1F-D$0$AUDIT_D_250508162821-5214",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$AUDIT_D_250508162821-5264",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-ZTS-1F$0$AUDIT_D_250508162821-0",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$$0$SURFACE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-QL-2-COLS-1F~2F$0$梯柱",
+      "color": 50,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1F~2F-3$0$S-0-COLD-LZ-HATCH",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$AX-DXS-B1-X$0$AUDIT_D_250508162821-5",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$AX-DXS-B1-X$0$A-STAIR",
+      "color": 72,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$AX-DXS-B1-X$0$DIM_SYMB",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-B1-X$0$jhs",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$AX-QL-WLK-1F(S)$0$AX-QL-WLK-1F$0$01$0$01$0$00_mullion",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$H-DUCT-排油烟管",
+      "color": 11,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$glass玻璃幕墙",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$steel-不锈钢",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$Alum-铝材",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$Center-中心线",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$Steel-钢材",
+      "color": 35,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$Hidden-隐线",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$PUB_DIM",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$00-20250701修改云线",
+      "color": 220,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F$0$A-DETL",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$A-WINDOW-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$AX-QL-WLK-2F$0$A-DETL-METAL",
+      "color": 41,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$Ax-C3-QL-5F-Plan$0$A-ANNO-TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$Ax-C3-QL-5F-Plan$0$A-ANN0-ELEV",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-N-plan$0$0-DPH-意见",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-1F-S-plan$0$0-DPH-建筑意见",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1f~2f-1-tc$0$AED_210276-00_BNDY_N$0$line",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-WLK-1F(S)$0$AX-QL-WLK-1F$0$A-WINDOW",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-QL-N-ZTS-1F$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-1f~2f-1$0$s-0-tz",
+      "color": 111,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-1-BEAM-DIMS",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$STAIR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$BEAM",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-SOPN",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-BEAM",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-1-TEXT-NOTE",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-1-BEAM-IDEN",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$LA-Dimension",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$AX-DXS-grid$0$A-0-DOTE",
+      "color": 16,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-SLAB-THCK",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-SLAB-PATT",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$A-0-DOTE",
+      "color": 16,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-COLS",
+      "color": 50,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-SLAB",
+      "color": 130,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-BEAM-LEVE",
+      "color": 22,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-1-DETL-CRSR",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$A-DOWN",
+      "color": 77,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$LA-Shrub-Hatch-Light",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-WALL-PATT",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$A-PATT-CONC",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-SLAB-JY",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-S-TEXT-NOTE",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$G-Rvcd-2025-626",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$DIM",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-STEL",
+      "color": 111,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-BEAM-SIZE",
+      "color": 25,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$stair-text",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-COLS-PATT",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$G-Rvcd-2025-813",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$G-Rvcd-2025-826",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$G-Rvcd-2025-91",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-AXIS",
+      "color": 15,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$A-0-AXIS",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$A-AXIS_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$G-Rvcd-2025-910",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$G-Rvcd-2025-913",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$G-Rvcd-2025-916",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$AX-STAIR-S-PLAN(25)$0$PUB_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$AX-STAIR-S-PLAN(25)$0$A-HDRL",
+      "color": 205,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$AX-STAIR-S-PLAN(25)$0$PUB_DIM",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$AX-STAIR-S-PLAN(25)$0$AXIS",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$AX-STAIR-S-PLAN(25)$0$AXIS_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$AX-STAIR-S-PLAN(25)$0$DIM_LEAD",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$AX-STAIR-S-PLAN(25)$0$AX-DXS-B1-plan$0$A-WALL",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$AX-STAIR-S-PLAN(25)$0$AX-DXS-B1-plan$0$A-SURFACE",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$AX-STAIR-S-PLAN(25)$0$AX-DXS-B1-plan$0$PUB_HATCH",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$AX-STAIR-S-PLAN(25)$0$DOTE",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$G-Rvcd-2025-929",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$G-Rvcd-2025-113",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-WELD",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-钢-钢柱",
+      "color": 210,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-0-BEAM-PATT",
+      "color": 252,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$S-1-SLAB-ELVT",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$BEAM-JZ-NUM-H",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$BEAM-JZ-H",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$BEAM-YW-H",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$BEAM-JZ-NUM-V",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$BEAM-JZ-V",
+      "color": 2,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$BEAM-YW-V",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$型钢",
+      "color": 5,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-PLAN-1f-1$0$G-Rvcd-2025-1124",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-grid$0$A-0-DOTE",
+      "color": 16,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-grid$0$A-0-AXIS",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-grid$0$A-AXIS_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-grid$0$A-ANNO-DIMS",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-grid$0$AXIS",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-grid$0$AXIS_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AX-DXS-grid$0$PUB_DIM",
+      "color": 3,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-B01~1f-1-XT$0$S-0-COLS",
+      "color": 50,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-B01~1f-1-XT$0$单形心",
+      "color": 4,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-B01~1f-1-XT$0$A-0-DOTE",
+      "color": 16,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-COLS-B01~1f-1-XT$0$AED_210276-00_BNDY_N$0$line",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-RFQ-B1$0$RF-1-WALL",
+      "color": 6,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-RFQ-B1$0$S-0-WALL-PATT",
+      "color": 8,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-RFQ-B1$0$A-0-DOTE",
+      "color": 16,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "SX-RFQ-B1$0$AED_210276-00_BNDY_N$0$line",
+      "color": 1,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "店铺分区",
+      "color": 122,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "AXIS_TEXT",
+      "color": 7,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    },
+    {
+      "name": "PUB_WALL",
+      "color": 9,
+      "off": false,
+      "frozen": false,
+      "entities": 0
+    }
+  ],
+  "closed_lwpolyline_by_layer": [
+    [
+      "AX-QL-1F-N-plan$0$DIM_LEAD",
+      11
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-ANNO-LEAD",
+      10
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-0-MODY",
+      9
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-DOWN",
+      6
+    ],
+    [
+      "AX-QL-1F-N-plan$0$A-HOLE",
+      6
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-STAIR",
+      4
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-DETL-THIN",
+      3
+    ],
+    [
+      "AX-QL-1F-plan$0$A-ANNO-TITLE",
+      2
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-HOLE",
+      2
+    ],
+    [
+      "AX-QL-1F-N-plan$0$A-BEAM",
+      2
+    ],
+    [
+      "AX-QL-1F-N-plan$0$H-DUCT-排油烟管",
+      2
+    ],
+    [
+      "AX-QL-1F-N-plan$0$A-DETL-METAL",
+      2
+    ],
+    [
+      "A-ANNO-TITLE",
+      1
+    ],
+    [
+      "AX-QL-1F-plan$0$A-ANNO-TEXT",
+      1
+    ],
+    [
+      "AX-QL-1F-S-plan$0$AX-QL-WC$0$A-LATRINE",
+      1
+    ],
+    [
+      "AX-QL-1F-S-plan$0$S-0-COLS",
+      1
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-WBLK",
+      1
+    ],
+    [
+      "AX-QL-1F-S-plan$0$AED_210276-00_BNDY_N$0$line",
+      1
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-DETL-METAL",
+      1
+    ],
+    [
+      "Defpoints",
+      1
+    ],
+    [
+      "AX-QL-1F-N-plan$0$A-ANNO-TITLE",
+      1
+    ],
+    [
+      "AX-QL-1F-N-plan$0$$0$A-HOLE",
+      1
+    ],
+    [
+      "AX-DXS-B1-Elevator$0$A-0-MODY",
+      1
+    ]
+  ],
+  "open_polyline_by_layer": [
+    [
+      "AX-QL-1F-N-plan$0$A-HDRL",
+      25
+    ],
+    [
+      "AX-QL-1F-S-plan$0$DIM_SYMB",
+      23
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-DETL-THIN",
+      5
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-HDRL",
+      4
+    ],
+    [
+      "AX-QL-1F-N-plan$0$A-HOLE",
+      4
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-DOWN",
+      3
+    ],
+    [
+      "AX-QL-1F-N-plan$0$$1$A-BEAM",
+      3
+    ],
+    [
+      "AX-QL-1F-N-plan$0$A-ROAD-CENT",
+      3
+    ],
+    [
+      "AX-QL-1F-N-plan$0$AX-QL-1F-N-plan$0$A-ROAD-CENT",
+      3
+    ],
+    [
+      "0",
+      2
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-HOLE",
+      2
+    ],
+    [
+      "AX-QL-1F-S-plan$0$AX-QL-4F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$Ax-1-hxt-Pbzc-D1$0$A-Fixt",
+      2
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-BEAM",
+      2
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-DETL-METAL",
+      2
+    ],
+    [
+      "AX-QL-1F-N-plan$0$A-ANNO-TEXT",
+      2
+    ],
+    [
+      "A-HOLE",
+      1
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-STAIR",
+      1
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-FIRE-DOOR",
+      1
+    ],
+    [
+      "AX-QL-1F-N-plan$0$0-结构板控制线",
+      1
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-ANNO-SYMB",
+      1
+    ]
+  ],
+  "text_counts_by_layer": [
+    [
+      "AX-QL-1F-S-plan$0$DIM_SYMB",
+      25
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-ANNO-LEAD",
+      24
+    ],
+    [
+      "AX-QL-1F-N-plan$0$DIM_LEAD",
+      13
+    ],
+    [
+      "AX-QL-1F-S-plan$0$$0$A-ANNO-TEXT",
+      12
+    ],
+    [
+      "AX-QL-1F-S-plan$0$Ax-C2C3C7-1F-Plan$0$Ax-C3-QL-5F-Plan$0$A-ANN0-ELEV",
+      10
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-ANNO-TEXT",
+      10
+    ],
+    [
+      "AX-QL-1F-S-plan$0$H-DIM_MODI",
+      10
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A-0-MODY",
+      8
+    ],
+    [
+      "AX-QL-1F-N-plan$0$DIM_ELEV",
+      3
+    ],
+    [
+      "AX-QL-1F-S-plan$0$Ax-C3-QL-5F-Plan$0$A-ANN0-ELEV",
+      2
+    ],
+    [
+      "AX-QL-1F-N-plan$0$WINDOW_TEXT",
+      2
+    ],
+    [
+      "AX-QL-1F-N-plan$0$$2$A-ANNO-TEXT",
+      2
+    ],
+    [
+      "AX-QL-1F-N-plan$0$$0$A-ANNO-TEXT",
+      2
+    ],
+    [
+      "AX-DXS-B1-Elevator$0$A-0-MODY",
+      1
+    ],
+    [
+      "AX-QL-1F-N-plan$0$H-DUCT-排油烟管",
+      1
+    ],
+    [
+      "AX-QL-1F-N-plan$0$$4$A-ANNO-TEXT",
+      1
+    ],
+    [
+      "AX-QL-1F-N-plan$0$PUB_TEXT",
+      1
+    ],
+    [
+      "AX-QL-1F-N-plan$0$S-1-BEAM-SIZE",
+      1
+    ]
+  ],
+  "text_samples_by_layer": {
+    "AX-DXS-B1-Elevator$0$A-0-MODY": [
+      "????"
+    ],
+    "AX-QL-1F-S-plan$0$A-0-MODY": [
+      "????????20250902",
+      "?????????????????,?????????9m2,????????????20m",
+      "???????,?????",
+      "????20250911",
+      "??????2025.11.24"
+    ],
+    "AX-QL-1F-S-plan$0$A-ANNO-LEAD": [
+      "????",
+      "?????1????????????",
+      "???????",
+      "?????2.5m",
+      "??????",
+      "?????",
+      "???????4mm?",
+      "????(???????)"
+    ],
+    "AX-QL-1F-S-plan$0$$0$A-ANNO-TEXT": [
+      "10#??",
+      "??",
+      "8#???",
+      "2#????",
+      "9#??",
+      "11#?????"
+    ],
+    "AX-QL-1F-S-plan$0$Ax-C2C3C7-1F-Plan$0$Ax-C3-QL-5F-Plan$0$A-ANN0-ELEV": [
+      "H",
+      "H-0.50",
+      "(???)",
+      "H-0.900",
+      "-1.200",
+      "(????)"
+    ],
+    "AX-QL-1F-S-plan$0$DIM_SYMB": [
+      "?",
+      "1:20",
+      "1%%%"
+    ],
+    "AX-QL-1F-S-plan$0$A-ANNO-TEXT": [
+      "L=21.21m",
+      "L=21.87m",
+      "????",
+      "??????????????????",
+      "??????",
+      "L=24.78m",
+      "??????:50m",
+      "2"
+    ],
+    "AX-QL-1F-S-plan$0$Ax-C3-QL-5F-Plan$0$A-ANN0-ELEV": [
+      "-0.250",
+      "-0.100"
+    ],
+    "AX-QL-1F-S-plan$0$H-DIM_MODI": [
+      "???:=3.5m2",
+      "?????????:=7.0m2",
+      "?????:=5.0m2",
+      "??????????:=10.0m2",
+      "??????:=10.0m2",
+      "???:=5.0m2",
+      "???????????:=10.0m2"
+    ],
+    "AX-QL-1F-N-plan$0$H-DUCT-排油烟管": [
+      "B1?1F???"
+    ],
+    "AX-QL-1F-N-plan$0$DIM_ELEV": [
+      "-0.070",
+      "%%P0.000",
+      "(??)"
+    ],
+    "AX-QL-1F-N-plan$0$DIM_LEAD": [
+      "??1.6?+??1.5?",
+      "???????",
+      "??????",
+      "?????",
+      "1F????",
+      "??2?+??2.0?",
+      "????"
+    ],
+    "AX-QL-1F-N-plan$0$WINDOW_TEXT": [
+      "DK1822"
+    ],
+    "AX-QL-1F-N-plan$0$$2$A-ANNO-TEXT": [
+      "??????"
+    ],
+    "AX-QL-1F-N-plan$0$$4$A-ANNO-TEXT": [
+      "???????"
+    ],
+    "AX-QL-1F-N-plan$0$$0$A-ANNO-TEXT": [
+      "????",
+      "(???)"
+    ],
+    "AX-QL-1F-N-plan$0$PUB_TEXT": [
+      "???"
+    ],
+    "AX-QL-1F-N-plan$0$S-1-BEAM-SIZE": [
+      "500x800"
+    ]
+  },
+  "insert_blocks_top": [
+    [
+      "AX-QL-1F-N-plan$0$$DorLib2D$00000002",
+      105
+    ],
+    [
+      "AX-QL-1F-S-plan$0$$DorLib2D$00000002",
+      43
+    ],
+    [
+      "AX-QL-1F-N-plan$0$$DorLib2D$00000116",
+      23
+    ],
+    [
+      "*U38",
+      15
+    ],
+    [
+      "*U36",
+      15
+    ],
+    [
+      "AX-QL-1F-S-plan$0$$DorLib2D$00000116",
+      14
+    ],
+    [
+      "AX-QL-1F-N-plan$0$A$C2DDD766F_M",
+      9
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A$C417454F9",
+      7
+    ],
+    [
+      "AX-QL-1F-S-plan$0$AX-QL-4F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$Ax-1-hxt-Pbzc-D1$0$JB-TaiPen",
+      6
+    ],
+    [
+      "*U34",
+      6
+    ],
+    [
+      "AX-QL-1F-S-plan$0$A$C417454F9_~F",
+      5
+    ],
+    [
+      "AX-QL-1F-N-plan$0$$WINLIB2D$00000001",
+      5
+    ],
+    [
+      "AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$Ax-1-hxt-Pbzc-D1$0$JB-XiaoBianQi",
+      4
+    ],
+    [
+      "AX-QL-1F-N-plan$0$A$C2DDD766F_M_~F",
+      4
+    ],
+    [
+      "*U220",
+      3
+    ],
+    [
+      "AX-QL-1F-N-plan$0$D6000_M",
+      2
+    ],
+    [
+      "AX-QL-1F-N-plan$0$A$C40880AD1",
+      2
+    ],
+    [
+      "AX-QL-1F-N-plan$0$A$C40880AD1_~F",
+      2
+    ],
+    [
+      "AX-QL-1F-S-plan$0$$DorLib2D$00000001",
+      2
+    ],
+    [
+      "AX-QL-1F-N-plan$0$$DorLib2D$00000114",
+      2
+    ]
+  ],
+  "spatial_clusters_100m": [
+    {
+      "cell_km": [
+        0.8,
+        0.0
+      ],
+      "entities": 1101,
+      "top_layers": [
+        [
+          "AX-QL-1F-S-plan$0$A-WALL",
+          578
+        ],
+        [
+          "AX-QL-1F-S-plan$0$A-STAIR",
+          182
+        ],
+        [
+          "AX-QL-1F-S-plan$0$A-WALL-ALC",
+          92
+        ],
+        [
+          "AX-QL-1F-S-plan$0$A-ANNO-LEAD",
+          50
+        ],
+        [
+          "AX-QL-1F-S-plan$0$A-FIRE-DOOR",
+          40
+        ],
+        [
+          "AX-QL-1F-S-plan$0$DIM_SYMB",
+          32
+        ]
+      ]
+    },
+    {
+      "cell_km": [
+        0.8,
+        0.1
+      ],
+      "entities": 944,
+      "top_layers": [
+        [
+          "AX-QL-1F-N-plan$0$A-WALL",
+          303
+        ],
+        [
+          "AX-QL-1F-S-plan$0$A-WALL",
+          284
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-WALL-ALC",
+          125
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-FIRE-DOOR",
+          43
+        ],
+        [
+          "AX-QL-1F-S-plan$0$A-FIRE-DOOR",
+          36
+        ],
+        [
+          "AX-QL-1F-S-plan$0$A-0-MODY",
+          27
+        ]
+      ]
+    },
+    {
+      "cell_km": [
+        0.8,
+        0.2
+      ],
+      "entities": 851,
+      "top_layers": [
+        [
+          "AX-QL-1F-N-plan$0$A-WALL",
+          507
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-WALL-ALC",
+          212
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-FIRE-DOOR",
+          50
+        ],
+        [
+          "AX-QL-1F-N-plan$0$DIM_LEAD",
+          19
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-HDRL",
+          11
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-HOLE",
+          9
+        ]
+      ]
+    },
+    {
+      "cell_km": [
+        0.9,
+        0.1
+      ],
+      "entities": 744,
+      "top_layers": [
+        [
+          "AX-QL-1F-N-plan$0$A-WALL",
+          380
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-WALL-ALC",
+          255
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-FIRE-DOOR",
+          53
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-HDRL",
+          14
+        ],
+        [
+          "AX-QL-1F-N-plan$0$DIM_LEAD",
+          12
+        ],
+        [
+          "AX-QL-1F-N-plan$0$Ax-QT-C2C3-1F$0$A-FIRE-DOOR-TEXT",
+          7
+        ]
+      ]
+    },
+    {
+      "cell_km": [
+        0.9,
+        0.2
+      ],
+      "entities": 334,
+      "top_layers": [
+        [
+          "AX-QL-1F-N-plan$0$A-WALL",
+          164
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-WALL-ALC",
+          127
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-FIRE-DOOR",
+          16
+        ],
+        [
+          "AX-QL-1F-N-plan$0$DIM_LEAD",
+          6
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-ROAD-CENT",
+          3
+        ],
+        [
+          "AX-QL-1F-N-plan$0$Ax-QT-C2C3-1F$0$A-FIRE-DOOR-TEXT",
+          3
+        ]
+      ]
+    },
+    {
+      "cell_km": [
+        0.9,
+        0.0
+      ],
+      "entities": 253,
+      "top_layers": [
+        [
+          "AX-QL-1F-N-plan$0$A-WALL",
+          105
+        ],
+        [
+          "AX-QL-1F-S-plan$0$A-WALL",
+          64
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-WALL-ALC",
+          30
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-FIRE-DOOR",
+          15
+        ],
+        [
+          "AX-QL-1F-N-plan$0$$0$COLUMN",
+          12
+        ],
+        [
+          "AX-QL-1F-S-plan$0$A-0-MODY",
+          9
+        ]
+      ]
+    },
+    {
+      "cell_km": [
+        0.0,
+        0.0
+      ],
+      "entities": 30,
+      "top_layers": [
+        [
+          "AX-QL-1F-S-plan$0$A-DETL-THIN",
+          9
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-WBLK",
+          5
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-HOLE",
+          4
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-ANNO-TEXT",
+          4
+        ],
+        [
+          "AX-QL-1F-S-plan$0$A-WBLK",
+          2
+        ],
+        [
+          "AX-QL-1F-plan$0$A-ANNO-TEXT",
+          1
+        ]
+      ]
+    },
+    {
+      "cell_km": [
+        -0.8,
+        0.0
+      ],
+      "entities": 11,
+      "top_layers": [
+        [
+          "AX-QL-1F-S-plan$0$AX-QL-4F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$Ax-1-hxt-Pbzc-D1$0$A-Fixt",
+          6
+        ],
+        [
+          "AX-QL-1F-S-plan$0$Ax-1-hxt-Pbzc-D1$0$Ax-1-hxt-Pbzc-D1$0$A-Fixt",
+          4
+        ],
+        [
+          "0",
+          1
+        ]
+      ]
+    },
+    {
+      "cell_km": [
+        0.7,
+        0.1
+      ],
+      "entities": 8,
+      "top_layers": [
+        [
+          "AX-DXS-B1-Elevator$0$A-0-MODY",
+          4
+        ],
+        [
+          "AX-QL-1F-S-plan$0$A-0-MODY",
+          4
+        ]
+      ]
+    },
+    {
+      "cell_km": [
+        0.9,
+        0.3
+      ],
+      "entities": 4,
+      "top_layers": [
+        [
+          "AX-QL-1F-N-plan$0$H-DUCT-排油烟管",
+          2
+        ],
+        [
+          "面积测量",
+          1
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-DETL-METAL",
+          1
+        ]
+      ]
+    },
+    {
+      "cell_km": [
+        0.6,
+        0.3
+      ],
+      "entities": 3,
+      "top_layers": [
+        [
+          "A-ANNO-TITLE",
+          1
+        ],
+        [
+          "AX-QL-1F-plan$0$A-ANNO-TITLE",
+          1
+        ],
+        [
+          "Defpoints",
+          1
+        ]
+      ]
+    },
+    {
+      "cell_km": [
+        0.6,
+        0.2
+      ],
+      "entities": 2,
+      "top_layers": [
+        [
+          "AX-QL-1F-plan$0$A-ANNO-TITLE",
+          1
+        ],
+        [
+          "AX-QL-1F-N-plan$0$A-ANNO-TITLE",
+          1
+        ]
+      ]
+    }
+  ],
+  "entities_without_point": 55
+}

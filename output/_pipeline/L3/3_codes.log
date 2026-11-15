@@ -1,0 +1,11 @@
+读取上一版映射表: 37 行 (保留其中的人工修改)
+店铺分区 37 个, CAD 编号文字 38 个
+匹配方式: 分区内有 2 个编号文字 1, 编号文字在分区内 36
+人工修改 0 个;  正式编码 36/37
+需处理 1 个, 需核对 0 个
+  [处理] (无编号) L3-ZONE-02: 缺编号: 请在'人工修改编号'列填写；分区内有多个编号文字 (+NL338 / NL337), 请人工指定
+
+映射表 (用 Excel 修改): D:\Codex\ChoukaiManager\data\L3_shop_mapping.csv
+正式登记表:            D:\Codex\ChoukaiManager\data\L3_spaces.csv
+带编码的 SVG:          D:\Codex\ChoukaiManager\output\shop_codes\L3\L3_base_coded.svg
+核对页:                D:\Codex\ChoukaiManager\output\shop_codes\L3\shop_codes_preview.html

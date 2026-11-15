@@ -1,0 +1,54 @@
+# 筹开空间数字化平台 · 店铺区域 MVP（PRD §10.1）
+# 内网三服务：proxy（nginx + 前端静态） / api（FastAPI） / db（PostgreSQL 15）
+# 运行时无外网依赖；仅镜像构建阶段需联网拉取基础镜像与依赖（一次性）。
+# 用法：cp .env.example .env  →  docker compose up -d --build  →  http://<host>:8080
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-choukai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-choukai_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-choukai}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-choukai} -d ${POSTGRES_DB:-choukai}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    # 内网部署：数据库不暴露端口到宿主机，仅 compose 网络内可达
+
+  api:
+    build:
+      context: .
+      dockerfile: app/backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-choukai}:${POSTGRES_PASSWORD:-choukai_secret}@db:5432/${POSTGRES_DB:-choukai}
+      JWT_SECRET: ${JWT_SECRET:-please-change-me-to-a-long-random-secret}
+      PROJECT_ID: ${PROJECT_ID:-choukai-mvp}
+      AUTO_SEED: "0"
+      SEED_DEMO: ${SEED_DEMO:-1}
+      CHOUKAI_DATA_DIR: /srv/app/backend/data
+    volumes:
+      - api_data:/srv/app/backend/data
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "8000"
+
+  proxy:
+    build:
+      context: ./app/frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      - api
+
+volumes:
+  db_data:
+  api_data:

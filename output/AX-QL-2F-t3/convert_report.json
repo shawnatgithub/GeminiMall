@@ -1,0 +1,363 @@
+{
+  "source": "CADFiles\\GLA面积线20260713(更新版)\\DXFfromT3Sliced\\AX-QL-2F-area_t3.dxf",
+  "dxf_version": "AC1032",
+  "units": "mm(INSUNITS=4) → SVG m",
+  "crop_bbox_mm": [
+    774584.2248166385,
+    2752.8625775191176,
+    917300.8026828654,
+    260411.40358145259
+  ],
+  "svg_size_m": [
+    142.7,
+    257.7
+  ],
+  "svg_bytes": 809364,
+  "labels_outside_shops_dropped": 25,
+  "kept_entities": {
+    "zones": 37,
+    "cores": 3995,
+    "walls": 4613,
+    "facade": 2085,
+    "labels": 350,
+    "voids": 82,
+    "columns": 483
+  },
+  "out_of_crop": 878,
+  "dropped_top": [
+    [
+      "0",
+      7402
+    ],
+    [
+      "AX-QL-WC$0$AX-QL-WC$0$P-固定家具、洁具（悬空）",
+      3553
+    ],
+    [
+      "text_noise",
+      2339
+    ],
+    [
+      "HATCH",
+      2109
+    ],
+    [
+      "AX-QL-WC(3)$0$AX-QL-WC$0$P-固定家具、洁具（悬空）",
+      1672
+    ],
+    [
+      "AX-QL-WC$0$ELV-8",
+      1226
+    ],
+    [
+      "AX-QL-WC(3)$0$ELV-8",
+      1220
+    ],
+    [
+      "AX-QL-WC$0$AX-QL-WC$0$ELV-1",
+      918
+    ],
+    [
+      "AX-QL-WC$0$P-洁具（固定-悬空）",
+      779
+    ],
+    [
+      "AX-QL-WC(3)$0$P-洁具（固定-悬空）",
+      767
+    ],
+    [
+      "COLUMN",
+      708
+    ],
+    [
+      "AX-QL-WC$0$ELV-1",
+      683
+    ],
+    [
+      "AX-QL-WC(3)$0$ELV-1",
+      663
+    ],
+    [
+      "POINT",
+      551
+    ],
+    [
+      "AX-QL-WC$0$AX-QL-WC$0$P-固定家具（悬空）",
+      432
+    ]
+  ],
+  "unrecoverable_proxy_entities": 0,
+  "proxy_layers_top": [],
+  "zones": [
+    {
+      "id": "L2-ZONE-01",
+      "area_m2": 509.32,
+      "cx_m": 846.04,
+      "cy_m": 228.66,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-02",
+      "area_m2": 210.04,
+      "cx_m": 823.55,
+      "cy_m": 215.87,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-03",
+      "area_m2": 100.46,
+      "cx_m": 834.0,
+      "cy_m": 223.96,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-04",
+      "area_m2": 157.52,
+      "cx_m": 860.21,
+      "cy_m": 206.54,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-05",
+      "area_m2": 126.99,
+      "cx_m": 825.92,
+      "cy_m": 201.52,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-06",
+      "area_m2": 102.94,
+      "cx_m": 829.86,
+      "cy_m": 188.23,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-07",
+      "area_m2": 157.49,
+      "cx_m": 859.78,
+      "cy_m": 191.15,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-08",
+      "area_m2": 78.19,
+      "cx_m": 832.72,
+      "cy_m": 180.54,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-09",
+      "area_m2": 154.94,
+      "cx_m": 836.44,
+      "cy_m": 170.54,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-10",
+      "area_m2": 100.95,
+      "cx_m": 865.57,
+      "cy_m": 171.95,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-11",
+      "area_m2": 111.27,
+      "cx_m": 868.56,
+      "cy_m": 165.63,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-12",
+      "area_m2": 119.73,
+      "cx_m": 870.65,
+      "cy_m": 158.68,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-13",
+      "area_m2": 282.46,
+      "cx_m": 839.99,
+      "cy_m": 151.92,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-14",
+      "area_m2": 142.2,
+      "cx_m": 874.09,
+      "cy_m": 152.1,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-15",
+      "area_m2": 190.85,
+      "cx_m": 878.09,
+      "cy_m": 145.15,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-16",
+      "area_m2": 139.09,
+      "cx_m": 844.36,
+      "cy_m": 140.59,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-17",
+      "area_m2": 112.01,
+      "cx_m": 847.66,
+      "cy_m": 133.04,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-18",
+      "area_m2": 112.65,
+      "cx_m": 849.89,
+      "cy_m": 125.66,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-19",
+      "area_m2": 81.53,
+      "cx_m": 874.04,
+      "cy_m": 134.78,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-20",
+      "area_m2": 88.69,
+      "cx_m": 876.62,
+      "cy_m": 126.07,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-21",
+      "area_m2": 113.52,
+      "cx_m": 852.76,
+      "cy_m": 118.07,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-22",
+      "area_m2": 119.69,
+      "cx_m": 851.52,
+      "cy_m": 110.15,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-23",
+      "area_m2": 162.09,
+      "cx_m": 850.06,
+      "cy_m": 101.85,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-24",
+      "area_m2": 363.35,
+      "cx_m": 888.39,
+      "cy_m": 104.06,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-25",
+      "area_m2": 214.15,
+      "cx_m": 847.6,
+      "cy_m": 90.83,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-26",
+      "area_m2": 294.69,
+      "cx_m": 890.06,
+      "cy_m": 86.89,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-27",
+      "area_m2": 108.46,
+      "cx_m": 844.77,
+      "cy_m": 79.71,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-28",
+      "area_m2": 137.16,
+      "cx_m": 881.03,
+      "cy_m": 80.86,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-29",
+      "area_m2": 154.55,
+      "cx_m": 836.4,
+      "cy_m": 71.49,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-30",
+      "area_m2": 105.75,
+      "cx_m": 868.1,
+      "cy_m": 66.71,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-31",
+      "area_m2": 123.55,
+      "cx_m": 875.31,
+      "cy_m": 73.97,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-32",
+      "area_m2": 135.26,
+      "cx_m": 820.94,
+      "cy_m": 58.82,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-33",
+      "area_m2": 98.78,
+      "cx_m": 861.99,
+      "cy_m": 61.35,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-34",
+      "area_m2": 103.34,
+      "cx_m": 845.55,
+      "cy_m": 45.33,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-35",
+      "area_m2": 154.67,
+      "cx_m": 853.98,
+      "cy_m": 52.2,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-36",
+      "area_m2": 347.15,
+      "cx_m": 801.49,
+      "cy_m": 44.94,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L2-ZONE-37",
+      "area_m2": 515.94,
+      "cx_m": 817.75,
+      "cy_m": 30.41,
+      "source_layer": "店铺分区"
+    }
+  ],
+  "zone_total_area_m2": 6331.42,
+  "checks": {
+    "zones_closed": true,
+    "zone_ids_unique": true,
+    "svg_zone_ids_match": true,
+    "no_script_external_refs": true,
+    "space_codes_pending": 37
+  },
+  "warnings": [
+    "店铺分区无编码文字, 37 个分区需人工对照招商图填写 space_code (见 zones_mapping.csv)"
+  ]
+}

@@ -1,0 +1,63 @@
+楼层 L2   DXF CADFiles\GLA面积线20260713(更新版)\DXFfromT3Sliced\AX-QL-2F-area_t3.dxf
+版本 AC1032   INSUNITS 4 (4=mm)
+
+=== 1) 店铺图层与闭合线 ===
+图层名 '店铺分区': 闭合线 37 条 → 去重后 37 条 → 面积>1㎡ 37 条
+面积: 中位 135.26㎡  min 78.19  max 515.94  合计 6331.40㎡
+面积 > 5×中位: 无 ; < 中位/5: 无
+店铺图层上的非编号文字 (应为尺寸/标注): [('509.30m', 1), ('2', 1)]
+
+=== 2) 编号文字 ===
+37 个文字实体, 展开后 39 个编号; 实体类型 {'TEXT': 37}
+所在图层: [('AX-QL-N-ZTS-2F$0$A-ANNO-TEXT', 37)]
+  NL201          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  849.37,  222.66) 落入分区数=1
+  NL202          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  832.83,  224.29) 落入分区数=1
+  NL203          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  821.19,  213.01) 落入分区数=1
+  NL204          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  824.07,  202.92) 落入分区数=1
+  NL205          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  827.99,  187.12) 落入分区数=1
+  NL206          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  831.04,  180.09) 落入分区数=1
+  NL207          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  835.24,  170.68) 落入分区数=1
+  NL208          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  839.29,  149.73) 落入分区数=1
+  NL209          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  842.26,  140.39) 落入分区数=1
+  NL210          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  844.83,  132.39) 落入分区数=1
+  NL211          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  848.27,  124.33) 落入分区数=1
+  NL212          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  849.75,  117.92) 落入分区数=1
+  NL213          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  851.28,  109.61) 落入分区数=1
+  NL214          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  851.10,  101.45) 落入分区数=1
+  NL215          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  846.95,   88.91) 落入分区数=1
+  NL216          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  844.16,   79.57) 落入分区数=1
+  NL217          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  836.21,   71.27) 落入分区数=1
+  NL219+NL218    TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  818.62,   58.66) 落入分区数=1
+  NL220          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  800.72,   43.51) 落入分区数=1
+  NL221+NL222    TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  819.08,   29.00) 落入分区数=1
+  NL223          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  844.08,   45.11) 落入分区数=1
+  NL224          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  853.19,   52.76) 落入分区数=1
+  NL225          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  861.25,   61.42) 落入分区数=1
+  NL226          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  867.53,   66.99) 落入分区数=1
+  NL227          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  873.76,   74.93) 落入分区数=1
+  NL228          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  879.65,   81.50) 落入分区数=1
+  NL229          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  888.77,   89.62) 落入分区数=1
+  NL230          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  887.13,  103.83) 落入分区数=1
+  NL231          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  876.66,  125.26) 落入分区数=1
+  NL232          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  873.51,  134.32) 落入分区数=1
+  NL233          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  877.35,  144.87) 落入分区数=1
+  NL234          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  875.47,  152.72) 落入分区数=1
+  NL235          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  871.39,  159.11) 落入分区数=1
+  NL236          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  867.17,  165.99) 落入分区数=1
+  NL237          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  863.45,  172.23) 落入分区数=1
+  NL238          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  859.53,  192.92) 落入分区数=1
+  NL239          TEXT   图层 AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                 (  858.41,  207.65) 落入分区数=1
+正好落在 1 个分区: 37/37 ; 落在 0 个分区(区外): 0 ; 落在 ≥2 个分区(重叠处): 0
+分区维: 有编号的分区 37/37 个, 每区文字数分布 {1: 37}, 无编号分区 0 个
+
+=== 3) 其他楼层图形副本 ===
+图层实体总数 5423, 图层数 74; 按图层名楼层标记统计 (图层数, 实体数):
+  2F  图层  71 个, 实体   5398 个   ← 本层
+  模型空间里属于其他楼层的实体: 0 个 (占图层 0 个): 无
+  仅在图层表里残留、模型空间为空的别层图层名: {'3F': 1, '5F': 1}
+  图层标记 2F  实体   5398 个  范围 1779.3 × 447.6 m   ← 本层
+  店铺分区整体范围 112.7 × 227.7 m; 本层图形范围 1779.3 × 447.6 m
+  (本层图形范围包含图框/说明区, 因而判据是下面三项: 分区中心越界 / 分区重叠 / 别层大闭合线)
+  中心落在本层图形范围之外的店铺分区 (疑似别层副本): 无
+  两两重叠 >1㎡ 的分区对 (整层副本会成批出现): 0 对
+  其他楼层的大闭合线 (>1㎡): 0 条 (不属于店铺图层, 仅作提示)

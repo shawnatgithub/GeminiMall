@@ -1,0 +1,5 @@
+﻿SVG: output\_drift_1F\L1_base.svg (840 KB), 画布 171.5×262.3 m
+保留实体: {'zones': 42, 'cores': 4815, 'labels': 205, 'columns': 875, 'axes': 272, 'walls': 4103, 'voids': 53, 'facade': 2395}
+分区: 42 个, 总面积 7090.96 ㎡
+对账表: output\_drift_1F\zones_mapping.csv
+报告: output\_drift_1F\convert_report.json

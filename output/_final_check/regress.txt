@@ -1,0 +1,17 @@
+=== 重跑 L1 (只写 scratch) ===
+  $ C:\Users\Pandora\AppData\Local\Python\pythoncore-3.14-64\python.exe scripts/dxf_to_svg.py --level L1 --out output\_regress_L1  → exit 0
+  $ C:\Users\Pandora\AppData\Local\Python\pythoncore-3.14-64\python.exe scripts/shop_codes.py --level L1 --out output\_regress_L1 --base-svg output\_regress_L1\L1_base.svg --mapping output\_regress_L1\mapping\L1_shop_mapping.csv  → exit 0
+
+=== 与现有 L1 成果逐字节比对 ===
+[一致] L1_base.svg  <->  output/AX-QL-1F-t3/L1_base.svg   881876 / 881876 bytes
+[一致] L1_base.svg  <->  L1_base.svg   881876 / 881876 bytes
+[一致] zones_mapping.csv  <->  output/AX-QL-1F-t3/zones_mapping.csv   2005 / 2005 bytes
+[一致] convert_report.json  <->  output/AX-QL-1F-t3/convert_report.json   8283 / 8283 bytes
+[一致] mapping/L1_shop_mapping.csv  <->  data/L1_shop_mapping.csv   4185 / 4185 bytes
+[一致] mapping/L1_spaces.csv  <->  data/L1_spaces.csv   3259 / 3259 bytes
+[一致] mapping/L1_base_coded.svg  <->  output/shop_codes/L1_base_coded.svg   883280 / 883280 bytes
+[一致] mapping/L1_base_coded.svg  <->  output/shop_codes/L1/L1_base_coded.svg   883280 / 883280 bytes
+[一致] mapping/shop_codes_preview.html  <->  output/shop_codes/shop_codes_preview.html   870025 / 870025 bytes
+[一致] mapping/shop_codes_preview.html  <->  output/shop_codes/L1/shop_codes_preview.html   870025 / 870025 bytes
+
+回归结论: 全部一致 PASS

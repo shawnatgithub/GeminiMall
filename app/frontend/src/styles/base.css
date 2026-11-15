@@ -1,0 +1,202 @@
+/* ==========================================================================
+   Tailwind v4 入口 + MD3 令牌桥接 + 业务状态着色（FR-1：仅 CSS 类，禁内联 style）
+   ========================================================================== */
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* 将 MD3 色彩角色映射为 Tailwind 工具类（inline → 运行时随 data-theme 切换） */
+@theme inline {
+  --color-primary: var(--md-primary);
+  --color-on-primary: var(--md-on-primary);
+  --color-primary-container: var(--md-primary-container);
+  --color-on-primary-container: var(--md-on-primary-container);
+  --color-secondary: var(--md-secondary);
+  --color-on-secondary: var(--md-on-secondary);
+  --color-secondary-container: var(--md-secondary-container);
+  --color-on-secondary-container: var(--md-on-secondary-container);
+  --color-tertiary: var(--md-tertiary);
+  --color-on-tertiary: var(--md-on-tertiary);
+  --color-tertiary-container: var(--md-tertiary-container);
+  --color-on-tertiary-container: var(--md-on-tertiary-container);
+  --color-error: var(--md-error);
+  --color-on-error: var(--md-on-error);
+  --color-error-container: var(--md-error-container);
+  --color-on-error-container: var(--md-on-error-container);
+
+  --color-surface: var(--md-surface);
+  --color-on-surface: var(--md-on-surface);
+  --color-surface-variant: var(--md-surface-variant);
+  --color-on-surface-variant: var(--md-on-surface-variant);
+  --color-surface-lowest: var(--md-surface-container-lowest);
+  --color-surface-low: var(--md-surface-container-low);
+  --color-surface-container: var(--md-surface-container);
+  --color-surface-high: var(--md-surface-container-high);
+  --color-surface-highest: var(--md-surface-container-highest);
+  --color-outline: var(--md-outline);
+  --color-outline-variant: var(--md-outline-variant);
+  --color-inverse-surface: var(--md-inverse-surface);
+  --color-inverse-on-surface: var(--md-inverse-on-surface);
+  --color-inverse-primary: var(--md-inverse-primary);
+
+  --color-st-critical: var(--st-critical);
+  --color-st-delayed: var(--st-delayed);
+  --color-st-warning: var(--st-warning);
+  --color-st-progress: var(--st-progress);
+  --color-st-completed: var(--st-completed);
+  --color-st-unconfigured: var(--st-unconfigured);
+
+  --radius-xs: var(--shape-xs);
+  --radius-sm: var(--shape-sm);
+  --radius-md: var(--shape-md);
+  --radius-lg: var(--shape-lg);
+  --radius-xl: var(--shape-xl);
+  --radius-full: var(--shape-full);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --ease-md: var(--motion-easing);
+  --ease-md-emphasized: var(--motion-easing-emphasized);
+}
+
+/* ---- 基础重置 ---- */
+@layer base {
+  * { border-color: var(--md-outline-variant); }
+  html, body, #app { height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--md-surface);
+    color: var(--md-on-surface);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  input, select, textarea { font-family: inherit; }
+  ::selection { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+}
+
+/* ---- MD3 字体尺度 ---- */
+@utility type-display { font-size: 2.25rem; line-height: 2.75rem; font-weight: 400; letter-spacing: 0; }
+@utility type-headline { font-size: 1.5rem; line-height: 2rem; font-weight: 400; }
+@utility type-title-lg { font-size: 1.25rem; line-height: 1.75rem; font-weight: 500; }
+@utility type-title { font-size: 1rem; line-height: 1.5rem; font-weight: 500; letter-spacing: .009em; }
+@utility type-body-lg { font-size: 1rem; line-height: 1.5rem; font-weight: 400; letter-spacing: .031em; }
+@utility type-body { font-size: .875rem; line-height: 1.25rem; font-weight: 400; letter-spacing: .018em; }
+@utility type-label-lg { font-size: .875rem; line-height: 1.25rem; font-weight: 500; letter-spacing: .006em; }
+@utility type-label { font-size: .75rem; line-height: 1rem; font-weight: 500; letter-spacing: .031em; }
+@utility type-label-sm { font-size: .6875rem; line-height: .875rem; font-weight: 500; letter-spacing: .031em; }
+
+/* ---- MD3 海拔 ---- */
+@utility elev-0 { box-shadow: none; }
+@utility elev-1 { box-shadow: var(--elev-1); }
+@utility elev-2 { box-shadow: var(--elev-2); }
+@utility elev-3 { box-shadow: var(--elev-3); }
+@utility elev-4 { box-shadow: var(--elev-4); }
+@utility elev-5 { box-shadow: var(--elev-5); }
+
+/* ---- MD3 状态层（hover/press/focus 叠加 on-color 透明度） ---- */
+@utility state-layer { position: relative; isolation: isolate; }
+.state-layer::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: currentColor; opacity: 0; pointer-events: none;
+  transition: opacity var(--motion-short) var(--motion-easing);
+}
+.state-layer:hover::after { opacity: .08; }
+.state-layer:focus-visible::after { opacity: .10; }
+.state-layer:active::after { opacity: .12; }
+
+/* ---- 自定义滚动条（与主题同语言） ---- */
+@layer base {
+  * { scrollbar-width: thin; scrollbar-color: var(--md-outline-variant) transparent; }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb {
+    background: var(--md-outline-variant); border-radius: 999px;
+    border: 2px solid transparent; background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover { background: var(--md-outline); background-clip: content-box; }
+}
+
+/* ==========================================================================
+   SVG 地图状态着色（FR-1 / §5.1）。所有 fill/stroke 走类，禁止内联 style。
+   背景层 pointer-events:none，不拦截店铺命中。
+   ========================================================================== */
+.map-svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
+.map-svg .layer-bg { pointer-events: none; }
+.map-svg #layer-columns path,
+.map-svg #layer-voids path { fill: var(--md-surface-container-high); stroke: var(--md-outline-variant); stroke-width: .12; }
+.map-svg #layer-columns { opacity: .55; }
+.map-svg #layer-labels text { fill: var(--md-on-surface-variant); font-size: 2.1px; font-family: var(--font-sans); pointer-events: none; }
+.map-svg #layer-labels { opacity: .8; }
+
+/* 店铺区域默认 */
+.map-svg path.space {
+  fill: var(--md-surface-container);
+  stroke: var(--md-outline);
+  stroke-width: .25;
+  cursor: pointer;
+  transition: fill var(--motion-short) var(--motion-easing), opacity var(--motion-short) var(--motion-easing);
+}
+.map-svg path.space:hover { stroke: var(--md-on-surface); stroke-width: .5; }
+
+/* 业务状态色（fill 用浅底、stroke 用主色，保证色弱可辨） */
+.map-svg path.space.st-critical { fill: var(--st-critical-fill); stroke: var(--st-critical); stroke-width: .55; }
+.map-svg path.space.st-delayed { fill: var(--st-delayed-fill); stroke: var(--st-delayed); stroke-width: .45; }
+.map-svg path.space.st-warning { fill: var(--st-warning-fill); stroke: var(--st-warning); stroke-width: .4; }
+.map-svg path.space.st-progress { fill: var(--st-progress-fill); stroke: var(--st-progress); stroke-width: .35; }
+.map-svg path.space.st-completed { fill: var(--st-completed-fill); stroke: var(--st-completed); stroke-width: .35; }
+.map-svg path.space.st-unconfigured { fill: var(--md-surface-container); stroke: var(--st-unconfigured); stroke-dasharray: 1 .8; }
+.map-svg path.space.st-na { fill: var(--md-surface-container-low); stroke: var(--st-na); stroke-dasharray: .6 .6; opacity: .6; }
+
+/* 选中 / 多选 / 筛选置灰 */
+.map-svg path.space.is-selected { stroke: var(--md-on-surface); stroke-width: .9; filter: drop-shadow(0 0 1.2px rgb(0 0 0 / .4)); }
+.map-svg path.space.is-multi { stroke: var(--md-primary); stroke-width: .8; }
+.map-svg path.space.is-dimmed { opacity: .3; }
+.map-svg path.space.is-hover { stroke: var(--md-on-surface); stroke-width: .6; }
+
+/* 点位图标兜底（<44px 小铺位）：热区 ≥44px，参与状态着色 */
+.map-svg .point-hit { fill: transparent; cursor: pointer; }
+.map-svg .point-dot { stroke-width: .3; pointer-events: none; }
+.map-svg .point-dot.st-critical { fill: var(--st-critical); stroke: var(--st-critical-on); }
+.map-svg .point-dot.st-delayed { fill: var(--st-delayed); stroke: var(--st-delayed-on); }
+.map-svg .point-dot.st-warning { fill: var(--st-warning); stroke: var(--st-warning-on); }
+.map-svg .point-dot.st-progress { fill: var(--st-progress); stroke: var(--st-progress-on); }
+.map-svg .point-dot.st-completed { fill: var(--st-completed); stroke: var(--st-completed-on); }
+.map-svg .point-dot.st-unconfigured { fill: var(--st-unconfigured); stroke: var(--md-surface); }
+.map-svg .point-dot.st-na { fill: var(--st-na); stroke: var(--md-surface); }
+.map-svg .point-ring { fill: none; stroke: var(--md-on-surface); stroke-width: .4; pointer-events: none; }
+
+/* 徽标（质心）：深底白字 rgba(0,0,0,.6）；视觉层不拦截指针，命中统一走 badge-hit 热区 */
+.map-svg .badge-bg { fill: rgb(0 0 0 / .6); pointer-events: none; }
+.map-svg .badge-bg.is-done { fill: var(--st-completed); }
+.map-svg .badge-bg.is-critical { fill: var(--st-critical); }
+.map-svg .badge-text { fill: #fff; font-family: var(--font-sans); font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.map-svg .badge-leader { stroke: rgb(0 0 0 / .5); stroke-width: .2; pointer-events: none; }
+.map-svg .badge-hit { fill: transparent; cursor: pointer; }
+
+/* 深红脉冲（可访问性：reduced-motion 关闭） */
+@keyframes critical-pulse { 0%,100% { stroke-opacity: 1; } 50% { stroke-opacity: .35; } }
+.map-svg path.space.st-critical.is-selected { animation: critical-pulse 1.6s var(--motion-easing) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::after, *::before { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  .map-svg path.space.st-critical.is-selected { animation: none; }
+}
+
+/* ---- 通用动画 ---- */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slide-in-right { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes scale-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.anim-fade { animation: fade-in var(--motion-medium) var(--motion-easing); }
+.anim-slide-up { animation: slide-up var(--motion-medium) var(--motion-easing-emphasized); }
+.anim-slide-right { animation: slide-in-right var(--motion-medium) var(--motion-easing-emphasized); }
+.anim-scale { animation: scale-in var(--motion-short) var(--motion-easing); }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--md-surface-container) 25%, var(--md-surface-container-high) 37%, var(--md-surface-container) 63%);
+  background-size: 800px 100%; animation: shimmer 1.4s infinite linear; border-radius: var(--shape-sm);
+}

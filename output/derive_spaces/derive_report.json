@@ -1,0 +1,37 @@
+{
+  "crop_m": [
+    181.5,
+    272.3
+  ],
+  "wall_segments": 16425,
+  "topo_faces": 56,
+  "face_counts": {
+    "RESIDUAL": 22,
+    "RESIDUAL_ADJ_SHOP": 11,
+    "SHAFT": 12,
+    "FIRE_STAIR": 9,
+    "LIFT": 2
+  },
+  "residual_area_m2": 977.3,
+  "align": {
+    "rot": 90,
+    "flip": true,
+    "scale_mm_per_mm": 493.9
+  },
+  "hand_counts": {
+    "ENVELOPE": 1,
+    "P_LOBBY": 7,
+    "SHOP": 42,
+    "ATRIUM": 5,
+    "SHAFT": 7,
+    "BOH_LOBBY": 4,
+    "FIRE_STAIR": 16,
+    "BOH_CORRIDOR": 23,
+    "BOH_ROOM": 2
+  },
+  "semantic_faces": {
+    "FIRE_STAIR": 21,
+    "SHAFT": 29,
+    "LIFT": 44
+  }
+}

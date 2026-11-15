@@ -1,0 +1,19 @@
+INFO:     127.0.0.1:59594 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57664 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57665 - "GET /api/map/state?layer=leasing&floor=L1 HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:57666 - "POST /api/auth/change-password HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57667 - "GET /api/map/state?layer=leasing&floor=L1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57668 - "GET /api/map/state?layer=tc&floor=L1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57669 - "GET /api/map/state?layer=conditions&floor=L1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57670 - "GET /api/map/state?layer=punchlist&floor=L1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57671 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57672 - "POST /api/auth/change-password HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57673 - "GET /api/map/state?layer=leasing&floor=L1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57674 - "GET /api/spaces HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57675 - "PATCH /api/spaces/c1b2eae8-ae51-41dd-a5ca-24a16595569e HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:57676 - "PATCH /api/spaces/c1b2eae8-ae51-41dd-a5ca-24a16595569e HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:57677 - "GET /api/spaces/c1b2eae8-ae51-41dd-a5ca-24a16595569e/nodes?layer=leasing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57678 - "PATCH /api/spaces/c1b2eae8-ae51-41dd-a5ca-24a16595569e/nodes/ls_vacant HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57679 - "PATCH /api/spaces/c1b2eae8-ae51-41dd-a5ca-24a16595569e/nodes/ls_vacant HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:57680 - "PATCH /api/spaces/c1b2eae8-ae51-41dd-a5ca-24a16595569e/nodes/ls_vacant HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57681 - "GET /api/map/svg/L1 HTTP/1.1" 200 OK

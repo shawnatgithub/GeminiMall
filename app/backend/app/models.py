@@ -1,0 +1,265 @@
+"""数据模型（PRD §4 + 附录 C）。
+
+通用约定 DATA-05：核心业务表含 project_id / version（乐观锁）/ created_at / updated_at / updated_by。
+日期 DATE、时间 TIMESTAMPTZ（SQLite 开发态以 UTC ISO 存储，业务时区 Asia/Shanghai 在计算层处理）。
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (JSON, Boolean, Date, DateTime, ForeignKey, Integer,
+                        Numeric, String, Text, UniqueConstraint)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .db import Base
+
+
+def _uuid() -> str:
+    return str(uuid.uuid4())
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class CommonMixin:
+    project_id: Mapped[str] = mapped_column(String(64), default="choukai-mvp", index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class Space(CommonMixin, Base):
+    __tablename__ = "spaces"
+    space_uid: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    space_code: Mapped[str] = mapped_column(String(32), index=True)
+    leasing_code: Mapped[str] = mapped_column(String(16))
+    cad_code: Mapped[str | None] = mapped_column(String(32))
+    floor: Mapped[str] = mapped_column(String(8), index=True)
+    zone: Mapped[str] = mapped_column(String(16), default="租区")
+    region: Mapped[str] = mapped_column(String(16), default="店铺")
+    category: Mapped[str] = mapped_column(String(16), default="SHOP")
+    template_code: Mapped[str] = mapped_column(String(16), default="SHOP")
+    business_format: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    name: Mapped[str | None] = mapped_column(String(128))
+    area_m2: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    area_drawn_m2: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    brand_name: Mapped[str | None] = mapped_column(String(128))
+    tenant_name: Mapped[str | None] = mapped_column(String(128))
+    primary_owner: Mapped[str | None] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="active")
+    svg_file: Mapped[str | None] = mapped_column(String(128))
+    svg_element_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    cx_m: Mapped[float | None] = mapped_column(Numeric(10, 3), nullable=True)  # 形心（SVG 坐标系，徽标定位）
+    cy_m: Mapped[float | None] = mapped_column(Numeric(10, 3), nullable=True)
+    __table_args__ = (UniqueConstraint("project_id", "space_code", "status", name="uq_space_code_active"),)
+
+
+class SpaceLineage(Base):
+    """拆分/合铺血缘（§4.1 parent_space_uids）。"""
+    __tablename__ = "space_lineage"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    child_space_uid: Mapped[str] = mapped_column(ForeignKey("spaces.space_uid"), index=True)
+    parent_space_uid: Mapped[str] = mapped_column(ForeignKey("spaces.space_uid"))
+    relation: Mapped[str] = mapped_column(String(16), default="split")  # split / merge
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class Layer(Base):
+    __tablename__ = "layers"
+    layer_id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    display_mode: Mapped[str] = mapped_column(String(16))  # stage/sequential/conditions/punchlist
+    applicable_regions: Mapped[str] = mapped_column(String(64), default="租区-店铺")
+    seq: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class NodeTemplate(Base):
+    __tablename__ = "node_templates"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    template_code: Mapped[str] = mapped_column(String(16), default="SHOP")
+    layer_id: Mapped[str] = mapped_column(String(16), index=True)
+    node_key: Mapped[str] = mapped_column(String(32))
+    node_name: Mapped[str] = mapped_column(String(64))
+    abbr: Mapped[str] = mapped_column(String(8), default="")
+    seq: Mapped[int] = mapped_column(Integer)
+    is_checkpoint: Mapped[bool] = mapped_column(Boolean, default=False)
+    applicable_condition: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # {"formats": [...]}
+    template_version: Mapped[str] = mapped_column(String(16), default="1")
+    __table_args__ = (UniqueConstraint("template_code", "layer_id", "node_key", name="uq_node_tpl"),)
+
+
+class NodeInstance(CommonMixin, Base):
+    __tablename__ = "node_instances"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    space_uid: Mapped[str] = mapped_column(ForeignKey("spaces.space_uid"), index=True)
+    layer_id: Mapped[str] = mapped_column(String(16))
+    node_key: Mapped[str] = mapped_column(String(32))
+    template_version: Mapped[str] = mapped_column(String(16), default="1")
+    planned_date: Mapped[object | None] = mapped_column(Date, nullable=True)
+    actual_date: Mapped[object | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="not_started")  # not_started/in_progress/completed
+    owner: Mapped[str | None] = mapped_column(String(64))
+    remark: Mapped[str | None] = mapped_column(Text)
+    __table_args__ = (UniqueConstraint("project_id", "space_uid", "layer_id", "node_key", name="uq_node_inst"),)
+
+
+class User(CommonMixin, Base):
+    __tablename__ = "users"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    username: Mapped[str] = mapped_column(String(64), unique=True)
+    name: Mapped[str] = mapped_column(String(64))
+    role: Mapped[str] = mapped_column(String(16))  # admin/business_admin/patrol/viewer
+    managed_layers: Mapped[list] = mapped_column(JSON, default=list)
+    default_layer: Mapped[str | None] = mapped_column(String(16))
+    default_floor: Mapped[str | None] = mapped_column(String(8))
+    status: Mapped[str] = mapped_column(String(16), default="active")
+    password_hash: Mapped[str] = mapped_column(String(256))
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class AuditLog(Base):
+    """关键变更不可物理删除（DATA-04）。"""
+    __tablename__ = "audit_logs"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    project_id: Mapped[str] = mapped_column(String(64), default="choukai-mvp", index=True)
+    object_type: Mapped[str] = mapped_column(String(32))
+    object_id: Mapped[str] = mapped_column(String(64))
+    action: Mapped[str] = mapped_column(String(32))
+    before: Mapped[dict | None] = mapped_column(JSON)
+    after: Mapped[dict | None] = mapped_column(JSON)
+    reason: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(16), default="ui")  # ui/import/system
+    batch_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    operator: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+
+class ProjectConfig(Base):
+    __tablename__ = "project_config"
+    project_id: Mapped[str] = mapped_column(String(64), primary_key=True, default="choukai-mvp")
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[dict | list | str | None] = mapped_column(JSON)
+    updated_by: Mapped[str | None] = mapped_column(String(64))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class CheckpointRule(CommonMixin, Base):
+    __tablename__ = "checkpoint_rules"
+    rule_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    layer_id: Mapped[str] = mapped_column(String(16))
+    applicable_filter: Mapped[dict | None] = mapped_column(JSON)
+    target_type: Mapped[str] = mapped_column(String(16))  # stage/node/condition_group
+    target_key: Mapped[str] = mapped_column(String(32))
+    trigger_offset_days: Mapped[int] = mapped_column(Integer)
+    created_by: Mapped[str | None] = mapped_column(String(64))
+
+
+class RectificationIssue(CommonMixin, Base):
+    __tablename__ = "rectification_issues"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    space_uid: Mapped[str] = mapped_column(ForeignKey("spaces.space_uid"), index=True)
+    issue_desc: Mapped[str] = mapped_column(Text)
+    risk_level: Mapped[str] = mapped_column(String(8))  # 高/中/低
+    raised_by: Mapped[str | None] = mapped_column(String(64))
+    raised_at: Mapped[object | None] = mapped_column(Date)
+    target_close_date: Mapped[object] = mapped_column(Date)  # 必填：事实深红依据
+    closed_at: Mapped[object | None] = mapped_column(Date, nullable=True)
+    closed_by: Mapped[str | None] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="未整改")  # 未整改/整改中/已销项
+
+
+class FieldVisibility(Base):
+    __tablename__ = "field_visibility"
+    field_name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16), primary_key=True)
+    visible: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class ConditionCatalog(CommonMixin, Base):
+    __tablename__ = "condition_catalog"
+    condition_key: Mapped[str] = mapped_column(String(32), primary_key=True)
+    condition_name: Mapped[str] = mapped_column(String(64))
+    value_type: Mapped[str] = mapped_column(String(16))  # numeric/enum/bool/formula
+    operator: Mapped[str] = mapped_column(String(16))    # NUMERIC_GTE/FORMULA_GTE/ENUM_OR_BOOL
+    unit: Mapped[str | None] = mapped_column(String(16))
+    options: Mapped[list | None] = mapped_column(JSON)   # 有序规格等级（DN/电缆）
+    formula_key: Mapped[str | None] = mapped_column(String(32))
+    required_default: Mapped[bool] = mapped_column(Boolean, default=False)
+    manual_review_required: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class SpaceCondition(CommonMixin, Base):
+    __tablename__ = "space_conditions"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    space_uid: Mapped[str] = mapped_column(ForeignKey("spaces.space_uid"), index=True)
+    condition_key: Mapped[str] = mapped_column(String(32))
+    source: Mapped[str] = mapped_column(String(16), default="standard")  # standard/custom
+    required: Mapped[bool] = mapped_column(Boolean, default=False)
+    standard_value: Mapped[str | None] = mapped_column(String(64))
+    actual_value: Mapped[str | None] = mapped_column(String(64))
+    planned_date: Mapped[object | None] = mapped_column(Date)
+    ready_at: Mapped[object | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(16), default="未就绪")  # 未就绪/就绪
+    is_applicable: Mapped[bool] = mapped_column(Boolean, default=True)
+    value_source: Mapped[str] = mapped_column(String(16), default="business")  # business/recommended
+    added_by: Mapped[str | None] = mapped_column(String(64))
+    remark: Mapped[str | None] = mapped_column(Text)
+    __table_args__ = (UniqueConstraint("project_id", "space_uid", "condition_key", name="uq_space_cond"),)
+
+
+class FormatSpecMatrix(CommonMixin, Base):
+    __tablename__ = "format_spec_matrix"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    business_format: Mapped[str] = mapped_column(String(32), index=True)
+    area_min: Mapped[float] = mapped_column(Numeric(10, 2))
+    area_max: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)  # 空=无上限
+    condition_key: Mapped[str] = mapped_column(String(32))
+    standard_value: Mapped[str | None] = mapped_column(String(64))
+    unit: Mapped[str | None] = mapped_column(String(16))
+    is_applicable: Mapped[bool] = mapped_column(Boolean, default=True)
+    value_source: Mapped[str] = mapped_column(String(16), default="business")
+    __table_args__ = (UniqueConstraint("project_id", "business_format", "area_min", "condition_key",
+                                       name="uq_matrix_row"),)
+
+
+class Attachment(Base):
+    """仅预留表结构（FR-10 / §4.16），MVP 不建 API。"""
+    __tablename__ = "attachments"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    space_uid: Mapped[str] = mapped_column(String(36), index=True)
+    node_key: Mapped[str | None] = mapped_column(String(32))
+    uploader: Mapped[str | None] = mapped_column(String(64))
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    file_url: Mapped[str | None] = mapped_column(String(512))
+
+
+class ImportBatch(Base):
+    __tablename__ = "import_batches"
+    batch_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    project_id: Mapped[str] = mapped_column(String(64), default="choukai-mvp")
+    template_version: Mapped[str] = mapped_column(String(16))
+    file_hash: Mapped[str] = mapped_column(String(64))
+    idempotency_key: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="prechecked")
+    # prechecked/running/done/failed/rolled_back
+    stats: Mapped[dict | None] = mapped_column(JSON)
+    snapshot: Mapped[dict | None] = mapped_column(JSON)   # 预检时行版本快照（冲突检测）
+    payload: Mapped[dict | None] = mapped_column(JSON)    # 解析后的行数据（确认时重放）
+    operator: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    __table_args__ = (UniqueConstraint("file_hash", "idempotency_key", name="uq_import_idem"),)
+
+
+class ImportRowError(Base):
+    __tablename__ = "import_row_errors"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    batch_id: Mapped[str] = mapped_column(String(36), index=True)
+    sheet: Mapped[str] = mapped_column(String(32))
+    row_no: Mapped[int] = mapped_column(Integer)
+    field: Mapped[str | None] = mapped_column(String(64))
+    reason: Mapped[str] = mapped_column(Text)
+    raw: Mapped[dict | None] = mapped_column(JSON)

@@ -1,0 +1,54 @@
+=== L3 产物验收 ===  店铺图层 '店铺分区'  编号规则 NL
+    源头 DXF: CADFiles\GLA面积线20260713(更新版)\DXFfromT3Sliced\AX-QL-3F-area_t3.dxf
+  [OK ] base_svg: D:\Codex\ChoukaiManager\L3_base.svg
+  [OK ] coded_svg: D:\Codex\ChoukaiManager\output\shop_codes\L3\L3_base_coded.svg
+  [OK ] mapping: D:\Codex\ChoukaiManager\data\L3_shop_mapping.csv
+  [OK ] spaces: D:\Codex\ChoukaiManager\data\L3_spaces.csv
+  [OK ] preview: D:\Codex\ChoukaiManager\output\shop_codes\L3\shop_codes_preview.html
+  [OK ] report: D:\Codex\ChoukaiManager\output\AX-QL-3F-t3\convert_report.json
+  [OK ] zones_csv: D:\Codex\ChoukaiManager\output\AX-QL-3F-t3\zones_mapping.csv
+
+--- DXF 源头核对 ---
+  [FAIL] 店铺分区 37 个 = 编号文字 38 个 (展开后编号 38 个)
+  [OK ] 每个编号文字正好落在 1 个分区: 38/38
+  [INFO] 分区内编号文字数分布: 1 个文字→38 区
+  [INFO] 编号文字所在图层: AX-QL-N-ZTS-3F$0$$1$$4$A-ANNO-TEXT 28, AX-QL-N-ZTS-3F$0$$0$$4$A-ANNO-TEXT 10
+  [OK ] 编号文字均符合 NL-数字+可选字母, 如 NL-101A (不规范: 无)
+  [OK ] 含 NL 但被编号过滤器漏掉的文字: 无
+  [OK ] 落在零编号分区内且位数/首位与编号一致的疑似漏号: 无
+  [INFO] 已拒且形似编号但不属店铺区的文字 (门窗表/尺寸等, 不计漏号): 63 条; 含 NL 但中文丢成 '?' 的注释 (不计漏号): 0 条
+  [OK ] 底图分区 37 个, id 唯一 37
+  [OK ] 底图根元素 id 带楼层标识
+  [OK ] 底图 data-source = AX-QL-3F-area_t3.dxf
+  [OK ] 底图每个分区都有 data-area-m2 (37/37)
+  [OK ] data-category=SHOP 数量 = 分区数 (37)
+  [OK ] 底图文字 12 个均落在店铺红线内 (红线外: 0)
+  [OK ] 带编码 SVG 的分区 id/顺序与底图一致 (几何未被改动)
+  [INFO] 带编码 SVG: data-space-code 已填 36, 空 1 ['L3-ZONE-02']
+  [INFO] 空格子均为待人工指定编号的分区: ['L3-ZONE-02']
+  [OK ] 每个分区都有 data-space-code 属性 (37)
+  [OK ] data-space-code 无重复 (36)
+  [OK ] 带编码 SVG 除分区属性/title 外与底图逐字节一致
+  [OK ] 映射表列结构与 L1 相同 (12 列)
+  [OK ] 映射表行数 37 = 分区数 37
+  [OK ] 无重复最终编号 (重复: 无)
+  [OK ] 映射表 SVG分区ID 与底图分区一一对应
+  [INFO] 匹配方式: 分区内 36, 分区外 0, 区内多编号 1, 未找到 0
+  [INFO] 有编号 36/37, 缺编号 1, 人工修改 0
+    [提示] L3-ZONE-02 CAD='+NL338 / NL337' 面积=400.83 → 缺编号: 请在'人工修改编号'列填写；分区内有多个编号文字 (+NL338 / NL337), 请人工指定
+  [OK ] spaces.csv 列结构与 L1 相同
+  [OK ] spaces.csv level/category 正确
+  [OK ] spaces.csv 空间编码格式 {楼层}-SHOP-{编号} (36 行)
+  [OK ] spaces.csv 空间编码唯一
+  [OK ] spaces.csv 与 SVG data-space-code 完全一致
+  [OK ] 核对页无残留占位符 (残留: 无)
+  [OK ] 核对页色块 37 个 = 分区数 37
+  [INFO] 核对页状态统计: 自动匹配 36, 人工修改 0, 需核对(黄) 0, 需处理(红) 1
+  [OK ] 状态合计 37 = 分区数 37
+  [OK ] 核对页结构完整 (含缩放/点选交互脚本)
+  [INFO] 底图分区面积: 中位 120.5㎡, min 46.34, max 1001.0, 合计 6707.0㎡
+  [INFO] 面积 > 5×中位: {'L3-ZONE-01': 1001.05} ; 面积 < 中位/5: 无
+  [OK ] 所有分区多边形几何有效
+
+=== L3 结论: 1 项未通过 ===
+  FAIL: 店铺分区 37 个 = 编号文字 38 个 (展开后编号 38 个)

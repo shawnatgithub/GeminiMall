@@ -1,0 +1,142 @@
+/* ==========================================================================
+   Material Design 3 设计令牌（MD3）
+   色彩角色 / 海拔 / 形状 / 字体 / 动效。业务状态色独立于主题色（PRD §5.1）。
+   ========================================================================== */
+
+:root {
+  /* ---- MD3 色彩角色（Light，seed ≈ Google Blue #0b57d0） ---- */
+  --md-primary: #0b57d0;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #d3e3fd;
+  --md-on-primary-container: #041e49;
+  --md-secondary: #565e71;
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: #dae2f9;
+  --md-on-secondary-container: #131c2b;
+  --md-tertiary: #6b5778;
+  --md-on-tertiary: #ffffff;
+  --md-tertiary-container: #f2daff;
+  --md-on-tertiary-container: #251431;
+  --md-error: #ba1a1a;
+  --md-on-error: #ffffff;
+  --md-error-container: #ffdad6;
+  --md-on-error-container: #410002;
+
+  --md-surface: #f8fafd;
+  --md-on-surface: #191c1e;
+  --md-surface-variant: #e1e2ec;
+  --md-on-surface-variant: #44474e;
+  --md-surface-container-lowest: #ffffff;
+  --md-surface-container-low: #f2f4f7;
+  --md-surface-container: #eceef2;
+  --md-surface-container-high: #e6e8ec;
+  --md-surface-container-highest: #e0e2e6;
+  --md-outline: #74777f;
+  --md-outline-variant: #c4c6d0;
+  --md-inverse-surface: #2e3133;
+  --md-inverse-on-surface: #f0f1f3;
+  --md-inverse-primary: #a8c7fa;
+  --md-scrim: #000000;
+
+  /* ---- 业务状态色（PRD §5.1：深红/红/黄/蓝/绿，无橙无灰） ---- */
+  --st-critical: #8e0000;
+  --st-critical-fill: #f3c2c2;
+  --st-critical-on: #ffffff;
+  --st-delayed: #d32f2f;
+  --st-delayed-fill: #f6d2d0;
+  --st-delayed-on: #ffffff;
+  --st-warning: #f9a825;
+  --st-warning-fill: #fbe9c0;
+  --st-warning-on: #1a1c1e;
+  --st-progress: #1976d2;
+  --st-progress-fill: #cfe2f7;
+  --st-progress-on: #ffffff;
+  --st-completed: #2e7d32;
+  --st-completed-fill: #cfe6cf;
+  --st-completed-on: #ffffff;
+  --st-unconfigured: #9aa0a6;
+  --st-na: #c4c6d0;
+
+  /* ---- 形状（MD3 corner scale） ---- */
+  --shape-none: 0px;
+  --shape-xs: 4px;
+  --shape-sm: 8px;
+  --shape-md: 12px;
+  --shape-lg: 16px;
+  --shape-xl: 28px;
+  --shape-full: 9999px;
+
+  /* ---- 海拔阴影（MD3 elevation） ---- */
+  --elev-1: 0 1px 2px 0 rgb(0 0 0 / .30), 0 1px 3px 1px rgb(0 0 0 / .15);
+  --elev-2: 0 1px 2px 0 rgb(0 0 0 / .30), 0 2px 6px 2px rgb(0 0 0 / .15);
+  --elev-3: 0 4px 8px 3px rgb(0 0 0 / .15), 0 1px 3px 0 rgb(0 0 0 / .30);
+  --elev-4: 0 6px 10px 4px rgb(0 0 0 / .15), 0 2px 3px 0 rgb(0 0 0 / .30);
+  --elev-5: 0 8px 12px 6px rgb(0 0 0 / .15), 0 4px 4px 0 rgb(0 0 0 / .30);
+
+  /* ---- 动效（MD3 emphasized） ---- */
+  --motion-easing: cubic-bezier(0.2, 0, 0, 1);
+  --motion-easing-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --motion-short: 150ms;
+  --motion-medium: 300ms;
+  --motion-long: 450ms;
+
+  /* ---- 字体 ---- */
+  --font-sans: "Roboto", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "Roboto Mono", "SF Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --md-primary: #a8c7fa;
+  --md-on-primary: #062e6f;
+  --md-primary-container: #0842a0;
+  --md-on-primary-container: #d3e3fd;
+  --md-secondary: #bec6dc;
+  --md-on-secondary: #283141;
+  --md-secondary-container: #3e4759;
+  --md-on-secondary-container: #dae2f9;
+  --md-tertiary: #d6bee4;
+  --md-on-tertiary: #3b2948;
+  --md-tertiary-container: #523f5f;
+  --md-on-tertiary-container: #f2daff;
+  --md-error: #ffb4ab;
+  --md-on-error: #690005;
+  --md-error-container: #93000a;
+  --md-on-error-container: #ffdad6;
+
+  --md-surface: #111416;
+  --md-on-surface: #e2e2e5;
+  --md-surface-variant: #44474e;
+  --md-on-surface-variant: #c4c6d0;
+  --md-surface-container-lowest: #0c0e10;
+  --md-surface-container-low: #191c1e;
+  --md-surface-container: #1d2022;
+  --md-surface-container-high: #282a2d;
+  --md-surface-container-highest: #333538;
+  --md-outline: #8e9099;
+  --md-outline-variant: #44474e;
+  --md-inverse-surface: #e2e2e5;
+  --md-inverse-on-surface: #2e3133;
+  --md-inverse-primary: #0b57d0;
+
+  --st-critical: #ff8a80;
+  --st-critical-fill: #5c1a1a;
+  --st-critical-on: #1a0000;
+  --st-delayed: #ef9a9a;
+  --st-delayed-fill: #5c2321;
+  --st-delayed-on: #1a0000;
+  --st-warning: #ffd54f;
+  --st-warning-fill: #5c4a1a;
+  --st-warning-on: #1a1400;
+  --st-progress: #90caf9;
+  --st-progress-fill: #1e3a5c;
+  --st-progress-on: #001229;
+  --st-completed: #a5d6a7;
+  --st-completed-fill: #1e4620;
+  --st-completed-on: #002106;
+  --st-unconfigured: #5f6368;
+  --st-na: #44474e;
+
+  color-scheme: dark;
+}

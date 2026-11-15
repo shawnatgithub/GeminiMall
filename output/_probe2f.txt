@@ -1,0 +1,70 @@
+﻿DXF: AX-QL-2F-area_t3.dxf  version=AC1032  INSUNITS=4
+model space 鐩存帴瀹炰綋鏁? 5423
+  绫诲瀷鍒嗗竷: [('LINE', 4168), ('HATCH', 442), ('INSERT', 413), ('LWPOLYLINE', 212), ('TEXT', 160), ('DIMENSION', 23), ('ATTDEF', 2), ('CIRCLE', 2), ('ELLIPSE', 1)]
+  鍥惧眰鍒嗗竷: [('AX-QL-2F-N-plan$0$A-WALL', 1664), ('AX-QL-2F-S-plan$0$A-WALL', 834), ('AX-QL-2F-N-plan$0$A-WALL-ALC', 766), ('AX-QL-2F-S-plan$0$A-WALL-ALC', 399), ('AX-QL-2F-N-plan$0$PUB_HATCH', 285), ('AX-QL-2F-S-plan$0$A-STAIR', 171), ('AX-QL-2F-N-plan$0$A-FIRE-DOOR', 159), ('AX-QL-2F-S-plan$0$PUB_HATCH', 131), ('AX-QL-2F-S-plan$0$A-ANNO-LEAD', 92), ('AX-QL-2F-N-plan$0$DIM_LEAD', 91), ('AX-QL-2F-S-plan$0$A-FIRE-DOOR', 82), ('AX-QL-2F-N-plan$0$A-WINDOW', 77)]
+
+=== 闂悎 LWPOLYLINE 鍥惧眰鍒嗗竷 (鏁伴噺 / 闈㈢Н>1銕℃暟) ===
+  AX-QL-WLK-2F$0$AX-QL-WLK-1F(S)$0$AX-QL-WLK-1F$0$01$0 闂悎= 770  >1銕?   0  闈㈢Н鍚堣=      5.5銕?
+  0                                                    闂悎= 706  >1銕?  65  闈㈢Н鍚堣=   2386.4銕?
+  AX-QL-WLK-2F(S)$0$AX-QL-WLK-1F(S)$0$AX-QL-WLK-1F$0$0 闂悎= 530  >1銕?   0  闈㈢Н鍚堣=      3.8銕?
+  AX-QL-WC$0$AX-QL-WC$0$P-鍥哄畾瀹跺叿锛堟偓绌猴級                     闂悎= 324  >1銕?   0  闈㈢Н鍚堣=      0.2銕?
+  AX-QL-WC$0$ELV-1                                     闂悎= 145  >1銕?   0  闈㈢Н鍚堣=      0.4銕?
+  AX-QL-WC(3)$0$AX-QL-WC$0$P-鍥哄畾瀹跺叿锛堟偓绌猴級                  闂悎= 144  >1銕?   0  闈㈢Н鍚堣=      0.1銕?
+  AX-QL-WC$0$AX-QL-WC$0$P-娲佸叿锛堝浐瀹?鎮┖锛?                   闂悎= 133  >1銕?   0  闈㈢Н鍚堣=      4.8銕?
+  AX-QL-WC(3)$0$P-娲佸叿锛堝浐瀹?鎮┖锛?                           闂悎= 132  >1銕?   0  闈㈢Н鍚堣=      3.5銕?
+  AX-QL-WC(3)$0$ELV-1                                  闂悎= 125  >1銕?   0  闈㈢Н鍚堣=      0.3銕?
+  AX-QL-WC$0$P-娲佸叿锛堝浐瀹?鎮┖锛?                              闂悎= 122  >1銕?   0  闈㈢Н鍚堣=      3.1銕?
+  AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$A-EVTR        闂悎= 112  >1銕?  24  闈㈢Н鍚堣=    196.2銕?
+  AX-QL-WLK-2F$0$AX-QL-WLK-2F$0$A-DETL-METAL           闂悎= 106  >1銕?   2  闈㈢Н鍚堣=     34.5銕?
+  AX-QL-S-Elevator.dwg$0$A-EVTR                        闂悎= 104  >1銕?  23  闈㈢Н鍚堣=    181.2銕?
+  AX-TL-core-2F$0$A-EVTR                               闂悎=  90  >1銕?  10  闈㈢Н鍚堣=     67.6銕?
+  AX-QL-2F-S-plan$0$AX-QL-WC$0$A-LATRINE               闂悎=  87  >1銕?   0  闈㈢Н鍚堣=      1.6銕?
+  SX-QL-2-COLS-2F~3F-XT$0$S-0-COLS                     闂悎=  81  >1銕?   7  闈㈢Н鍚堣=     57.5銕?
+  SX-COLS-2f~3f-1$0$s-0-tz                             闂悎=  73  >1銕?   0  闈㈢Н鍚堣=     11.2銕?
+  AX-QL-WC(3)$0$AX-QL-WC$0$P-娲佸叿锛堝浐瀹?鎮┖锛?                闂悎=  72  >1銕?   0  闈㈢Н鍚堣=      3.6銕?
+  SX-COLS-2F~3F-3$0$S-0-COLS-DASH                      闂悎=  71  >1銕?  13  闈㈢Н鍚堣=     63.2銕?
+  SX-COLS-2f~3f-1-xt$0$S-0-COLS                        闂悎=  70  >1銕?   9  闈㈢Н鍚堣=     49.2銕?
+  SX-COLS-2F~3F-3$0$S-0-COLS                           闂悎=  67  >1銕?   5  闈㈢Н鍚堣=     46.1銕?
+  AX-QL-WC(3)$0$L3鍗敓闂?0$P-娲佸叿锛堝浐瀹?鎮┖锛?                   闂悎=  65  >1銕?   0  闈㈢Н鍚堣=      1.3銕?
+  SX-COLS-2F~3F-3$0$姊煴                                 闂悎=  62  >1銕?   0  闈㈢Н鍚堣=      9.2銕?
+  AX-QL-WC(3)$0$P-鍥哄畾瀹跺叿锛堟偓绌猴級                             闂悎=  59  >1銕?   0  闈㈢Н鍚堣=      0.1銕?
+  SX-COLS-2f-ZNQ$0$QBJ_S_Co-闃诲凹鍣?0$0-绮樻粸闃诲凹鍣?             闂悎=  48  >1銕?   0  闈㈢Н鍚堣=     17.0銕?
+  SX-QL-2-COLS-2F~3F$0$姊煴                              闂悎=  41  >1銕?   0  闈㈢Н鍚堣=      6.1銕?
+  AX-QL-2F-N-stairs$0$A-STAIR                          闂悎=  40  >1銕?   1  闈㈢Н鍚堣=     10.9銕?
+  搴楅摵鍒嗗尯                                                 闂悎=  37  >1銕?  37  闈㈢Н鍚堣=   6422.7銕?
+  SX-TL-COLS-2F~3F$0$S-0-COLS                          闂悎=  37  >1銕?  29  闈㈢Н鍚堣=     73.1銕?
+  AX-QL-WC$0$AX-QL-WC$0$L1059-ID-RS-P-L2$0$A7-G-EQUIPM 闂悎=  36  >1銕?   0  闈㈢Н鍚堣=      0.0銕?
+
+=== 鍚?'NL' 鐨勬枃瀛?===
+鎬绘暟: 37
+鍥惧眰鍒嗗竷: [('AX-QL-N-ZTS-2F$0$A-ANNO-TEXT', 37)]
+瀹炰綋绫诲瀷: Counter({'TEXT': 37})
+缂栧彿褰㈡€? [('NL###', 35), ('NL###+NL###', 2)]
+绗﹀悎 NLxxx / NLxxxa 涓ユ牸鏍煎紡: 35
+鍚?NL 浣嗕笉绗﹀悎涓ユ牸鏍煎紡: 2
+    'NL219+NL218' AX-QL-N-ZTS-2F$0$A-ANNO-TEXT (818.6,58.7)
+    'NL221+NL222' AX-QL-N-ZTS-2F$0$A-ANNO-TEXT (819.1,29.0)
+
+=== 缂栧彿绫绘枃瀛?(瀛楁瘝+鏁板瓧) 鍥惧眰/褰㈡€?===
+  AX-QL-2F-N-plan$0$寤?闂ㄧ獥缂栧彿                         M####        57
+  AX-QL-N-ZTS-2F$0$A-ANNO-TEXT                     NL###        35
+  AX-QL-2F-S-plan$0$A-WINDOW-TEXT                  M####        30
+  AX-QL-S-Elevator.dwg$0$Ax-C3-QL-Elevator$0$A-WIN DK####       12
+  AX-QL-N-Elevator$0$Ax-C3-QL-Elevator$0$A-WINDOW- DK####       12
+  AX-QL-2F-N-plan$0$A-FIRE-DOOR-TEXT               FHJ####      8
+  AX-QL-2F-N-plan$0$WINDOW_TEXT                    BYC####      5
+  AX-QL-2F-N-plan$0$WINDOW_TEXT                    M####        4
+  AX-QL-S-Elevator.dwg$0$$0$Ax-C3-QL-Elevator$0$A- DK####       3
+  AX-TL-core-2F$0$WINDOW_TEXT                      DK####       1
+
+=== 鍥惧眰鍚嶅惈 搴楅摵/鍒嗗尯/鍟嗛摵 鐨勬墍鏈夊浘灞?(浠绘剰瀹炰綋绫诲瀷) ===
+  AX-QL-2F-N-plan$0$AX-QL-1F-N-plan$0$AX-QL-1F-N-plan$ ARC            3
+  AX-QL-2F-N-plan$0$AX-QL-1F-N-plan$0$AX-QL-1F-N-plan$ LINE           3
+  AX-QL-2F-N-plan$0$AX-QL-1F-N-plan$0$AX-QL-1F-N-plan$ LWPOLYLINE     6
+  AX-QL-S-Elevator.dwg$0$XRF-AR-P-L1-N$0$Retail plan 0 LINE           2
+  搴楅摵鍒嗗尯                                                 LWPOLYLINE     37
+  搴楅摵鍒嗗尯                                                 TEXT           2
+
+=== 鐤戜技鍏朵粬妤煎眰鍓湰 (鎸夌紪鍙锋暟瀛楁棣栦綅鍒嗙粍) ===
+  NL# 棣栦綅鏁板瓧鍒嗗竷: [('2', 37)]
+  鏂囧瓧鍧愭爣鑼冨洿 X 800.7~888.8 m, Y 29.0~224.3 m

@@ -1,0 +1,4 @@
+﻿('L1', {'layer-axes': 272, 'layer-facade': 2396, 'layer-walls': 4183, 'layer-columns': 875, 'layer-cores': 5031, 'layer-voids': 66, 'layer-zones': 42, 'layer-labels': 213}, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 171.505 262.331" id="L1-base" data-source="AX-QL-1F-area_t3-转T3.dxf" data-units="m">')
+('L1', 'spaces', 42, ['L1-SHOP-101A', 'L1-SHOP-101B'], ['L1-SHOP-139', 'L1-SHOP-140'])
+('L2', {'layer-facade': 2085, 'layer-walls': 4613, 'layer-columns': 483, 'layer-cores': 3995, 'layer-voids': 82, 'layer-zones': 37, 'layer-labels': 375}, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 142.717 257.659" id="L2-base" data-source="AX-QL-2F-area_t3.dxf" data-units="m">')
+('L2', 'spaces', 35, ['L2-SHOP-201', 'L2-SHOP-202'], ['L2-SHOP-238', 'L2-SHOP-239'])

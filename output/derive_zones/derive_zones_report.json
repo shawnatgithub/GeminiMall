@@ -1,0 +1,78 @@
+{
+  "envelope_m2": 19925.7,
+  "shop_m2": 7090.4,
+  "residual_m2": 11408.8,
+  "front": {
+    "n": 2,
+    "m2": 11408.8
+  },
+  "back": {
+    "n": 0,
+    "m2": 0.0
+  },
+  "semantic_faces": {
+    "stairs": 16,
+    "shafts": 22,
+    "lifts": 44
+  },
+  "hand_counts": {
+    "ENVELOPE": 1,
+    "P_LOBBY": 7,
+    "SHOP": 42,
+    "ATRIUM": 5,
+    "SHAFT": 7,
+    "BOH_LOBBY": 4,
+    "FIRE_STAIR": 16,
+    "BOH_CORRIDOR": 23,
+    "BOH_ROOM": 2
+  },
+  "compare": {
+    "ATRIUM": {
+      "n": 5,
+      "hit_gt50": 0,
+      "median_coverage": 0.0,
+      "median_gap_m": 89234.0
+    },
+    "P_LOBBY": {
+      "n": 7,
+      "hit_gt50": 0,
+      "median_coverage": 0.0,
+      "median_gap_m": 89199.9
+    },
+    "BOH_LOBBY": {
+      "n": 4,
+      "hit_gt50": 0,
+      "median_coverage": 0,
+      "median_gap_m": NaN
+    },
+    "BOH_CORRIDOR": {
+      "n": 23,
+      "hit_gt50": 0,
+      "median_coverage": 0,
+      "median_gap_m": NaN
+    },
+    "BOH_ROOM": {
+      "n": 2,
+      "hit_gt50": 0,
+      "median_coverage": 0,
+      "median_gap_m": NaN
+    },
+    "FIRE_STAIR": {
+      "n": 16,
+      "hit_gt50": 0,
+      "median_coverage": 0.0,
+      "median_gap_m": 89229.4
+    },
+    "SHAFT": {
+      "n": 7,
+      "hit_gt50": 0,
+      "median_coverage": 0.0,
+      "median_gap_m": 89188.0
+    }
+  },
+  "align": {
+    "rot": 0,
+    "flip": false,
+    "scale_mm_per_paper_mm": 555.5
+  }
+}

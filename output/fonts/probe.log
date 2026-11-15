@@ -1,0 +1,13 @@
+18:24:40 selected 1 drawing(s)
+18:24:49 AutoCAD COM instance started (invisible)
+18:24:49 OPEN idx=1 size=2902822
+18:29:06 === run start (elevated, visible) ===
+18:29:06 killing stale acad pid=38428
+18:29:10 targets=1
+18:29:15 AutoCAD COM instance started (VISIBLE)
+18:29:20 OPEN idx=1 size=2902822 -> d:/codex/choukaimanager/output/fonts/dump_01.txt
+18:29:24 opened doc: 
+18:29:25 ERR idx=1 : 被呼叫方拒绝接收呼叫。 (异常来自 HRESULT:0x80010001 (RPC_E_CALL_REJECTED))
+18:29:25 RUN FINISHED (acad left open for inspection when Filter=target)
+18:31:02 DUMP idx=1 ok=False
+18:31:02 ERR idx=1 : RPC 服务器不可用。 (异常来自 HRESULT:0x800706BA)

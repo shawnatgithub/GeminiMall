@@ -1,0 +1,16 @@
+# 后端构建上下文 = 仓库根；排除与运行无关的大体量资产，仅保留种子/发布所需。
+.git
+.gitignore
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/dist
+CADFiles
+PDF
+app/frontend
+svg
+app/backend/data
+dont_read_this_fold/*
+!dont_read_this_fold/DPGCTJ.xlsx
+output/*
+!output/shop_codes
