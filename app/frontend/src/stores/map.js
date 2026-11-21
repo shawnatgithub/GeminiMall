@@ -12,6 +12,7 @@ export const useMapStore = defineStore('map', {
     openingDate: null,
     daysToOpening: null,
     asOf: null,
+    dataRevision: 0,
     mapStatus: 'idle',       // idle | loading | ready | error | stale
     mapError: null,
     svgCache: {},            // floor -> svg text
@@ -88,21 +89,30 @@ export const useMapStore = defineStore('map', {
       try {
         const res = await api.mapState(this.layer, this.floor)
         if (seq !== this._reqSeq) return  // 丢弃过期响应
-        this.items = res.items
-        this.summary = res.summary
-        this.openingDate = res.opening_date
-        this.daysToOpening = res.days_to_opening
-        this.asOf = res.as_of
-        this.mapStatus = 'ready'
+        this.applyState(res)
         // 清理已不存在的选择
-        const uids = new Set(this.items.map((i) => i.space_uid))
-        if (this.selectedUid && !uids.has(this.selectedUid)) this.selectedUid = null
-        this.multiUids = this.multiUids.filter((u) => uids.has(u))
+        this.pruneSelection()
       } catch (e) {
         if (seq !== this._reqSeq) return
         this.mapError = e
         this.mapStatus = this.items.length ? 'stale' : 'error'
       }
+    },
+    applyState(res) {
+      this.items = res.items
+      this.summary = res.summary
+      this.openingDate = res.opening_date
+      this.daysToOpening = res.days_to_opening
+      this.asOf = res.as_of
+      this.dataRevision = res.data_revision || 0
+      this.mapStatus = 'ready'
+      this.mapError = null
+      this.pruneSelection()
+    },
+    pruneSelection() {
+      const uids = new Set(this.items.map(i => i.space_uid))
+      if (this.selectedUid && !uids.has(this.selectedUid)) this.selectedUid = null
+      this.multiUids = this.multiUids.filter(uid => uids.has(uid))
     },
     async loadSvg(floor) {
       if (this.svgCache[floor]) return this.svgCache[floor]

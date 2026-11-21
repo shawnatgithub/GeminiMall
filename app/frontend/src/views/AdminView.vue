@@ -52,7 +52,7 @@ function openCreateUser() {
   uError.value = ''; userOpen.value = true
 }
 function openEditUser(u) {
-  editingUser.value = u
+  editingUser.value = { ...u }
   uForm.value = { username: u.username, name: u.name, role: u.role, managed_layers: [...(u.managed_layers || [])], password: '', default_layer: u.default_layer || '', default_floor: u.default_floor || '', status: u.status, reset_password: '' }
   uError.value = ''; userOpen.value = true
 }
@@ -62,6 +62,7 @@ function toggleLayer(l) {
   if (i >= 0) arr.splice(i, 1); else arr.push(l)
 }
 async function saveUser() {
+  if (uSaving.value) return
   uError.value = ''
   if (!editingUser.value && (!uForm.value.username || !uForm.value.name)) { uError.value = '账号与姓名必填'; return }
   if (!editingUser.value && uForm.value.password.length < 8) { uError.value = '初始密码至少 8 位'; return }
@@ -69,7 +70,7 @@ async function saveUser() {
   uSaving.value = true
   try {
     if (editingUser.value) {
-      const body = { name: uForm.value.name, role: uForm.value.role, managed_layers: uForm.value.managed_layers, status: uForm.value.status }
+      const body = { version: editingUser.value.version, name: uForm.value.name, role: uForm.value.role, managed_layers: [...uForm.value.managed_layers], status: uForm.value.status }
       if (uForm.value.reset_password) body.reset_password = uForm.value.reset_password
       await api.patchUser(editingUser.value.id, body)
       ui.success('账号已更新')
@@ -85,10 +86,11 @@ async function saveUser() {
   } catch (e) { uError.value = e.message } finally { uSaving.value = false }
 }
 async function toggleStatus(u) {
+  const { id, version } = u
   const next = u.status === 'active' ? 'disabled' : 'active'
   const ok = await ui.ask({ title: next === 'disabled' ? '停用账号' : '启用账号', message: `确认${next === 'disabled' ? '停用' : '启用'}「${u.username}」？`, danger: next === 'disabled' })
   if (!ok) return
-  try { await api.patchUser(u.id, { status: next }); ui.success('状态已更新'); await loadUsers() }
+  try { await api.patchUser(id, { version, status: next }); ui.success('状态已更新'); await loadUsers() }
   catch (e) { ui.error(e.message) }
 }
 
@@ -121,24 +123,34 @@ const VIS_ROLES = ['admin', 'business_admin', 'patrol', 'viewer']
 const visRules = ref({})   // `${field}|${role}` -> bool
 const visLoading = ref(false)
 const visSaving = ref(false)
+const visVersion = ref(null)
+let visRequest = 0
 async function loadVisibility() {
+  const request = ++visRequest
+  visVersion.value = null
   visLoading.value = true
   try {
     const res = await api.fieldVisibility()
+    if (request !== visRequest) return
     const map = {}
     // 默认值（与后端 DEFAULT_VISIBILITY 一致）
     const defaults = { brand_name: ['admin', 'business_admin', 'patrol'], tenant_name: ['admin', 'business_admin', 'patrol'], area_m2: ['admin', 'business_admin', 'patrol'], area_drawn_m2: ['admin', 'business_admin', 'patrol'], primary_owner: VIS_ROLES, name: VIS_ROLES }
     for (const f of VIS_FIELDS) for (const r of VIS_ROLES) map[`${f.key}|${r}`] = defaults[f.key].includes(r)
     for (const rule of res.rules) map[`${rule.field_name}|${rule.role}`] = rule.visible
     visRules.value = map
-  } catch (e) { ui.error(e.message) } finally { visLoading.value = false }
+    visVersion.value = res.version
+  } catch (e) { if (request === visRequest) ui.error(e.message) }
+  finally { if (request === visRequest) visLoading.value = false }
 }
 async function saveVisibility() {
+  if (visVersion.value == null || visLoading.value || visSaving.value) return
+  const request = ++visRequest
   visSaving.value = true
   try {
     const rules = []
     for (const f of VIS_FIELDS) for (const r of VIS_ROLES) rules.push({ field_name: f.key, role: r, visible: !!visRules.value[`${f.key}|${r}`] })
-    await api.putVisibility(rules)
+    const res = await api.putVisibility(rules, visVersion.value)
+    if (request === visRequest) visVersion.value = res.version
     ui.success('可见性规则已保存')
   } catch (e) { ui.error(e.message) } finally { visSaving.value = false }
 }
@@ -162,14 +174,19 @@ function toggleSignKey(k) {
   if (i >= 0) signKeys.value.splice(i, 1); else signKeys.value.push(k)
 }
 async function doSignOff(all = false) {
+  if (signSaving.value || matrixLoading.value) return
   if (!signedBy.value.trim()) { ui.error('须记录签字责任人'); return }
-  const keys = all ? null : (signKeys.value.length ? signKeys.value : null)
+  const keys = all ? null : (signKeys.value.length ? [...signKeys.value] : null)
   if (!all && !signKeys.value.length) { ui.error('请勾选条件或选择全部转签'); return }
-  const ok = await ui.ask({ title: '推荐值转签', message: `转签后 recommended → business，存量实例必要性恢复并触发重算。签字人：${signedBy.value}`, confirmText: '确认转签' })
-  if (!ok) return
+  const body = {
+    condition_keys: keys, signed_by: signedBy.value, reason: signReason.value || null,
+    versions: Object.fromEntries(recommended.value.filter(row => !keys || keys.includes(row.condition_key)).map(row => [row.id, row.version])),
+  }
   signSaving.value = true
   try {
-    const res = await api.signOffMatrix({ condition_keys: keys, signed_by: signedBy.value, reason: signReason.value || null })
+    const ok = await ui.ask({ title: '推荐值转签', message: `转签后 recommended → business，存量实例必要性恢复并触发重算。签字人：${body.signed_by}`, confirmText: '确认转签' })
+    if (!ok) return
+    const res = await api.signOffMatrix(body)
     ui.success(`转签完成，更新 ${res.instances_updated} 个实例`)
     signKeys.value = []; await loadMatrix()
   } catch (e) { ui.error(e.message) } finally { signSaving.value = false }
@@ -313,12 +330,14 @@ onMounted(() => loadUsers())
           </div>
           <div class="section__bar">
             <span class="type-label-sm" style="color:var(--md-on-surface-variant);">管理员字段恒可见</span>
-            <MdButton icon="save" :loading="visSaving" @click="saveVisibility">保存规则</MdButton>
+            <MdButton variant="text" icon="refresh" :disabled="visSaving" @click="loadVisibility">Reload current rules</MdButton>
+            <MdButton icon="save" :loading="visSaving" :disabled="visLoading || visVersion == null" @click="saveVisibility">保存规则</MdButton>
           </div>
         </div>
 
         <!-- ============ 转签 ============ -->
         <div v-else-if="tab === 'signoff'" class="section anim-fade">
+          <MdButton variant="text" icon="refresh" :disabled="signSaving" @click="loadMatrix">Reload current matrix</MdButton>
           <div class="signoff-intro">
             <MdIcon name="gavel" :size="22" />
             <p class="type-body" style="margin:0;">

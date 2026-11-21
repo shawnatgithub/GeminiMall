@@ -3,18 +3,22 @@
    点击单元格 → 单选详情。招商/TC 用节点模板列；工程条件用条件目录列；查验整改用聚合列。 */
 import { ref, computed, watch } from 'vue'
 import { api } from '@/api/client'
+import { useResourceScope } from '@/composables/useResourceScope'
 import { useMapStore } from '@/stores/map'
+import { useCollaborationStore } from '@/stores/collaboration'
 import { LAYER_META } from '@/utils/states'
-import { fmtArea, pct } from '@/utils/format'
+import { fmtArea, pct, todayISO } from '@/utils/format'
 import MdIcon from '@/components/md/MdIcon.vue'
 import MdButton from '@/components/md/MdButton.vue'
 import MdProgress from '@/components/md/MdProgress.vue'
 import StatePlaceholder from './StatePlaceholder.vue'
 
 const map = useMapStore()
+const collaboration = useCollaborationStore()
 const layer = computed(() => map.layer)
 const mode = computed(() => LAYER_META[layer.value]?.mode)
 const uids = computed(() => map.multiUids)
+const scope = useResourceScope(() => JSON.stringify([layer.value, ...uids.value]))
 const rows = computed(() => uids.value.map((u) => map.itemByUid(u)).filter(Boolean))
 
 const columns = ref([])        // [{key,label,seq,is_checkpoint}]
@@ -23,35 +27,41 @@ const status = ref('loading')
 const error = ref(null)
 
 async function load() {
+  const current = scope.request()
+  const requestedUids = [...uids.value]
+  const requestedLayer = layer.value
+  const requestedMode = mode.value
+  const nextCells = {}
+  let nextColumns = []
   status.value = 'loading'; error.value = null
-  cells.value = {}
+  cells.value = {}; columns.value = []
   try {
-    if (mode.value === 'conditions') {
+    if (requestedMode === 'conditions') {
       const cat = await api.conditionCatalog()
-      const data = await Promise.all(uids.value.map((u) => api.conditions(u).catch(() => ({ conditions: [] }))))
+      const data = await Promise.all(requestedUids.map((u) => api.conditions(u)))
       const usedKeys = new Set()
       data.forEach((d) => d.conditions.forEach((c) => usedKeys.add(c.condition_key)))
-      columns.value = cat.catalog.filter((c) => usedKeys.has(c.condition_key))
+      nextColumns = cat.catalog.filter((c) => usedKeys.has(c.condition_key))
         .map((c) => ({ key: c.condition_key, label: c.condition_name }))
-      uids.value.forEach((u, idx) => {
+      requestedUids.forEach((u, idx) => {
         const m = {}
         data[idx].conditions.forEach((c) => { m[c.condition_key] = { kind: 'cond', status: c.status, required: c.required, na: c.is_applicable === false } })
-        cells.value[u] = m
+        nextCells[u] = m
       })
-    } else if (mode.value === 'punchlist') {
-      columns.value = [
+    } else if (requestedMode === 'punchlist') {
+      nextColumns = [
         { key: 'open', label: '未整改' }, { key: 'doing', label: '整改中' },
         { key: 'closed', label: '已销项' }, { key: 'overdue', label: '逾期' },
       ]
-      const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' })
-      const data = await Promise.all(uids.value.map((u) => api.issues(u).catch(() => ({ issues: [] }))))
-      uids.value.forEach((u, idx) => {
+      const today = map.asOf || todayISO()
+      const data = await Promise.all(requestedUids.map((u) => api.issues(u)))
+      requestedUids.forEach((u, idx) => {
         const list = data[idx].issues
         const open = list.filter((i) => i.status === '未整改').length
         const doing = list.filter((i) => i.status === '整改中').length
         const closed = list.filter((i) => i.status === '已销项').length
         const overdue = list.filter((i) => i.status !== '已销项' && i.target_close_date && i.target_close_date < today).length
-        cells.value[u] = {
+        nextCells[u] = {
           open: { kind: 'count', n: open, tone: open ? 'delayed' : 'muted' },
           doing: { kind: 'count', n: doing, tone: doing ? 'progress' : 'muted' },
           closed: { kind: 'count', n: closed, tone: closed ? 'completed' : 'muted' },
@@ -59,19 +69,21 @@ async function load() {
         }
       })
     } else {
-      const tpl = await api.nodeTemplates(layer.value)
-      columns.value = tpl.templates.map((t) => ({ key: t.node_key, label: t.node_name, seq: t.seq, cp: t.is_checkpoint }))
-      const data = await Promise.all(uids.value.map((u) => api.nodes(u, layer.value).catch(() => ({ nodes: [] }))))
-      uids.value.forEach((u, idx) => {
+      const tpl = await api.nodeTemplates(requestedLayer)
+      nextColumns = tpl.templates.map((t) => ({ key: t.node_key, label: t.node_name, seq: t.seq, cp: t.is_checkpoint }))
+      const data = await Promise.all(requestedUids.map((u) => api.nodes(u, requestedLayer)))
+      requestedUids.forEach((u, idx) => {
         const m = {}
         data[idx].nodes.forEach((n) => { m[n.node_key] = { kind: 'node', status: n.status, na: n.is_applicable === false } })
-        cells.value[u] = m
+        nextCells[u] = m
       })
     }
+    if (!current()) return
+    cells.value = nextCells; columns.value = nextColumns
     status.value = 'ready'
-  } catch (e) { error.value = e; status.value = 'error' }
+  } catch (e) { if (current()) { error.value = e; status.value = 'error' } }
 }
-watch(() => [uids.value.join(','), layer.value], load, { immediate: true })
+watch(() => [uids.value.join(','), layer.value, map.asOf, collaboration.stamp(uids.value)], load, { immediate: true })
 
 /* 列完成率（节点/条件：达标数 / 适用数） */
 function colRate(col) {

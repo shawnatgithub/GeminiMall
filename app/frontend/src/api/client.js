@@ -15,15 +15,20 @@ export function onUnauthorized(fn) { _onUnauthorized = fn }
 
 export class ApiError extends Error {
   constructor(status, payload) {
-    super(payload?.message || `请求失败 (${status})`)
+    const detail = payload?.detail
+    const envelope = payload?.code ? payload
+      : Array.isArray(detail) ? { code: 'VALIDATION_ERROR', message: 'Request validation failed', details: detail }
+      : typeof detail === 'string' ? { message: detail }
+      : detail || payload || {}
+    super(envelope.message || `请求失败 (${status})`)
     this.status = status
-    this.code = payload?.code || 'UNKNOWN'
-    this.details = payload?.details ?? null
+    this.code = envelope.code || `HTTP_${status}`
+    this.details = envelope.details ?? null
     this.payload = payload || {}
   }
 }
 
-async function request(method, path, { body, query, raw = false, formData = null } = {}) {
+async function request(method, path, { body, query, raw = false, formData = null, lease = null, signal } = {}) {
   let url = BASE + path
   if (query) {
     const qs = new URLSearchParams()
@@ -35,6 +40,11 @@ async function request(method, path, { body, query, raw = false, formData = null
   }
   const headers = {}
   if (_token) headers['Authorization'] = `Bearer ${_token}`
+  if (lease) {
+    headers['X-Edit-Session'] = lease.edit_session_id
+    headers['X-Lease-Token'] = lease.token
+    headers['X-Lease-Generation'] = String(lease.generation)
+  }
   let payload
   if (formData) {
     payload = formData
@@ -44,8 +54,9 @@ async function request(method, path, { body, query, raw = false, formData = null
   }
   let res
   try {
-    res = await fetch(url, { method, headers, body: payload })
+    res = await fetch(url, { method, headers, body: payload, signal })
   } catch (e) {
+    if (signal?.aborted) throw e
     throw new ApiError(0, { code: 'NETWORK_ERROR', message: '网络连接失败，请检查后端服务' })
   }
   if (res.status === 401) {
@@ -87,6 +98,9 @@ export const api = {
   nodeTemplates: (layer) => get('/node-templates', { layer }),
   projectConfig: () => get('/project-config'),
 
+  collaborationSnapshot: (layer, floor, signal) => request('GET', '/collaboration/snapshot', { query: { layer, floor }, signal }),
+  eventStream: (after, signal) => request('GET', '/collaboration/events', { query: { after }, signal, raw: true }),
+
   // 地图
   mapState: (layer, floor) => get('/map/state', { layer, floor }),
   mapSvgUrl: (floor) => `${BASE}/map/svg/${floor}`,
@@ -99,24 +113,29 @@ export const api = {
   spaces: (query) => get('/spaces', query),
   space: (uid) => get(`/spaces/${uid}`),
   createSpace: (body) => post('/spaces', body),
-  patchSpace: (uid, body) => patch(`/spaces/${uid}`, body),
-  codeChange: (uid, body) => post(`/spaces/${uid}/code-change`, body),
+  patchSpace: (uid, body, lease) => request('PATCH', `/spaces/${uid}`, { body, lease }),
+  codeChange: (uid, body, lease) => request('POST', `/spaces/${uid}/code-change`, { body, lease }),
+  leaseStatus: (uid) => get(`/spaces/${uid}/lease`),
+  acquireLease: (uid, edit_session_id) => post(`/spaces/${uid}/lease/acquire`, { edit_session_id }),
+  renewLease: (uid, proof) => post(`/spaces/${uid}/lease/renew`, proof),
+  releaseLease: (uid, proof) => post(`/spaces/${uid}/lease/release`, proof),
+  shopCommand: (uid, operations, lease) => request('POST', `/spaces/${uid}/commands`, { body: { operations }, lease }),
 
   // 节点
   nodes: (uid, layer) => get(`/spaces/${uid}/nodes`, { layer }),
-  patchNode: (uid, key, body) => patch(`/spaces/${uid}/nodes/${key}`, body),
-  createNode: (uid, body) => post(`/spaces/${uid}/nodes`, body),
-  deleteNode: (uid, key, version, layer) => del(`/spaces/${uid}/nodes/${key}`, { version, layer }),
+  patchNode: (uid, key, body, lease) => request('PATCH', `/spaces/${uid}/nodes/${key}`, { body, lease }),
+  createNode: (uid, body, lease) => request('POST', `/spaces/${uid}/nodes`, { body, lease }),
+  deleteNode: (uid, key, version, layer, lease) => request('DELETE', `/spaces/${uid}/nodes/${key}`, { query: { version, layer }, lease }),
 
   // 工程条件
   conditions: (uid) => get(`/spaces/${uid}/conditions`),
-  patchCondition: (uid, key, body) => patch(`/spaces/${uid}/conditions/${key}`, body),
-  createCondition: (uid, body) => post(`/spaces/${uid}/conditions`, body),
+  patchCondition: (uid, key, body, lease) => request('PATCH', `/spaces/${uid}/conditions/${key}`, { body, lease }),
+  createCondition: (uid, body, lease) => request('POST', `/spaces/${uid}/conditions`, { body, lease }),
 
   // 整改
   issues: (uid) => get(`/spaces/${uid}/issues`),
-  createIssue: (uid, body) => post(`/spaces/${uid}/issues`, body),
-  patchIssue: (uid, id, body) => patch(`/spaces/${uid}/issues/${id}`, body),
+  createIssue: (uid, body, lease) => request('POST', `/spaces/${uid}/issues`, { body, lease }),
+  patchIssue: (uid, id, body, lease) => request('PATCH', `/spaces/${uid}/issues/${id}`, { body, lease }),
 
   // 导入导出
   precheck: (file, idempotencyKey) => {
@@ -151,7 +170,7 @@ export const api = {
   patchUser: (id, body) => patch(`/users/${id}`, body),
   auditLogs: (query) => get('/audit-logs', query),
   fieldVisibility: () => get('/field-visibility'),
-  putVisibility: (rules) => put('/field-visibility', { rules }),
+  putVisibility: (rules, version) => put('/field-visibility', { rules, version }),
   conditionCatalog: () => get('/condition-catalog'),
   specMatrix: (business_format) => get('/format-spec-matrix', { business_format }),
   signOffMatrix: (body) => put('/format-spec-matrix', body),

@@ -4,8 +4,12 @@
    管理员可编辑铺位属性 / 编号变更（DOM-01，须 reason）。历史审计仅 Admin 可见。 */
 import { ref, computed, watch } from 'vue'
 import { api } from '@/api/client'
+import { useResourceScope } from '@/composables/useResourceScope'
+import { useEditLease } from '@/composables/useEditLease'
+import LeaseNotice from './LeaseNotice.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useMapStore } from '@/stores/map'
+import { useCollaborationStore } from '@/stores/collaboration'
 import { useUiStore } from '@/stores/ui'
 import { stateMeta, LAYER_META, BUSINESS_FORMATS } from '@/utils/states'
 import { fmtArea, fmtDate, fmtDateTime, pct, criticalReasonText } from '@/utils/format'
@@ -24,6 +28,8 @@ import PunchlistPanel from './PunchlistPanel.vue'
 
 const auth = useAuthStore()
 const map = useMapStore()
+const collaboration = useCollaborationStore()
+const editingOwner = computed(() => collaboration.owner(map.selectedUid))
 const ui = useUiStore()
 const emit = defineEmits(['locate', 'close'])
 
@@ -34,6 +40,11 @@ const mode = computed(() => layerMeta.value?.mode)
 const m = computed(() => stateMeta(item.value))
 const canEditSpace = computed(() => auth.isAdmin)
 const canWrite = computed(() => auth.canWriteLayer(map.layer))
+const scope = useResourceScope(() => JSON.stringify([uid.value, map.layer]))
+const lease = useEditLease(() => JSON.stringify([uid.value, map.layer]))
+const historyScope = useResourceScope(() => JSON.stringify([uid.value, map.detailTab, map.layer]))
+let editContext = null
+let codeContext = null
 
 const tabs = computed(() => {
   const t = [{ value: 'content', label: layerMeta.value.unit + '详情', icon: layerMeta.value.icon }]
@@ -47,17 +58,19 @@ const histStatus = ref('idle')
 const histError = ref(null)
 async function loadHistory() {
   if (!auth.isAdmin || !uid.value) return
-  histStatus.value = 'loading'; histError.value = null
+  const current = historyScope.request()
+  histStatus.value = 'loading'; histError.value = null; history.value = []
   try {
     const res = await api.auditLogs({ object_id: uid.value, page_size: 100 })
+    if (!current()) return
     history.value = res.items
     histStatus.value = 'ready'
-  } catch (e) { histError.value = e; histStatus.value = 'error' }
+  } catch (e) { if (current()) { histError.value = e; histStatus.value = 'error' } }
 }
-watch(() => [uid.value, map.detailTab], () => {
+watch(() => [uid.value, map.detailTab, collaboration.stamp([uid.value])], () => {
   if (map.detailTab === 'history') loadHistory()
 }, { immediate: true })
-watch(uid, () => { map.detailTab = 'content' })
+watch(uid, () => { map.detailTab = 'content'; history.value = []; histStatus.value = 'idle' }, { flush: 'sync' })
 
 const ACTION_LABEL = {
   create: '创建', update: '更新', delete: '删除', code_change: '编号变更',
@@ -70,8 +83,12 @@ const form = ref({})
 const saving = ref(false)
 const formError = ref('')
 const conflict = ref(null)
-function openEdit() {
-  const it = item.value
+async function openEdit() {
+  if (!canEditSpace.value || !item.value || saving.value) return
+  const ctx = scope.capture({ uid: uid.value })
+  const it = await lease.open(ctx, () => api.space(ctx.uid))
+  if (!it || !ctx.current()) return
+  editContext = ctx
   form.value = {
     business_format: it.business_format || '', name: it.name || '', brand_name: it.brand_name || '',
     tenant_name: it.tenant_name || '', primary_owner: it.primary_owner || '',
@@ -80,19 +97,23 @@ function openEdit() {
   formError.value = ''; conflict.value = null; editOpen.value = true
 }
 async function doEdit() {
+  const ctx = editContext
+  if (!editOpen.value || !ctx?.current() || !canEditSpace.value || saving.value || !lease.canSubmit.value) return
   formError.value = ''; saving.value = true
-  const body = { version: item.value.version }
+  const body = { version: lease.latest.value.version }
   for (const k of ['business_format', 'name', 'brand_name', 'tenant_name', 'primary_owner']) {
     body[k] = form.value[k] || null
   }
   body.area_m2 = form.value.area_m2 === '' ? null : Number(form.value.area_m2)
   try {
-    await api.patchSpace(uid.value, body)
+    await lease.save(ctx, proof => api.patchSpace(ctx.uid, body, proof))
+    if (ctx !== editContext || !ctx.current()) return
     ui.success('铺位已更新'); editOpen.value = false; await map.refresh()
   } catch (e) {
+    if (ctx !== editContext || !ctx.current()) return
     if (e.code === 'VERSION_CONFLICT') { conflict.value = e.details; formError.value = '数据已被他人更新，请核对后重试' }
     else formError.value = e.message
-  } finally { saving.value = false }
+  } finally { if (ctx === editContext && ctx.current()) saving.value = false }
 }
 
 /* ---- 编号变更（DOM-01） ---- */
@@ -100,25 +121,45 @@ const codeOpen = ref(false)
 const codeForm = ref({ space_code: '', leasing_code: '', reason: '' })
 const codeError = ref('')
 const codeSaving = ref(false)
-function openCode() {
-  codeForm.value = { space_code: item.value.space_code, leasing_code: item.value.leasing_code, reason: '' }
+async function openCode() {
+  if (!canEditSpace.value || !item.value || codeSaving.value) return
+  const ctx = scope.capture({ uid: uid.value })
+  const it = await lease.open(ctx, () => api.space(ctx.uid))
+  if (!it || !ctx.current()) return
+  codeContext = ctx
+  codeForm.value = { space_code: it.space_code, leasing_code: it.leasing_code, reason: '' }
   codeError.value = ''; codeOpen.value = true
 }
 async function doCode() {
+  const ctx = codeContext
+  if (!codeOpen.value || !ctx?.current() || !canEditSpace.value || codeSaving.value || !lease.canSubmit.value) return
   codeError.value = ''
   if (!codeForm.value.reason.trim()) { codeError.value = '编号变更必须填写原因'; return }
   codeSaving.value = true
   try {
-    await api.codeChange(uid.value, { version: item.value.version, ...codeForm.value })
+    await lease.save(ctx, proof => api.codeChange(ctx.uid, { version: lease.latest.value.version, ...codeForm.value }, proof))
+    if (ctx !== codeContext || !ctx.current()) return
     ui.success('编号已变更'); codeOpen.value = false; await map.refresh()
-  } catch (e) { codeError.value = e.message } finally { codeSaving.value = false }
+  } catch (e) { if (ctx === codeContext && ctx.current()) codeError.value = e.message }
+  finally { if (ctx === codeContext && ctx.current()) codeSaving.value = false }
 }
+watch(() => [uid.value, map.layer], () => {
+  editOpen.value = false; codeOpen.value = false
+  saving.value = false; codeSaving.value = false
+  editContext = null; codeContext = null
+}, { flush: 'sync' })
+watch(() => editOpen.value || codeOpen.value, open => { if (!open) lease.cancel() }, { flush: 'sync' })
 </script>
 
 <template>
   <div class="detail">
+    <LeaseNotice v-if="!editOpen && !codeOpen" :lease="lease" />
     <StatePlaceholder v-if="!item" state="empty" title="未选择铺位" />
     <template v-else>
+      <div v-if="editingOwner" class="detail__readonly type-label-sm" role="status">
+        {{ editingOwner.name || editingOwner.username }} owns editing across all four layers.
+        New editors are read-only until ownership is released.
+      </div>
       <!-- 头部 -->
       <div class="detail__header">
         <div class="detail__header-top">
@@ -126,8 +167,8 @@ async function doCode() {
           <span class="detail__code">{{ item.space_code }}</span>
           <StateBadge :item="item" />
           <span class="detail__spacer" />
-          <MdIconButton v-if="canEditSpace" icon="edit" :size="18" title="编辑铺位" @click="openEdit" />
-          <MdIconButton v-if="canEditSpace" icon="label" :size="18" title="编号变更" @click="openCode" />
+          <MdIconButton v-if="canEditSpace" icon="edit" :size="18" title="编辑铺位" :disabled="!!editingOwner" @click="openEdit" />
+          <MdIconButton v-if="canEditSpace" icon="label" :size="18" title="编号变更" :disabled="!!editingOwner" @click="openCode" />
           <MdIconButton icon="location" :size="18" title="在地图中定位" @click="emit('locate', uid)" />
           <MdIconButton v-if="!ui.isMobile" icon="close" :size="18" title="关闭详情" @click="map.clearSelection()" />
         </div>
@@ -203,6 +244,7 @@ async function doCode() {
     <!-- 编辑铺位对话框 -->
     <MdDialog v-model="editOpen" title="编辑铺位属性" icon="store" :loading="saving" max-width="480px">
       <div class="edit-form">
+        <LeaseNotice :lease="lease" />
         <MdSelect v-model="form.business_format" label="业态" :options="BUSINESS_FORMATS"
                   helper="变更业态/面积将重算标准条件（特定条件保留）" />
         <MdTextField v-model="form.name" label="铺位名称" leading-icon="label" />
@@ -220,13 +262,14 @@ async function doCode() {
       </div>
       <template #actions>
         <MdButton variant="text" @click="editOpen = false">取消</MdButton>
-        <MdButton icon="save" :loading="saving" @click="doEdit">保存</MdButton>
+        <MdButton icon="save" :loading="saving" :disabled="!lease.canSubmit.value" @click="doEdit">保存</MdButton>
       </template>
     </MdDialog>
 
     <!-- 编号变更对话框 -->
     <MdDialog v-model="codeOpen" title="编号变更（DOM-01）" icon="label" :loading="codeSaving" max-width="460px">
       <div class="edit-form">
+        <LeaseNotice :lease="lease" />
         <p class="type-label-sm" style="margin:0;color:var(--md-on-surface-variant);">
           SVG 元素 ID 永不变更；改号须审批原因并写审计。格式：空间 L1-SHOP-001 / 招商 L001。
         </p>
@@ -238,7 +281,7 @@ async function doCode() {
       </div>
       <template #actions>
         <MdButton variant="text" @click="codeOpen = false">取消</MdButton>
-        <MdButton icon="save" :loading="codeSaving" @click="doCode">确认变更</MdButton>
+        <MdButton icon="save" :loading="codeSaving" :disabled="!lease.canSubmit.value" @click="doCode">确认变更</MdButton>
       </template>
     </MdDialog>
   </div>
