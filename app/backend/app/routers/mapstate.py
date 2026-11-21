@@ -2,20 +2,22 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .. import state as st
 from ..common import space_dict
-from ..config import BUSINESS_TZ, RELEASE_SVG_DIR
+from ..collaboration import lock_project_resource, publish_event
+from ..config import BUSINESS_TZ, PROJECT_ID, RELEASE_SVG_DIR
 from ..db import SessionLocal, get_db
-from ..models import (CheckpointRule, Layer, NodeInstance, NodeTemplate,
-                      ProjectConfig, RectificationIssue, Space, SpaceCondition)
+from ..models import (CheckpointRule, EventCursor, Layer, NodeInstance, NodeTemplate,
+                      ProjectConfig, ProjectResource, RectificationIssue, Space, SpaceCondition)
 from ..security import current_user, visibility_map
 
 router = APIRouter(prefix="/api", tags=["map"])
@@ -31,26 +33,30 @@ def bump() -> None:
     _cache.clear()
 
 
-def _opening(db: Session):
-    cfg = db.get(ProjectConfig, ("choukai-mvp", "opening_date"))
+def _opening(db: Session, project_id):
+    cfg = db.get(ProjectConfig, (project_id, "opening_date"))
     if not cfg or not cfg.value:
         return None
     from datetime import date
     return date.fromisoformat(str(cfg.value))
 
 
-def compute_map(db: Session, layer_id: str, floor: str | None, role: str) -> dict:
+def compute_map(db: Session, layer_id: str, floor: str | None, role: str,
+                project_id: str = "choukai-mvp") -> dict:
+    # Capture the database fence before data: a racing commit can only make this
+    # response conservatively stale, never label old data with a newer revision.
+    revision = db.scalar(select(EventCursor.data_revision).where(EventCursor.project_id == project_id)) or 0
     layer = db.get(Layer, layer_id)
     if layer is None:
         raise HTTPException(404, detail={"code": "LAYER_NOT_FOUND", "message": "图层不存在"})
     D = st.today()
     vmap = visibility_map(db)
-    key = (layer_id, floor or "*", str(D), _epoch)
+    key = (project_id, layer_id, floor or "*", str(D), revision, _epoch)
     if key in _cache:
         payload = _cache[key]
     else:
-        opening = _opening(db)
-        spaces = db.scalars(select(Space).where(Space.status == "active",
+        opening = _opening(db, project_id)
+        spaces = db.scalars(select(Space).where(Space.project_id == project_id, Space.status == "active",
                                                 *([Space.floor == floor] if floor else []))).all()
         tpls = db.scalars(select(NodeTemplate).where(NodeTemplate.layer_id == layer_id)).all()
         rules = db.scalars(select(CheckpointRule).where(CheckpointRule.layer_id == layer_id)).all()
@@ -75,10 +81,12 @@ def compute_map(db: Session, layer_id: str, floor: str | None, role: str) -> dic
             item.update(result)
             items.append(item)
         items.sort(key=st.sort_key)
-        payload = {"layer": layer_id, "floor": floor, "as_of": str(D),
+        payload = {"layer": layer_id, "floor": floor, "as_of": str(D), "data_revision": revision,
                    "opening_date": str(opening) if opening else None,
                    "days_to_opening": (opening - D).days if opening else None,
                    "items": items, "summary": st.summarize(items)}
+        if len(_cache) >= 64:
+            _cache.clear()
         _cache[key] = payload
     # 字段可见性按请求角色过滤（FR-9 / NFR-04：响应层强制）
     from ..security import filter_fields
@@ -88,7 +96,7 @@ def compute_map(db: Session, layer_id: str, floor: str | None, role: str) -> dic
 @router.get("/map/state")
 def map_state(layer: str = Query(...), floor: str | None = Query(None),
               user=Depends(current_user), db: Session = Depends(get_db)):
-    return compute_map(db, layer, floor, user.role)
+    return compute_map(db, layer, floor, user.role, user.project_id)
 
 
 @router.get("/map/svg/{floor}")
@@ -101,13 +109,35 @@ def map_svg(floor: str, user=Depends(current_user)):
                     headers={"Cache-Control": "no-cache"})
 
 
+def publish_day_change(db, project_id):
+    day = st.today().toordinal()
+    previous = lock_project_resource(db, project_id, 'business_day')
+    if previous == day:
+        return
+    db.execute(update(ProjectResource).where(
+        ProjectResource.project_id == project_id, ProjectResource.resource == 'business_day',
+    ).values(version=day))
+    publish_event(db, project_id, 'business_day_changed', data_changed=True)
+
+
+def recalc_day():
+    with SessionLocal.begin() as db:
+        publish_day_change(db, PROJECT_ID)
+    bump()
+
+
 async def daily_recalc_loop():
     """日切触发（§5.9）：每日 00:05 Asia/Shanghai 全量重算（清缓存即重算）。"""
     tz = ZoneInfo(BUSINESS_TZ)
     while True:
+        try:
+            await asyncio.to_thread(recalc_day)
+        except Exception:
+            logging.getLogger('choukai').exception('Business-day refresh failed')
+            await asyncio.sleep(60)
+            continue
         now = datetime.now(tz)
         nxt = (now + timedelta(days=1)).replace(hour=0, minute=5, second=0, microsecond=0)
         if now.hour == 0 and now.minute < 5:
             nxt = now.replace(hour=0, minute=5, second=0, microsecond=0)
         await asyncio.sleep(max(1.0, (nxt - now).total_seconds()))
-        bump()

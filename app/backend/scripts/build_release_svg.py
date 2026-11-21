@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -24,8 +25,8 @@ from shapely.validation import explain_validity
 
 ROOT = Path(__file__).resolve().parent.parent.parent.parent   # 仓库根
 CODED_DIR = ROOT / "output" / "shop_codes"
-REGISTRY = ROOT / "app" / "backend" / "data" / "space_registry.json"
-OUT_DIR = ROOT / "svg" / "release"
+REGISTRY = Path(os.environ.get('CHOUKAI_DATA_DIR', ROOT / 'app' / 'backend' / 'data')) / 'space_registry.json'
+OUT_DIR = Path(os.environ.get('CHOUKAI_RELEASE_DIR', ROOT / 'svg' / 'release'))
 REPORT_DIR = ROOT / "output" / "_release"
 
 SVG_NS = "http://www.w3.org/2000/svg"
@@ -200,8 +201,9 @@ def build_floor(floor: str, registry: list[dict]) -> dict:
             report["errors"].append(f"{eid}: 多边形未闭合")
         if not poly.is_valid:
             report["errors"].append(f"{eid}: 几何仍无效 {explain_validity(poly)}")
-        if reg.get("area_m2"):
-            dev = abs(area - reg["area_m2"]) / reg["area_m2"]
+        drawn_area = reg.get('area_drawn_m2', reg.get('area_m2'))
+        if drawn_area:
+            dev = abs(area - drawn_area) / drawn_area
             if dev > 0.05:
                 report["errors"].append(f"{eid}: 面积对账偏差 {dev:.1%} > ±5%")
 
@@ -238,10 +240,15 @@ def build_floor(floor: str, registry: list[dict]) -> dict:
 
 
 def main():
+    global OUT_DIR, REPORT_DIR
     ap = argparse.ArgumentParser()
-    ap.add_argument("--floor", nargs="*", default=["L1", "B1"])
+    ap.add_argument("--floor", nargs="+", choices=['L1', 'B1'], default=["L1", "B1"])
+    ap.add_argument('--registry', type=Path, default=REGISTRY)
+    ap.add_argument('--output-dir', type=Path, default=OUT_DIR)
+    ap.add_argument('--report-dir', type=Path, default=REPORT_DIR)
     args = ap.parse_args()
-    registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+    OUT_DIR, REPORT_DIR = args.output_dir, args.report_dir
+    registry = json.loads(args.registry.read_text(encoding="utf-8"))
     ok = True
     for floor in args.floor:
         rep = build_floor(floor, registry)

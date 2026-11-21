@@ -11,20 +11,23 @@ from __future__ import annotations
 import hashlib
 import io
 from datetime import date, datetime, timezone
+from decimal import Decimal, InvalidOperation
 
 import openpyxl
+from fastapi import HTTPException
 from openpyxl.packaging.custom import StringProperty
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import state
 from .audit import snapshot, write_audit
-from .conditions import (FORMATS, generate_conditions, refresh_condition_status,
-                         sign_off_recommended)
+from .conditions import FORMATS, generate_conditions, refresh_condition_status
+from .import_state import record_state
 from .config import TEMPLATE_VERSION
 from .models import (ConditionCatalog, FormatSpecMatrix, ImportBatch, ImportRowError,
                      NodeInstance, NodeTemplate, RectificationIssue, Space,
                      SpaceCondition)
-from .security import ROLE_ADMIN, ROLE_BIZ, field_visible
+from .security import ROLE_ADMIN, ROLE_BIZ, assert_master_data_write, field_visible
 
 SHEETS = {
     "空间业务属性": ["space_code", "business_format", "name", "brand_name", "tenant_name", "primary_owner"],
@@ -112,8 +115,12 @@ def precheck(db: Session, sheets: dict, user) -> dict:
     errors: list[dict] = []
     diffs: list[dict] = []
     payload: dict[str, list] = {}
-    snapshot_versions: dict[str, int] = {}
-    spaces = {s.space_code: s for s in db.scalars(select(Space).where(Space.status == "active")).all()}
+    snapshot_versions: dict = {}
+    spaces = {s.space_code: s for s in db.scalars(select(Space).where(
+        Space.status == "active", Space.project_id == user.project_id)).all()}
+    from .import_state import matrix_state, shop_states
+    initial_shops = shop_states(db, user.project_id, [s.space_uid for s in spaces.values()])
+    initial_matrix = matrix_state(db, user.project_id)
     tpls = {(t.layer_id, t.node_key): t for t in db.scalars(select(NodeTemplate)).all()}
     cats = {c.condition_key for c in db.scalars(select(ConditionCatalog)).all()}
     managed = set(user.managed_layers or []) if user.role == ROLE_BIZ else set(LAYERS)
@@ -126,6 +133,8 @@ def precheck(db: Session, sheets: dict, user) -> dict:
         sp = spaces.get(row["space_code"])
         if sp is None:
             err(sheet, row, "space_code", f"空间编码不存在：{row['space_code']}")
+        else:
+            row['_space_uid'] = sp.space_uid
         return sp
 
     def diff(sheet, row, obj, obj_type, fields, creates=False):
@@ -149,6 +158,17 @@ def precheck(db: Session, sheets: dict, user) -> dict:
                           "key": row.get("space_code") or row.get("business_format"),
                           "action": "create" if creates else "update", "changes": changes})
 
+    def valid_dates(sheet, row, fields):
+        valid = True
+        for field in fields:
+            value = row.get(field, "")
+            if value == CLEAR and field == "planned_date":
+                continue
+            if value and not _valid_date(value):
+                err(sheet, row, field, "Date must be YYYY-MM-DD")
+                valid = False
+        return valid
+
     # ---- 空间业务属性 ----
     payload["空间业务属性"] = []
     for row in sheets.get("空间业务属性", []):
@@ -157,6 +177,14 @@ def precheck(db: Session, sheets: dict, user) -> dict:
             continue
         if row["business_format"] and row["business_format"] not in FORMATS:
             err("空间业务属性", row, "business_format", "业态不在 12 类枚举内")
+            continue
+        row = dict(row)
+        if row["business_format"] == (sp.business_format or ""):
+            row["business_format"] = ""
+        try:
+            assert_master_data_write(user, {"business_format"} if row["business_format"] else set())
+        except HTTPException as exc:
+            err("空间业务属性", row, "business_format", exc.detail["message"])
             continue
         diff("空间业务属性", row, sp, "space",
              ["business_format", "name", "brand_name", "tenant_name", "primary_owner"])
@@ -180,9 +208,8 @@ def precheck(db: Session, sheets: dict, user) -> dict:
         if row["status"] and row["status"] not in NODE_STATUS:
             err("节点数据", row, "status", "status 枚举非法")
             continue
-        for f in ("planned_date", "actual_date"):
-            if row[f] and not _valid_date(row[f]):
-                err("节点数据", row, f, "日期格式须 YYYY-MM-DD")
+        if not valid_dates("节点数据", row, ("planned_date", "actual_date")):
+            continue
         inst = db.scalar(select(NodeInstance).where(NodeInstance.space_uid == sp.space_uid,
                                                     NodeInstance.layer_id == row["layer_id"],
                                                     NodeInstance.node_key == row["node_key"]))
@@ -205,13 +232,35 @@ def precheck(db: Session, sheets: dict, user) -> dict:
         if row["status"] and row["status"] not in ISSUE_STATUS:
             err("整改事项", row, "status", "status 枚举非法")
             continue
-        for f in ("raised_at", "target_close_date", "closed_at"):
-            if row[f] and not _valid_date(row[f]):
-                err("整改事项", row, f, "日期格式须 YYYY-MM-DD")
-        existing = db.scalar(select(RectificationIssue).where(
-            RectificationIssue.space_uid == sp.space_uid,
-            RectificationIssue.issue_desc == row["issue_desc"],
-            RectificationIssue.raised_at == (row["raised_at"] or None)))
+        if not valid_dates("整改事项", row, ("raised_at", "target_close_date", "closed_at")):
+            continue
+        if not row['issue_desc'] or row['issue_desc'] == CLEAR:
+            err('整改事项', row, 'issue_desc', 'Issue description is required')
+            continue
+        row = dict(row)
+        query = select(RectificationIssue).where(RectificationIssue.space_uid == sp.space_uid,
+                                                RectificationIssue.issue_desc == row['issue_desc'])
+        if row['raised_at']:
+            query = query.where(RectificationIssue.raised_at == date.fromisoformat(row['raised_at']))
+        matches = db.scalars(query).all()
+        if len(matches) > 1:
+            err('整改事项', row, 'raised_at', 'Ambiguous issue; supply its raised_at date')
+            continue
+        existing = matches[0] if matches else None
+        if not row['raised_at']:
+            row['raised_at'] = _cell(existing.raised_at) if existing else state.today().isoformat()
+        if existing is None and not row['risk_level']:
+            err('整改事项', row, 'risk_level', 'New issues require a risk level')
+            continue
+        if existing and existing.status == '已销项' and row['status'] in ('未整改', '整改中'):
+            err('整改事项', row, 'status', 'Reopening requires a reason; use the issue editor')
+            continue
+        effective_status = row['status'] or (existing.status if existing else '未整改')
+        if row['closed_at'] and effective_status != '已销项':
+            err('整改事项', row, 'closed_at', 'Only closed issues may have a closure date')
+            continue
+        if effective_status == '已销项' and not row['closed_at'] and not (existing and existing.closed_at):
+            row['closed_at'] = state.today().isoformat()
         if existing is None and not row["target_close_date"]:
             err("整改事项", row, "target_close_date", "新事项 target_close_date 必填")
             continue
@@ -238,9 +287,8 @@ def precheck(db: Session, sheets: dict, user) -> dict:
         if row["required"] and _bool(row["required"]) is None:
             err("交付条件", row, "required", "required 须为布尔值")
             continue
-        for f in ("planned_date", "ready_at"):
-            if row[f] and not _valid_date(row[f]):
-                err("交付条件", row, f, "日期格式须 YYYY-MM-DD")
+        if not valid_dates("交付条件", row, ("planned_date", "ready_at")):
+            continue
         existing = db.scalar(select(SpaceCondition).where(SpaceCondition.space_uid == sp.space_uid,
                                                           SpaceCondition.condition_key == row["condition_key"]))
         if existing is None and row["source"] == "custom" and not row["planned_date"]:
@@ -263,12 +311,24 @@ def precheck(db: Session, sheets: dict, user) -> dict:
         if row["condition_key"] not in cats:
             err("规格矩阵", row, "condition_key", "条件不在目录内")
             continue
-        try:
-            float(row["area_min"])
-            if row["area_max"]:
-                float(row["area_max"])
-        except ValueError:
-            err("规格矩阵", row, "area_min", "面积段须为数值")
+        bounds = {}
+        for field in ('area_min', 'area_max'):
+            raw = row[field]
+            if field == 'area_max' and raw in ('', CLEAR):
+                bounds[field] = None
+                continue
+            try:
+                value = Decimal(raw)
+                if (not value.is_finite() or value < 0 or value > Decimal('99999999.99')
+                        or value != value.quantize(Decimal('0.01'))):
+                    raise ValueError()
+                bounds[field] = value
+            except (InvalidOperation, ValueError):
+                err('规格矩阵', row, field, 'Area must be a finite nonnegative value with at most two decimal places')
+        if len(bounds) != 2:
+            continue
+        if bounds['area_max'] is not None and bounds['area_max'] <= bounds['area_min']:
+            err('规格矩阵', row, 'area_max', 'Upper bound must exceed the lower bound')
             continue
         if row["value_source"] and row["value_source"] not in ("business", "recommended"):
             err("规格矩阵", row, "value_source", "value_source 枚举非法")
@@ -277,13 +337,16 @@ def precheck(db: Session, sheets: dict, user) -> dict:
             err("规格矩阵", row, "is_applicable", "is_applicable 须为布尔值")
             continue
         existing = db.scalar(select(FormatSpecMatrix).where(
+            FormatSpecMatrix.project_id == user.project_id,
             FormatSpecMatrix.business_format == row["business_format"],
-            FormatSpecMatrix.area_min == float(row["area_min"]),
+            FormatSpecMatrix.area_min == bounds['area_min'],
             FormatSpecMatrix.condition_key == row["condition_key"]))
         diff("规格矩阵", row, existing, "matrix",
-             ["standard_value", "unit", "is_applicable", "value_source"], creates=existing is None)
+             ["area_max", "standard_value", "unit", "is_applicable", "value_source"], creates=existing is None)
         payload["规格矩阵"].append(row)
 
+    snapshot_versions['__shops'] = initial_shops
+    snapshot_versions['__matrix'] = initial_matrix
     return {"errors": errors, "diffs": diffs, "payload": payload,
             "snapshot": snapshot_versions,
             "stats": {"rows": sum(len(v) for v in payload.values()),
@@ -294,20 +357,11 @@ def precheck(db: Session, sheets: dict, user) -> dict:
 
 def apply_batch(db: Session, batch: ImportBatch, operator: str) -> dict:
     payload = batch.payload or {}
-    snap = batch.snapshot or {}
     errors: list[dict] = []
     applied = 0
-    spaces = {s.space_code: s for s in db.scalars(select(Space).where(Space.status == "active")).all()}
+    spaces = {s.space_code: s for s in db.scalars(select(Space).where(
+        Space.status == "active", Space.project_id == batch.project_id)).all()}
     tpls = {(t.layer_id, t.node_key): t for t in db.scalars(select(NodeTemplate)).all()}
-
-    def conflict(sheet, row, obj_type, obj):
-        key = f"{obj_type}:{obj.id if hasattr(obj, 'id') else obj.space_uid}"
-        if key in snap and obj.version != snap[key]:
-            errors.append({"sheet": sheet, "row_no": row["_row"], "field": "version",
-                           "reason": f"版本冲突：预检 v{snap[key]} → 当前 v{obj.version}，行已跳过",
-                           "raw": row})
-            return True
-        return False
 
     def set_fields(obj, row, fields):
         for f in fields:
@@ -323,9 +377,11 @@ def apply_batch(db: Session, batch: ImportBatch, operator: str) -> dict:
     def audit(obj_type, obj, action, before=None):
         nonlocal applied
         applied += 1
+        db.flush()
+        db.refresh(obj)
         write_audit(db, object_type=obj_type, object_id=obj.id if hasattr(obj, "id") else obj.space_uid,
                     action=action, operator=operator, before=before,
-                    after=snapshot(obj, [f for f in row_fields(obj_type)]), source="import",
+                    after=record_state(obj), source="import",
                     batch_id=batch.batch_id)
 
     def row_fields(t):
@@ -335,22 +391,46 @@ def apply_batch(db: Session, batch: ImportBatch, operator: str) -> dict:
                 "condition": ["required", "standard_value", "actual_value", "planned_date", "ready_at", "status", "remark"],
                 "matrix": ["standard_value", "unit", "is_applicable", "value_source"]}[t]
 
+    # Apply shared standards before operational rows, so explicit measurements
+    # are evaluated against the final standard in this same transaction.
+    matrix_formats = set()
+    for row in payload.get('规格矩阵', []):
+        matrix_formats.add(row['business_format'])
+        m = db.scalar(select(FormatSpecMatrix).where(FormatSpecMatrix.project_id == batch.project_id,
+            FormatSpecMatrix.business_format == row['business_format'],
+            FormatSpecMatrix.area_min == float(row['area_min']),
+            FormatSpecMatrix.condition_key == row['condition_key']))
+        before = record_state(m) if m else None
+        if m is None:
+            m = FormatSpecMatrix(project_id=batch.project_id, business_format=row['business_format'],
+                area_min=Decimal(row['area_min']),
+                condition_key=row['condition_key'], updated_by=operator)
+            db.add(m)
+        else:
+            m.version += 1
+            m.updated_by = operator
+        if row.get('area_max'):
+            m.area_max = None if row['area_max'] == CLEAR else Decimal(row['area_max'])
+        set_fields(m, row, ['standard_value', 'unit', 'value_source'])
+        if row.get('is_applicable'):
+            m.is_applicable = _bool(row['is_applicable'])
+        audit('matrix', m, 'import_create' if before is None else 'import_update', before)
+    for shop in spaces.values():
+        if shop.business_format in matrix_formats:
+            generate_conditions(db, shop, operator=operator, source='import', batch_id=batch.batch_id)
+
     # 空间业务属性
     for row in payload.get("空间业务属性", []):
         sp = spaces.get(row["space_code"])
-        if sp is None or conflict("空间业务属性", row, "space", sp):
+        if sp is None:
             continue
-        before = snapshot(sp, row_fields("space"))
+        before = record_state(sp)
         old_fmt = sp.business_format
         set_fields(sp, row, row_fields("space"))
         sp.version += 1
         sp.updated_by = operator
         if sp.business_format != old_fmt:
-            for c in db.scalars(select(SpaceCondition).where(SpaceCondition.space_uid == sp.space_uid,
-                                                             SpaceCondition.source == "standard")).all():
-                db.delete(c)
-            db.flush()
-            generate_conditions(db, sp, operator=operator)
+            generate_conditions(db, sp, operator=operator, source="import", batch_id=batch.batch_id)
         audit("space", sp, "import_update", before)
 
     # 节点数据
@@ -373,9 +453,7 @@ def apply_batch(db: Session, batch: ImportBatch, operator: str) -> dict:
             _dates(inst, row, ("planned_date", "actual_date"))
             audit("node", inst, "import_create")
         else:
-            if conflict("节点数据", row, "node", inst):
-                continue
-            before = snapshot(inst, row_fields("node"))
+            before = record_state(inst)
             set_fields(inst, row, row_fields("node"))
             _dates(inst, row, ("planned_date", "actual_date"))
             inst.version += 1
@@ -390,24 +468,26 @@ def apply_batch(db: Session, batch: ImportBatch, operator: str) -> dict:
         issue = db.scalar(select(RectificationIssue).where(
             RectificationIssue.space_uid == sp.space_uid,
             RectificationIssue.issue_desc == row["issue_desc"],
-            RectificationIssue.raised_at == (row["raised_at"] or None)))
+            RectificationIssue.raised_at == (date.fromisoformat(row['raised_at']) if row['raised_at'] else None)))
         if issue is None:
             issue = RectificationIssue(space_uid=sp.space_uid, updated_by=operator)
-            db.add(issue)
-            db.flush()
             set_fields(issue, row, row_fields("issue"))
             _dates(issue, row, ("raised_at", "target_close_date", "closed_at"))
             if not issue.raised_at:
-                issue.raised_at = date.today()
+                issue.raised_at = state.today()
             if not issue.raised_by:
                 issue.raised_by = operator
+            if issue.status == '已销项':
+                issue.closed_by = operator
+            db.add(issue)
+            db.flush()
             audit("issue", issue, "import_create")
         else:
-            if conflict("整改事项", row, "issue", issue):
-                continue
-            before = snapshot(issue, row_fields("issue"))
+            before = record_state(issue)
             set_fields(issue, row, row_fields("issue"))
             _dates(issue, row, ("raised_at", "target_close_date", "closed_at"))
+            if issue.status == '已销项' and not issue.closed_by:
+                issue.closed_by = operator
             issue.version += 1
             issue.updated_by = operator
             audit("issue", issue, "import_update", before)
@@ -435,9 +515,7 @@ def apply_batch(db: Session, batch: ImportBatch, operator: str) -> dict:
             refresh_condition_status(db, cond)
             audit("condition", cond, "import_create")
         else:
-            if conflict("交付条件", row, "condition", cond):
-                continue
-            before = snapshot(cond, row_fields("condition"))
+            before = record_state(cond)
             set_fields(cond, row, ["standard_value", "actual_value", "remark"])
             _dates(cond, row, ("planned_date", "ready_at"))
             if row.get("required"):
@@ -446,40 +524,6 @@ def apply_batch(db: Session, batch: ImportBatch, operator: str) -> dict:
             cond.version += 1
             cond.updated_by = operator
             audit("condition", cond, "import_update", before)
-
-    # 规格矩阵
-    signed_keys = set()
-    for row in payload.get("规格矩阵", []):
-        m = db.scalar(select(FormatSpecMatrix).where(
-            FormatSpecMatrix.business_format == row["business_format"],
-            FormatSpecMatrix.area_min == float(row["area_min"]),
-            FormatSpecMatrix.condition_key == row["condition_key"]))
-        if m is None:
-            m = FormatSpecMatrix(business_format=row["business_format"],
-                                 area_min=float(row["area_min"]),
-                                 area_max=float(row["area_max"]) if row["area_max"] else None,
-                                 condition_key=row["condition_key"], updated_by=operator)
-            db.add(m)
-            db.flush()
-            set_fields(m, row, ["standard_value", "unit", "value_source"])
-            if row.get("is_applicable"):
-                m.is_applicable = _bool(row["is_applicable"])
-            audit("matrix", m, "import_create")
-        else:
-            if conflict("规格矩阵", row, "matrix", m):
-                continue
-            before = snapshot(m, row_fields("matrix"))
-            old_source = m.value_source
-            set_fields(m, row, ["standard_value", "unit", "value_source"])
-            if row.get("is_applicable"):
-                m.is_applicable = _bool(row["is_applicable"])
-            m.version += 1
-            m.updated_by = operator
-            if old_source == "recommended" and m.value_source == "business":
-                signed_keys.add(m.condition_key)
-            audit("matrix", m, "import_update", before)
-    if signed_keys:
-        sign_off_recommended(db, sorted(signed_keys), operator)
 
     for e in errors:
         db.add(ImportRowError(batch_id=batch.batch_id, sheet=e["sheet"], row_no=e["row_no"],

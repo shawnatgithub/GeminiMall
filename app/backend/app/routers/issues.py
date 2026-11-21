@@ -4,7 +4,7 @@ target_close_date 必填（事实深红依据）；巡场可销项/重开，计�
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from ..audit import snapshot, write_audit
 from ..common import bump_version, check_version, get_space_or_404, parse_date
 from ..db import get_db
+from ..collaboration import begin_ui_mutation, finish_shop_mutations
 from ..models import RectificationIssue
 from ..security import ROLE_ADMIN, ROLE_BIZ, ROLE_PATROL, assert_layer_write, current_user
 from ..state import today
@@ -19,7 +20,7 @@ from .mapstate import bump
 
 router = APIRouter(prefix="/api/spaces", tags=["issues"])
 
-ISSUE_FIELDS = ["issue_desc", "risk_level", "target_close_date", "status", "closed_at", "closed_by"]
+ISSUE_FIELDS = [c.name for c in RectificationIssue.__table__.columns if c.name not in {"created_at", "updated_at"}]
 
 
 class IssueCreate(BaseModel):
@@ -56,8 +57,16 @@ def list_issues(space_uid: str, user=Depends(current_user), db: Session = Depend
 
 
 @router.post("/{space_uid}/issues")
-def create_issue(space_uid: str, body: IssueCreate, user=Depends(current_user),
+def create_issue(space_uid: str, body: IssueCreate, request: Request, user=Depends(current_user),
                  db: Session = Depends(get_db)):
+    result = insert_issue(space_uid, body, request, user, db)
+    finish_shop_mutations(db, user, [space_uid])
+    db.commit()
+    bump()
+    return result
+
+
+def insert_issue(space_uid, body, request, user, db):
     if user.role not in (ROLE_ADMIN, ROLE_BIZ, ROLE_PATROL):
         raise HTTPException(403, detail={"code": "FORBIDDEN", "message": "只读账号不可新增整改事项"})
     assert_layer_write(user, "punchlist")
@@ -67,6 +76,7 @@ def create_issue(space_uid: str, body: IssueCreate, user=Depends(current_user),
     if not body.target_close_date:
         raise HTTPException(422, detail={"code": "TARGET_DATE_REQUIRED",
                                          "message": "target_close_date 必填（事实深红依据）"})
+    begin_ui_mutation(db, user, space_uid, request)
     i = RectificationIssue(space_uid=space_uid, issue_desc=body.issue_desc,
                            risk_level=body.risk_level, raised_by=user.username,
                            raised_at=parse_date(body.raised_at, "raised_at") or today(),
@@ -76,14 +86,20 @@ def create_issue(space_uid: str, body: IssueCreate, user=Depends(current_user),
     db.flush()
     write_audit(db, object_type="issue", object_id=i.id, action="create",
                 operator=user.username, after=snapshot(i, ISSUE_FIELDS))
-    db.commit()
-    bump()
     return _issue_dict(i)
 
 
 @router.patch("/{space_uid}/issues/{issue_id}")
-def patch_issue(space_uid: str, issue_id: str, body: IssuePatch,
+def patch_issue(space_uid: str, issue_id: str, body: IssuePatch, request: Request,
                 user=Depends(current_user), db: Session = Depends(get_db)):
+    result = mutate_issue(space_uid, issue_id, body, request, user, db)
+    finish_shop_mutations(db, user, [space_uid])
+    db.commit()
+    bump()
+    return result
+
+
+def mutate_issue(space_uid, issue_id, body, request, user, db):
     assert_layer_write(user, "punchlist")
     i = db.get(RectificationIssue, issue_id)
     if i is None or i.space_uid != space_uid:
@@ -98,6 +114,7 @@ def patch_issue(space_uid: str, issue_id: str, body: IssuePatch,
     # 重开须 reason（FLOW-05 / AC-13）
     if i.status == "已销项" and changes.get("status") in ("未整改", "整改中") and not body.reason:
         raise HTTPException(422, detail={"code": "REASON_REQUIRED", "message": "重开必须填写原因"})
+    begin_ui_mutation(db, user, space_uid, request)
     before = snapshot(i, ISSUE_FIELDS)
     if "status" in changes:
         i.status = changes["status"]
@@ -120,6 +137,4 @@ def patch_issue(space_uid: str, issue_id: str, body: IssuePatch,
                 action="reopen" if before["status"] == "已销项" and i.status != "已销项" else "update",
                 operator=user.username, before=before, after=snapshot(i, ISSUE_FIELDS),
                 reason=body.reason)
-    db.commit()
-    bump()
     return _issue_dict(i)

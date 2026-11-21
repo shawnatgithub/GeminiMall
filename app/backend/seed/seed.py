@@ -12,18 +12,24 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 from datetime import date
 from pathlib import Path
 
+from sqlalchemy import MetaData, Table, inspect
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.config import (CODED_SVG_DIR, DATA_DIR, DPGCTJ_XLSX, PROJECT_ID,  # noqa: E402
                         PROJECT_ROOT, SPACES_CSV_DIR)
+from app import config  # noqa: E402
+from app.business_config import seed_business_config  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
-from app.models import (CheckpointRule, Layer, NodeTemplate, ProjectConfig,  # noqa: E402
-                        Space, User)
+from app.models import (CheckpointRule, EventCursor, Layer, NodeTemplate, ProjectConfig,  # noqa: E402
+                        ShopLease, ShopRevision, Space, User)
+from app.migrate import upgrade_database  # noqa: E402
 from app.security import hash_password  # noqa: E402
 from app.conditions import seed_catalog_and_matrix  # noqa: E402
 
@@ -114,10 +120,16 @@ def load_spaces() -> list[dict]:
     return out
 
 
-def seed(reset: bool = False, demo: bool = True) -> dict:
+def seed(reset: bool = False, demo: bool = False) -> dict:
+    if demo and config.PRODUCTION:
+        raise ValueError('Demo data is forbidden in production')
+    business = seed_business_config(required=config.PRODUCTION)
     if reset:
         Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
+        with engine.begin() as connection:
+            if inspect(connection).has_table("alembic_version"):
+                Table("alembic_version", MetaData(), autoload_with=connection).drop(connection)
+    upgrade_database(engine)
     db = SessionLocal()
     report = {}
     try:
@@ -146,22 +158,40 @@ def seed(reset: bool = False, demo: bool = True) -> dict:
             db.add(CheckpointRule(layer_id="leasing", target_type="stage", target_key="ls_handover",
                                   trigger_offset_days=-45, created_by="seed"))
         if db.query(User).count() == 0:
-            for username, name, role, layers, pwd in USERS:
+            accounts = USERS
+            if config.PRODUCTION:
+                password = os.environ.get('BOOTSTRAP_ADMIN_PASSWORD', '')
+                if len(password) < 12 or password in {row[4] for row in USERS}:
+                    raise ValueError('BOOTSTRAP_ADMIN_PASSWORD must contain at least 12 characters')
+                accounts = [('admin', 'System administrator', 'admin', [row[0] for row in LAYERS], password)]
+            for username, name, role, layers, pwd in accounts:
                 db.add(User(username=username, name=name, role=role, managed_layers=layers,
                             password_hash=hash_password(pwd), must_change_password=True,
                             default_layer=None, default_floor=None, updated_by="seed"))
-            report["users"] = [u[0] for u in USERS]
-        defaults = {
+            report["users"] = [u[0] for u in accounts]
+        defaults = {**business, "demo_seeded": demo}
+        if demo:
+            defaults.update({
             "opening_date": "2027-02-06",          # NEW-03 待业务提供；演示默认值
             "milestones": {"一次消防验收": "2027-01-10", "竣工备案": "2027-01-20",
                            "二次消防验收": "2027-01-25", "食药监验收": "2027-01-28"},
-            "project_name": "川师南商业项目",
-            "demo_seeded": demo,
-        }
+            })
         for k, v in defaults.items():
-            if not db.get(ProjectConfig, (PROJECT_ID, k)):
+            existing = db.get(ProjectConfig, (PROJECT_ID, k))
+            if not existing:
                 db.add(ProjectConfig(project_id=PROJECT_ID, key=k, value=v, updated_by="seed"))
+            elif demo and (k == 'demo_seeded' or existing.value in (None, {})):
+                existing.value = v
+                existing.updated_by = 'seed'
         db.flush()
+        if db.get(EventCursor, PROJECT_ID) is None:
+            db.add(EventCursor(project_id=PROJECT_ID))
+        for shop in db.query(Space).all():
+            identity = (shop.project_id, shop.space_uid)
+            if db.get(ShopLease, identity) is None:
+                db.add(ShopLease(project_id=shop.project_id, space_uid=shop.space_uid))
+            if db.get(ShopRevision, identity) is None:
+                db.add(ShopRevision(project_id=shop.project_id, space_uid=shop.space_uid))
         report["matrix"] = seed_catalog_and_matrix(db, DPGCTJ_XLSX)
 
         if demo:
@@ -176,7 +206,8 @@ def seed(reset: bool = False, demo: bool = True) -> dict:
             registry.append({"space_uid": s.space_uid, "space_code": s.space_code,
                              "leasing_code": s.leasing_code, "cad_code": s.cad_code,
                              "floor": s.floor, "svg_element_id": s.svg_element_id,
-                             "area_m2": float(s.area_m2) if s.area_m2 else None})
+                             "area_m2": float(s.area_m2) if s.area_m2 else None,
+                             "area_drawn_m2": float(s.area_drawn_m2) if s.area_drawn_m2 else None})
         out = DATA_DIR / "space_registry.json"
         out.write_text(json.dumps(registry, ensure_ascii=False, indent=1), encoding="utf-8")
         report["registry"] = str(out)
@@ -188,7 +219,9 @@ def seed(reset: bool = False, demo: bool = True) -> dict:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--reset", action="store_true", help="重建全部表（开发用）")
-    ap.add_argument("--no-demo", action="store_true", help="不注入演示业务数据")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--no-demo", action="store_true", help="不注入演示业务数据")
+    mode.add_argument("--demo", action="store_true", help="Explicitly seed development demo data")
     args = ap.parse_args()
-    rep = seed(reset=args.reset, demo=not args.no_demo)
+    rep = seed(reset=args.reset, demo=args.demo)
     print(json.dumps(rep, ensure_ascii=False, indent=1))

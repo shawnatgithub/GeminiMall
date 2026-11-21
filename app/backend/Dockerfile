@@ -30,8 +30,10 @@ RUN sed -i 's/\r$//' docker-entrypoint.sh && chmod +x docker-entrypoint.sh
 
 # AUTO_SEED=0：种子由入口脚本显式执行（随后构建发布 SVG，保证 uid 一致）
 ENV CHOUKAI_DATA_DIR=/srv/app/backend/data \
+    CHOUKAI_RELEASE_DIR=/srv/app/backend/data/release \
+    APP_ENV=production \
     AUTO_SEED=0 \
-    SEED_DEMO=1
+    SEED_DEMO=0
 
 EXPOSE 8000
 ENTRYPOINT ["./docker-entrypoint.sh"]

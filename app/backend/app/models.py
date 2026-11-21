@@ -8,9 +8,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import (JSON, Boolean, Date, DateTime, ForeignKey, Integer,
+from sqlalchemy import (JSON, BigInteger, Boolean, Date, DateTime, ForeignKey, Integer,
                         Numeric, String, Text, UniqueConstraint)
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 
 from .db import Base
 
@@ -24,6 +24,11 @@ def _now() -> datetime:
 
 
 class CommonMixin:
+    @declared_attr.directive
+    def __mapper_args__(cls):
+        # Every ORM UPDATE/DELETE includes the originally loaded version in SQL.
+        return {"version_id_col": cls.version, "version_id_generator": False}
+
     project_id: Mapped[str] = mapped_column(String(64), default="choukai-mvp", index=True)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
@@ -251,7 +256,61 @@ class ImportBatch(Base):
     operator: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    submitted_by_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    worker_id: Mapped[str | None] = mapped_column(String(64))
+    claim_generation: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    claim_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failure_code: Mapped[str | None] = mapped_column(String(64))
+    rollback_manifest: Mapped[dict | None] = mapped_column(JSON)
     __table_args__ = (UniqueConstraint("file_hash", "idempotency_key", name="uq_import_idem"),)
+
+
+class ProjectResource(Base):
+    """Short transaction coordination, separate from the final event cursor lock."""
+    __tablename__ = "project_resources"
+    project_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    resource: Mapped[str] = mapped_column(String(64), primary_key=True)
+    version: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+
+
+class ShopLease(Base):
+    __tablename__ = "shop_leases"
+    project_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    space_uid: Mapped[str] = mapped_column(ForeignKey("spaces.space_uid"), primary_key=True)
+    owner_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    edit_session_id: Mapped[str | None] = mapped_column(String(64))
+    token_hash: Mapped[str | None] = mapped_column(String(64))
+    generation: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ShopRevision(Base):
+    __tablename__ = "shop_revisions"
+    project_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    space_uid: Mapped[str] = mapped_column(ForeignKey("spaces.space_uid"), primary_key=True)
+    revision: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+
+
+class EventCursor(Base):
+    __tablename__ = "event_cursors"
+    project_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    cursor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    data_revision: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    replay_floor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+
+
+class OutboxEvent(Base):
+    __tablename__ = "outbox_events"
+    project_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    cursor: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    kind: Mapped[str] = mapped_column(String(32))
+    space_uid: Mapped[str | None] = mapped_column(String(36))
+    revision: Mapped[int | None] = mapped_column(BigInteger)
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
 
 
 class ImportRowError(Base):

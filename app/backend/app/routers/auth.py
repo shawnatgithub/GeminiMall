@@ -55,6 +55,7 @@ def logout(request: Request, user: User = Depends(current_user), db: Session = D
 @router.post("/change-password")
 def change_password(body: ChangePwdIn, request: Request,
                     user: User = Depends(current_user), db: Session = Depends(get_db)):
+    user = db.get(User, user.id)
     if not verify_password(body.old_password, user.password_hash):
         raise HTTPException(422, detail={"code": "BAD_OLD_PASSWORD", "message": "原密码错误"})
     if len(body.new_password) < 8:

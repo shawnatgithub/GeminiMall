@@ -18,6 +18,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 DATABASE_URL = os.environ.get("DATABASE_URL", f"sqlite:///{(DATA_DIR / 'choukai.db').as_posix()}")
 
+PRODUCTION = os.environ.get("APP_ENV", "development").lower() == "production"
 JWT_SECRET = os.environ.get("JWT_SECRET", "dev-only-secret-change-me")
 JWT_ALGORITHM = "HS256"
 JWT_TTL_HOURS = 8                       # PRD §10.3：会话 8h
@@ -27,7 +28,7 @@ BUSINESS_TZ = "Asia/Shanghai"           # DATA-05
 
 # 资产路径（PRD 附录 A / §7.2）
 CODED_SVG_DIR = PROJECT_ROOT / "output" / "shop_codes"
-RELEASE_SVG_DIR = PROJECT_ROOT / "svg" / "release"
+RELEASE_SVG_DIR = Path(os.environ.get("CHOUKAI_RELEASE_DIR", PROJECT_ROOT / "svg" / "release"))
 SPACES_CSV_DIR = PROJECT_ROOT / "data"
 DPGCTJ_XLSX = PROJECT_ROOT / "dont_read_this_fold" / "DPGCTJ.xlsx"
 
@@ -36,4 +37,5 @@ PAGE_SIZE_DEFAULT = 50
 PAGE_SIZE_MAX = 200
 
 # 首次启动自动种子（开发/演示便利；生产由部署流程显式执行 seed）
-AUTO_SEED = os.environ.get("AUTO_SEED", "1") == "1"
+AUTO_SEED = os.environ.get("AUTO_SEED", "0" if PRODUCTION else "1") == "1"
+IMPORT_DISPATCHER = os.environ.get("IMPORT_DISPATCHER", "1") == "1"

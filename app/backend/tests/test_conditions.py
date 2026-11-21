@@ -90,7 +90,7 @@ def test_formula_fresh_air_missing_input():
 
 # ---------------------------------------------------------------- 实例生成 + 转签
 def _mk_space(db, fmt, area):
-    sp = Space(space_uid=str(uuid.uuid4()), space_code=f"L1-SHOP-{uuid.uuid4().hex[:3].upper()}",
+    sp = Space(space_uid=str(uuid.uuid4()), space_code=uuid.uuid4().hex,
                leasing_code="L999", floor="L1", business_format=fmt, area_m2=area,
                area_drawn_m2=area, name="t", status="active", updated_by="test")
     db.add(sp)

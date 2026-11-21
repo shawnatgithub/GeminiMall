@@ -4,6 +4,8 @@
 """
 from __future__ import annotations
 
+import atexit
+from contextlib import ExitStack
 import os
 import sys
 import tempfile
@@ -16,8 +18,19 @@ sys.path.insert(0, str(BACKEND))
 
 _tmp = tempfile.mkdtemp(prefix="choukai_test_")
 os.environ["CHOUKAI_DATA_DIR"] = _tmp
-os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp, 'test.db').as_posix()}"
+_databases = ExitStack()
+atexit.register(_databases.close)
+_postgres = os.environ.get('CHOUKAI_TEST_POSTGRES_URL')
+if _postgres:
+    from postgres_database import disposable_postgres
+    isolated = _databases.enter_context(disposable_postgres(_postgres))
+    os.environ['DATABASE_URL'] = isolated.url.render_as_string(hide_password=False)
+else:
+    os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp, 'test.db').as_posix()}"
+os.environ['APP_ENV'] = 'development'
+os.environ.pop('BUSINESS_CONFIG_FILE', None)
 os.environ["AUTO_SEED"] = "0"
+os.environ["IMPORT_DISPATCHER"] = "0"
 os.environ["JWT_SECRET"] = "test-secret-0123456789abcdef0123456789abcdef"
 
 from app.db import Base, SessionLocal, engine  # noqa: E402
@@ -27,9 +40,14 @@ from app.main import app  # noqa: E402
 @pytest.fixture(scope="session", autouse=True)
 def _seeded():
     from seed.seed import seed
-    seed(reset=True, demo=False)
-    yield
-    Base.metadata.drop_all(engine)
+    try:
+        seed(demo=False)
+        yield
+    finally:
+        if not _postgres:
+            Base.metadata.drop_all(engine)
+        engine.dispose()
+        _databases.close()
 
 
 @pytest.fixture()
@@ -45,7 +63,16 @@ def db():
 def client():
     from fastapi.testclient import TestClient
     with TestClient(app) as c:
-        yield c
+        try:
+            yield c
+        finally:
+            # Independent request tests must not leave ownership in the shared
+            # isolated database for later global matrix commands to encounter.
+            from sqlalchemy import update
+            from app.models import ShopLease
+            with SessionLocal.begin() as cleanup:
+                cleanup.execute(update(ShopLease).values(owner_user_id=None,
+                    edit_session_id=None, token_hash=None, expires_at=None))
 
 
 def _login(client, username, password):

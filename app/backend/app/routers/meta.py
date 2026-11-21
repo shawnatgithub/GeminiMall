@@ -1,11 +1,13 @@
 """元数据与个人设置（§9）：图层、节点模板、项目参数、默认图层/楼层、健康检查。"""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import readiness
 from ..db import get_db
 from ..models import Layer, NodeTemplate, ProjectConfig, User
 from ..security import current_user
@@ -19,8 +21,20 @@ class PrefsIn(BaseModel):
 
 
 @router.get("/health")
+@router.get("/health/live")
 def health():
     return {"status": "ok"}
+
+
+@router.get("/health/ready")
+def ready(request: Request):
+    result = readiness.check_readiness()
+    result['checks']['startup'] = bool(getattr(request.app.state, 'started', False))
+    tasks = getattr(request.app.state, 'background_tasks', [])
+    result['checks']['background_tasks'] = bool(tasks) and all(not task.done() for task in tasks)
+    healthy = all(result['checks'].values())
+    result['status'] = 'ready' if healthy else 'not_ready'
+    return JSONResponse(result, status_code=200 if healthy else 503)
 
 
 @router.get("/layers")
@@ -56,6 +70,7 @@ def get_prefs(user: User = Depends(current_user)):
 
 @router.put("/users/me/preferences")
 def put_prefs(body: PrefsIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    user = db.get(User, user.id)
     if body.default_layer is not None:
         if body.default_layer and not db.get(Layer, body.default_layer):
             from fastapi import HTTPException
