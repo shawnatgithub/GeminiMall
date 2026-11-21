@@ -3,7 +3,13 @@
 .gitignore
 **/node_modules
 **/__pycache__
+**/.pytest_cache
 **/*.pyc
+**/server.out.log
+**/server.err.log
+.env
+**/*.env
+**/recovery-secrets
 **/dist
 CADFiles
 PDF
