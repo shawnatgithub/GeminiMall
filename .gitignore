@@ -6,6 +6,31 @@ dont_read_this_fold/
 node_modules/
 __pycache__/
 *.pyc
+.pytest_cache/
+.qualification/
+playwright-report/
+test-results/
 
 # 环境变量
 .env
+
+# 运行时数据库（SQLite 部署产物；生产用 Postgres）
+app/backend/data/*.db
+app/backend/data/*.db-journal
+app/backend/data/*.sqlite
+
+# 本地服务日志（backend uvicorn / frontend vite）
+app/backend/server.log
+app/backend/server.*.log
+app/backend/data/server.log
+app/backend/data/server.*.log
+app/backend/data/srv.*.log
+app/frontend/vite.log
+app/frontend/vite.*.log
+
+# 前端构建产物（Docker 镜像内重新生成，不入库）
+app/frontend/dist/
+app/frontend/dist-review/
+
+# Qoder / IDE
+.qoder/
