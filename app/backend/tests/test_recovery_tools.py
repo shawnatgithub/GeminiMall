@@ -311,16 +311,44 @@ def test_real_postgres_archive_and_restic_round_trip(tmp_path, monkeypatch):
     module.run(['restic', 'init'])
     directory = tmp_path / 'bundle'
     manifest = module.create_bundle(engine, directory, release, 'qualification-fixture')
-    result = module.upload_bundle(directory, 'qualification', 'fixture')
-    restored = tmp_path / 'downloaded'
-    module.download_bundle(result['snapshot_id'], restored)
-    assert module.verify_bundle(restored) == manifest
-    with disposable_postgres(os.environ['CHOUKAI_TEST_POSTGRES_URL']) as target:
-        monkeypatch.setattr(module, 'allocate_restore_database', lambda control: (target.url, target))
-        name = module.restore_bundle(restored, 'postgresql://isolated/choukai_restore_control')
-        assert name == target.url.database
-        with target.connect() as db:
-            assert module.database_fingerprint(db) == manifest['database']
+    first = None
+    result = None
+    for _ in range(31):
+        result = module.upload_bundle(directory, 'qualification', 'fixture')
+        first = first or result['snapshot_id']
+    assert result['retained_sets'] == 30 and result['retention_qualified'] is True
+    assert result['snapshot_id'] != first
+    with engine.begin() as db:
+        uid, original = db.execute(text(
+            "SELECT space_uid, name FROM spaces WHERE status='active' ORDER BY space_code LIMIT 1")).one()
+        db.execute(text("UPDATE spaces SET name='later production write' WHERE space_uid=:uid"), {'uid': uid})
+    try:
+        restored = tmp_path / 'downloaded'
+        module.download_bundle(result['snapshot_id'], restored)
+        assert module.verify_bundle(restored) == manifest
+        with disposable_postgres(os.environ['CHOUKAI_TEST_POSTGRES_URL']) as target:
+            monkeypatch.setattr(module, 'allocate_restore_database', lambda control: (target.url, target))
+            name = module.restore_bundle(restored, 'postgresql://isolated/choukai_restore_control')
+            assert name == target.url.database
+            with target.connect() as db:
+                assert module.database_fingerprint(db) == manifest['database']
+                assert db.scalar(text("SELECT name FROM spaces WHERE space_uid=:uid"), {'uid': uid}) != 'later production write'
+            from alembic import command
+            from alembic.config import Config
+            from pathlib import Path
+            with pytest.raises(Exception, match='Destructive downgrade'):
+                with target.begin() as conn:
+                    config = Config(str(Path(__file__).resolve().parents[1] / 'alembic.ini'))
+                    config.attributes['connection'] = conn
+                    command.downgrade(config, '-1')
+            with target.connect() as db:
+                assert module.database_fingerprint(db) == manifest['database']
+        with engine.connect() as db:
+            assert db.scalar(text("SELECT name FROM spaces WHERE space_uid=:uid"), {'uid': uid}) == 'later production write'
+    finally:
+        with engine.begin() as db:
+            db.execute(text("UPDATE spaces SET name=:name WHERE space_uid=:uid"),
+                       {'name': original, 'uid': uid})
 
 
 def test_drill_report_does_not_claim_application_recovery(tmp_path, monkeypatch):

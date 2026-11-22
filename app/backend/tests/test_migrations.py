@@ -114,6 +114,73 @@ def test_seeding_runs_migrations_before_creating_business_records(migration_engi
         assert conn.scalar(text("SELECT COUNT(*) FROM shop_revisions")) == 97
 
 
+def test_restored_copy_keeps_earlier_facts_and_rejects_schema_downgrade(migration_engine, tmp_path):
+    from alembic import command
+    from alembic.config import Config
+    from app.migrate import HEAD, upgrade_database
+
+    legacy_database(migration_engine)
+    upgrade_database(migration_engine)
+    restored, closer = _restored_copy(migration_engine, tmp_path)
+    try:
+        with migration_engine.begin() as conn:
+            conn.execute(text("UPDATE spaces SET name='later production write' WHERE space_uid='stable-uid'"))
+        with restored.connect() as conn:
+            assert conn.scalar(text("SELECT name FROM spaces WHERE space_uid='stable-uid'")) == "Real shop"
+            assert conn.scalar(text("SELECT version_num FROM alembic_version")) == HEAD
+        with pytest.raises(Exception, match="Destructive downgrade"):
+            with restored.begin() as conn:
+                config = Config(str(BACKEND / "alembic.ini"))
+                config.attributes["connection"] = conn
+                command.downgrade(config, "-1")
+        with restored.connect() as conn:
+            assert conn.scalar(text("SELECT version_num FROM alembic_version")) == HEAD
+            assert conn.scalar(text("SELECT name FROM spaces WHERE space_uid='stable-uid'")) == "Real shop"
+        with migration_engine.connect() as conn:
+            assert conn.scalar(text("SELECT name FROM spaces WHERE space_uid='stable-uid'")) == "later production write"
+    finally:
+        restored.dispose()
+        if closer is not None:
+            closer()
+
+
+def _restored_copy(engine, tmp_path):
+    if engine.dialect.name == "sqlite":
+        import sqlite3
+        path = tmp_path / "restored.db"
+        with engine.connect() as conn:
+            raw = conn.connection.dbapi_connection
+            dest = sqlite3.connect(path)
+            try:
+                raw.backup(dest)
+            finally:
+                dest.close()
+        return create_engine(f"sqlite:///{path.as_posix()}"), None
+    import os
+    import shutil
+    if not os.environ.get("CHOUKAI_TEST_POSTGRES_URL") or not shutil.which("pg_dump"):
+        pytest.skip("PostgreSQL restore rehearsal requires pg_dump and an isolated control server")
+    from postgres_database import disposable_postgres
+    from scripts.recovery import postgres_environment, run
+    dump = tmp_path / "rehearsal.dump"
+    run(["pg_dump", "--format=custom", "--no-owner", "--no-privileges", "--no-password",
+         "--file", str(dump)], env=postgres_environment(engine.url))
+    context = disposable_postgres(os.environ["CHOUKAI_TEST_POSTGRES_URL"])
+    target = context.__enter__()
+
+    def close():
+        context.__exit__(None, None, None)
+
+    try:
+        run(["pg_restore", "--no-password", "--single-transaction", "--exit-on-error",
+             "--no-owner", "--no-privileges", "--dbname", target.url.database, str(dump)],
+            env=postgres_environment(target.url))
+    except Exception:
+        close()
+        raise
+    return target, close
+
+
 def test_additive_schema_matches_current_models(migration_engine):
     from alembic.autogenerate import compare_metadata
     from alembic.runtime.migration import MigrationContext
