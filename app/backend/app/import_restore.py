@@ -2,13 +2,13 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, DateTime, Numeric, select, update
+from sqlalchemy import Date, DateTime, Numeric, delete, select, update
 
 from .audit import write_audit
 from .collaboration import finish_shop_mutations, lock_project_resource, publish_event, reserve_shops
 from .import_jobs import error
 from .import_state import MODELS, matrix_state, record_state, shop_states
-from .models import ImportBatch, Space
+from .models import ImportBatch, ShopLease, ShopRevision, Space
 from .security import ROLE_ADMIN
 
 
@@ -54,13 +54,26 @@ def restore_batch(db, batch_id, user, reason=None):
         obj = db.get(MODELS[kind], identity, populate_existing=True)
         if obj is None or record_state(obj) != entry['after']:
             raise error('ROLLBACK_CONFLICT', 'A touched record changed or disappeared')
-    for key, entry in records.items():
+    # Delete child records (conditions, nodes, issues) before spaces and
+    # flush each delete: autoflush is disabled and no ORM relationship orders
+    # parent/child deletes within one flush, which would name-sort the Space
+    # DELETE ahead of its children and violate their FKs on PostgreSQL.
+    ordered = sorted(records.items(), key=lambda kv: kv[0].split(':', 1)[0] == 'space')
+    created_shops = []
+    for key, entry in ordered:
         kind, identity = key.split(':', 1)
         obj = db.get(MODELS[kind], identity)
         before = record_state(obj)
         original = entry['before']
         if original is None:
-            db.delete(obj)
+            if kind == 'space':
+                # A created shop's lease/revision rows still back the
+                # finish_shop_mutations pass below; defer the space DELETE
+                # until that pass has released them.
+                created_shops.append((identity, before))
+            else:
+                db.delete(obj)
+                db.flush()
             after = None
         else:
             for column in obj.__table__.columns:
@@ -72,10 +85,20 @@ def restore_batch(db, batch_id, user, reason=None):
             db.flush()
             db.refresh(obj)
             after = record_state(obj)
-        write_audit(db, object_type=kind, object_id=identity, action='rollback', operator=user.username,
-                    before=before, after=after, reason=reason, source='import', batch_id=batch_id)
+        if kind != 'space' or original is not None:
+            write_audit(db, object_type=kind, object_id=identity, action='rollback', operator=user.username,
+                        before=before, after=after, reason=reason, source='import', batch_id=batch_id)
     batch.status = 'rolled_back'
     finish_shop_mutations(db, user, uids)
+    for uid, before in created_shops:
+        db.execute(delete(ShopLease).where(ShopLease.project_id == user.project_id,
+                                           ShopLease.space_uid == uid))
+        db.execute(delete(ShopRevision).where(ShopRevision.project_id == user.project_id,
+                                              ShopRevision.space_uid == uid))
+        db.delete(db.get(Space, uid))
+        db.flush()
+        write_audit(db, object_type='space', object_id=uid, action='rollback', operator=user.username,
+                    before=before, after=None, reason=reason, source='import', batch_id=batch_id)
     if manifest['matrix']:
         publish_event(db, user.project_id, 'configuration_changed', data_changed=True)
     write_audit(db, object_type='import_batch', object_id=batch_id, action='rollback',

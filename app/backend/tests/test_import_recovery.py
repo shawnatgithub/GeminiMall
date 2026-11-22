@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select, update
 
 from app.db import SessionLocal
-from app.models import AuditLog, ImportBatch, NodeInstance, OutboxEvent, Space, User
+from app.models import AuditLog, ImportBatch, NodeInstance, OutboxEvent, Space, SpaceCondition, User
 from app.security import issue_token
 from test_api import _editing, _new_space
 from test_import import _precheck, _wb
@@ -422,6 +422,42 @@ def test_matrix_rollback_validates_global_dependencies(client, admin, later):
             assert db.get(FormatSpecMatrix, identity).standard_value == original
             assert db.get(FormatSpecMatrix, identity).version > imported_version
             assert db.get(SpaceCondition, condition_id).standard_value == standard
+
+
+def test_rollback_of_created_shop_deletes_space_and_child_records(client, admin):
+    """A batch that created an entire shop must roll back by deleting the Space
+    row and every child record (conditions/nodes). Deleting in record-dict order
+    puts the Space DELETE ahead of its children; with autoflush disabled and no
+    ORM relationship to order the unit of work, that violates the children's FK
+    constraints on PostgreSQL (SQLite never enforced them, so it stayed silent)."""
+    from app.import_state import shop_states
+    shop = _new_space(client, admin)
+    uid = shop['space_uid']
+    with SessionLocal.begin() as db:
+        project_id = db.get(Space, uid).project_id
+        db.add(SpaceCondition(space_uid=uid, condition_key='rollback-created', source='custom'))
+        db.add(NodeInstance(space_uid=uid, layer_id='leasing', node_key='ls_intent',
+                            status='in_progress'))
+        db.flush()
+        states = shop_states(db, project_id, [uid])
+        records = {key: {'before': None, 'after': state}
+                   for key, state in states[uid].items()}
+        batch = ImportBatch(template_version='1', file_hash=uuid.uuid4().hex,
+                            idempotency_key=uuid.uuid4().hex, status='done',
+                            operator='test', rollback_manifest={
+                                'records': records, 'shops': states,
+                                'matrix': None, 'matrix_after': None})
+        db.add(batch)
+        db.flush()
+        batch_id = batch.batch_id
+    response = client.post(f"/api/import/batches/{batch_id}/rollback", headers=admin)
+    assert response.status_code == 200, response.text
+    with SessionLocal() as db:
+        assert db.get(Space, uid) is None
+        assert not db.scalars(select(SpaceCondition).where(SpaceCondition.space_uid == uid)).all()
+        assert not db.scalars(select(NodeInstance).where(NodeInstance.space_uid == uid)).all()
+        assert db.get(ImportBatch, batch_id).status == 'rolled_back'
+    assert client.post(f"/api/import/batches/{batch_id}/rollback", headers=admin).status_code == 409
 
 
 def test_expired_claim_is_fenced_and_requires_fresh_precheck(client, admin):

@@ -38,6 +38,11 @@ def persisted_record(request):
         obj = db.get(model, key)
         if obj is not None and model is not Space:
             db.delete(obj)
+            # SessionLocal disables autoflush and no ORM relationship orders
+            # these deletes, so flush the child row out before deleting the
+            # parent Space; one flush would name-sort Space first and violate
+            # the space_conditions FK on PostgreSQL.
+            db.flush()
         parent = db.get(Space, shop.space_uid)
         if parent is not None:
             db.delete(parent)
