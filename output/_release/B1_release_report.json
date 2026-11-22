@@ -9,6 +9,7 @@
   "element_budget": true,
   "no_inline_style": true,
   "no_script": true,
+  "text_whitelist": true,
   "size_budget": true
  },
  "fixed": [
@@ -26,8 +27,9 @@
   "layer-walls",
   "layer-cores"
  ],
- "element_count": 304,
- "size_bytes": 57825,
+ "denied_text": [],
+ "element_count": 257,
+ "size_bytes": 51566,
  "space_count": 55,
  "passed": true,
  "output": "D:\\Codex\\ChoukaiManager\\svg\\release\\B1_release.svg"

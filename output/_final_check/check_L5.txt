@@ -23,6 +23,7 @@
   [OK ] 底图每个分区都有 data-area-m2 (22/22)
   [OK ] data-category=SHOP 数量 = 分区数 (22)
   [OK ] 底图文字 0 个均落在店铺红线内 (红线外: 0)
+  [OK ] 底图显示文字 0 条均在白名单内 (越界: 无; 放行清单: 空)
   [OK ] 带编码 SVG 的分区 id/顺序与底图一致 (几何未被改动)
   [INFO] 带编码 SVG: data-space-code 已填 6, 空 16 ['L5-ZONE-21', 'L5-ZONE-22', 'L5-ZONE-13', 'L5-ZONE-15', 'L5-ZONE-14', 'L5-ZONE-10', 'L5-ZONE-09', 'L5-ZONE-07', 'L5-ZONE-08', 'L5-ZONE-11', 'L5-ZONE-01', 'L5-ZONE-17', 'L5-ZONE-03', 'L5-ZONE-05', 'L5-ZONE-12', 'L5-ZONE-18']
   [INFO] 空格子均为待人工指定编号的分区: ['L5-ZONE-21', 'L5-ZONE-22', 'L5-ZONE-13', 'L5-ZONE-15', 'L5-ZONE-14', 'L5-ZONE-10', 'L5-ZONE-09', 'L5-ZONE-07', 'L5-ZONE-08', 'L5-ZONE-11', 'L5-ZONE-01', 'L5-ZONE-17', 'L5-ZONE-03', 'L5-ZONE-05', 'L5-ZONE-12', 'L5-ZONE-18']

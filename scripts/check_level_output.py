@@ -201,6 +201,14 @@ def main():
     else:
         chk(not txt_pts, f"底图文字 {len(txt_pts)} 个 (无分区, 应为 0)")
 
+    # ---- 底图显示文字白名单口径 (2026-11-22 业务确认, PRD §7.2) ----
+    # 位置判据拦不住业态标注 (CAD 本来就写在铺位框里), 故补内容终审:
+    # 凡未列入 scripts/display_text.TEXT_DISPLAY_ALLOW 的文字一律不得进底图。
+    shown = re.findall(r'<text[^>]*>([^<]*)</text>', base)
+    denied = [s for s in shown if not dxf_to_svg.display_text_ok(s)]
+    chk(not denied, f"底图显示文字 {len(shown)} 条均在白名单内 "
+                    f"(越界: {denied[:5] or '无'}; 放行清单: {dxf_to_svg.TEXT_DISPLAY_ALLOW or '空'})")
+
     # ---- 带编码 SVG ----
     coded = paths["coded_svg"].read_text(encoding="utf-8")
     coded_ids = [m.group(1) for m in zone_re.finditer(coded)]

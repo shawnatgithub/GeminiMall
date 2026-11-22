@@ -22,7 +22,8 @@
   [OK ] 底图 data-source = AX-QL-4F-area_t3.dxf
   [OK ] 底图每个分区都有 data-area-m2 (27/27)
   [OK ] data-category=SHOP 数量 = 分区数 (27)
-  [OK ] 底图文字 7 个均落在店铺红线内 (红线外: 0)
+  [OK ] 底图文字 0 个均落在店铺红线内 (红线外: 0)
+  [OK ] 底图显示文字 0 条均在白名单内 (越界: 无; 放行清单: 空)
   [OK ] 带编码 SVG 的分区 id/顺序与底图一致 (几何未被改动)
   [INFO] 带编码 SVG: data-space-code 已填 20, 空 7 ['L4-ZONE-25', 'L4-ZONE-17', 'L4-ZONE-23', 'L4-ZONE-22', 'L4-ZONE-19', 'L4-ZONE-18', 'L4-ZONE-12']
   [INFO] 空格子均为待人工指定编号的分区: ['L4-ZONE-25', 'L4-ZONE-17', 'L4-ZONE-23', 'L4-ZONE-22', 'L4-ZONE-19', 'L4-ZONE-18', 'L4-ZONE-12']

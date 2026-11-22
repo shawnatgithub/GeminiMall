@@ -13,7 +13,8 @@
     246.0
   ],
   "svg_bytes": 515324,
-  "labels_outside_shops_dropped": 40,
+  "labels_outside_shops_dropped": 0,
+  "labels_display_allowed": 0,
   "kept_entities": {
     "cores": 1752,
     "columns": 261,

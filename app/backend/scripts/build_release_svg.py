@@ -24,6 +24,8 @@ from shapely.geometry import Polygon
 from shapely.validation import explain_validity
 
 ROOT = Path(__file__).resolve().parent.parent.parent.parent   # 仓库根
+sys.path.insert(0, str(ROOT / "scripts"))
+from display_text import display_text_ok  # noqa: E402  底图文字口径单一事实源
 CODED_DIR = ROOT / "output" / "shop_codes"
 REGISTRY = Path(os.environ.get('CHOUKAI_DATA_DIR', ROOT / 'app' / 'backend' / 'data')) / 'space_registry.json'
 OUT_DIR = Path(os.environ.get('CHOUKAI_RELEASE_DIR', ROOT / 'svg' / 'release'))
@@ -137,6 +139,12 @@ def build_floor(floor: str, registry: list[dict]) -> dict:
             removed.append(gid)
     report["removed_layers"] = removed
 
+    # 1.5 底图显示文字白名单（PRD §7.2，2026-11-22）：发布构建作为第二道闸，
+    # 拦住未重跑管线的旧转换稿把 CAD 业态/招商状态/工程条件标注直接带上前端。
+    denied_text = [el.text or "" for el in root.iter()
+                   if el.tag.split("}")[-1] == "text" and not display_text_ok(el.text or "")]
+    report["denied_text"] = denied_text[:10]
+
     # 3 清理（含 <style> 块：前端 CSS 全权负责样式，FR-1 禁止内联 style）
     for el in list(root):
         if el.tag.split("}")[-1] == "style":
@@ -220,6 +228,7 @@ def build_floor(floor: str, registry: list[dict]) -> dict:
         "element_budget": elem_count <= 5000,
         "no_inline_style": b'style="' not in ET.tostring(root),
         "no_script": b"<script" not in ET.tostring(root),
+        "text_whitelist": not denied_text,
     }
     out = OUT_DIR / f"{floor}_release.svg"
     OUT_DIR.mkdir(parents=True, exist_ok=True)
