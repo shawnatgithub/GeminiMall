@@ -139,7 +139,9 @@ export function useEditLease(identity) {
   window.addEventListener('collaboration-disconnected', disconnect)
   window.addEventListener('offline', disconnect)
   window.addEventListener('pagehide', disconnect)
+  window.addEventListener('freeze', disconnect)
   window.addEventListener('focus', checkExpiry)
+  window.addEventListener('resume', checkExpiry)
   document.addEventListener('visibilitychange', checkExpiry)
   editors.add(cancel)
   onScopeDispose(() => {
@@ -147,7 +149,9 @@ export function useEditLease(identity) {
     window.removeEventListener('collaboration-disconnected', disconnect)
     window.removeEventListener('offline', disconnect)
     window.removeEventListener('pagehide', disconnect)
+    window.removeEventListener('freeze', disconnect)
     window.removeEventListener('focus', checkExpiry)
+    window.removeEventListener('resume', checkExpiry)
     document.removeEventListener('visibilitychange', checkExpiry)
   })
   return { state, message, latest, canSubmit, open, save, cancel, recover, accept }

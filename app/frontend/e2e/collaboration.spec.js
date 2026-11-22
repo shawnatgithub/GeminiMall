@@ -223,3 +223,84 @@ for (const [device, account, viewport] of [
     } finally { await a.context.close() }
   })
 }
+
+async function coldContext(browser, account, viewport, touch) {
+  const result = await browser.newContext({ viewport, isMobile: touch, hasTouch: touch, serviceWorkers: 'block' })
+  const page = await result.newPage()
+  const cdp = await result.newCDPSession(page)
+  await cdp.send('Network.enable')
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true })
+  try {
+    await login(page, account)
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.locator('path.space[data-space-uid]').first()).toBeAttached()
+    await expect(page.locator('.center__toolbar .stale-chip')).toHaveCount(0)
+  } catch (error) {
+    await result.close()
+    throw error
+  }
+  return { context: result, page, cdp }
+}
+
+async function showShops(page, device) {
+  if (device === 'phone') await page.getByRole('button', { name: '目录面板，当前 peek' }).click()
+  if (device === 'tablet') await page.getByTitle('展开目录', { exact: true }).click()
+}
+
+for (const [device, owner, other, viewport, touch] of [
+  ['desktop', 'qa10', 'qa11', { width: 1440, height: 1000 }, false],
+  ['phone', 'qa12', 'qa13', { width: 390, height: 844 }, true],
+  ['tablet', 'qa14', 'qa15', { width: 1100, height: 820 }, true],
+]) {
+  test(`${device} cold start, suspend, disconnect, reconnect and collision`, async ({ browser }, testInfo) => {
+    test.setTimeout(240_000)
+    const a = await coldContext(browser, owner, viewport, touch)
+    const b = await coldContext(browser, other, viewport, touch)
+    let writes = 0
+    a.page.on('request', request => {
+      if (request.method() === 'PATCH') writes += 1
+    })
+    try {
+      expect(await a.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      await showShops(a.page, device)
+      const code = await selectShop(a.page)
+      await openShop(a.page)
+      const draft = `Draft survives ${device}`
+      await field(dialog(a.page), '铺位名称').fill(draft)
+      await showShops(b.page, device)
+      await selectShop(b.page, code)
+      await expect(b.page.getByTitle('编辑铺位', { exact: true })).toBeDisabled()
+      await evidence(b.page, testInfo, `${device}-collision-readonly`)
+      // Headless Chromium does not emit the page lifecycle freeze event for CDP state changes.
+      await a.page.evaluate(() => window.dispatchEvent(new Event('freeze')))
+      await expect(field(dialog(a.page), '铺位名称')).toHaveValue(draft)
+      await expect(dialog(a.page).getByRole('button', { name: '保存', exact: true })).toBeDisabled()
+      await expect(b.page.getByTitle('编辑铺位', { exact: true })).toBeDisabled()
+      await a.page.evaluate(() => window.dispatchEvent(new Event('resume')))
+      await expect(a.page.locator('.center__toolbar .stale-chip')).toHaveCount(0, { timeout: 30_000 })
+      await expect(dialog(a.page).getByRole('button', { name: '保存', exact: true })).toBeDisabled()
+      await a.context.setOffline(true)
+      await expect(field(dialog(a.page), '铺位名称')).toHaveValue(draft)
+      await a.context.setOffline(false)
+      await expect(a.page.locator('.center__toolbar .stale-chip')).toHaveCount(0, { timeout: 30_000 })
+      await expect(dialog(a.page).getByRole('button', { name: '保存', exact: true })).toBeDisabled()
+      await expect(field(dialog(a.page), '铺位名称')).toHaveValue(draft)
+      expect(writes).toBe(0)
+      // Frozen pages stop renewal. Expiry must release the shop without a cancel.
+      await expect(b.page.getByTitle('编辑铺位', { exact: true })).toBeEnabled({ timeout: 80_000 })
+      await openShop(b.page)
+      const saved = `Saved after ${device} suspension`
+      await saveShop(b.page, saved)
+      await dialog(a.page).getByRole('button', { name: 'Reacquire and compare' }).click()
+      await expect(dialog(a.page)).toContainText(saved)
+      await expect(field(dialog(a.page), '铺位名称')).toHaveValue(draft)
+      expect(writes).toBe(0)
+      await dialog(a.page).getByRole('button', { name: '取消', exact: true }).click()
+      await expect(a.page.locator('.detail__name')).toHaveText(saved)
+      await expect(a.page.locator('.detail__code')).toHaveText(code)
+    } finally {
+      await a.context.close()
+      await b.context.close()
+    }
+  })
+}

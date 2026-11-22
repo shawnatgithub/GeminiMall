@@ -124,6 +124,8 @@ export const useCollaborationStore = defineStore('collaboration', {
       }
       window.addEventListener('offline', run.offline)
       window.addEventListener('online', run.online)
+      window.addEventListener('freeze', run.offline)
+      window.addEventListener('resume', run.online)
       document.addEventListener('visibilitychange', run.visible)
       void connect()
     },
@@ -142,6 +144,8 @@ export const useCollaborationStore = defineStore('collaboration', {
         clearTimeout(run.retry); clearTimeout(run.watchdog); clearTimeout(run.refresh); clearInterval(run.tick)
         window.removeEventListener('offline', run.offline)
         window.removeEventListener('online', run.online)
+        window.removeEventListener('freeze', run.offline)
+        window.removeEventListener('resume', run.online)
         document.removeEventListener('visibilitychange', run.visible)
       }
       this.status = 'idle'; this.cursor = null; this.leases = {}; this.revisions = {}

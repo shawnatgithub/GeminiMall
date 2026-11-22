@@ -64,6 +64,17 @@ it('retains ownership on validation error and consumes it only after successful 
   expect(api.releaseLease).not.toHaveBeenCalled()
 })
 
+it('stops renewal when the page freezes and does not replay the draft on resume', async () => {
+  await lease.open(ctx, async () => ({ version: 1 }))
+  window.dispatchEvent(new Event('freeze'))
+  await vi.advanceTimersByTimeAsync(20000)
+  window.dispatchEvent(new Event('resume'))
+  expect(api.renewLease).not.toHaveBeenCalled()
+  expect(lease.state.value).toBe('lost')
+  expect(lease.canSubmit.value).toBe(false)
+  expect(lease.latest.value.version).toBe(1)
+})
+
 it('requires explicit reconciliation after disconnect without replaying any write', async () => {
   let version = 1
   await lease.open(ctx, async () => ({ version }))
