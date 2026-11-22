@@ -3,6 +3,9 @@ CADFiles/
 dont_read_this_fold/
 
 # 依赖与缓存
+.venv/
+venv/
+env/
 node_modules/
 __pycache__/
 *.pyc
