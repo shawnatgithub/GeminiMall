@@ -64,10 +64,11 @@
 | 位置 | 现行规则 | 输入 `L140a` 的结果 |
 | --- | --- | --- |
 | [routers/spaces.py#L26](file:///d:/Codex/ChoukaiManager/app/backend/app/routers/spaces.py#L26) `LEASING_RE` | `^[BL]\d{3}[A-Z]?$`（区分大小写） | **422 拒**，只收大写 |
-| [shop_codes.py#L40](file:///d:/Codex/ChoukaiManager/scripts/shop_codes.py#L40) `SHOP_CODE_RE` | `^[B-L]\d{3,4}(-[A-Z]\|-SNH)?$` | **判非法**，要求连字符 + 大写 |
-| [shop_codes.py#L370-L371](file:///d:/Codex/ChoukaiManager/scripts/shop_codes.py#L370-L371) `normalize_code` | `.upper()` 后将 `L140A` 改写为 `L140-A` | **静默变形**为 PRD §6.3 未采纳的连字符形态 |
+| [shop_codes.py#L133](file:///d:/Codex/ChoukaiManager/scripts/shop_codes.py#L133) `CODE_RX` | `RULE["rx"]` 以 `re.I` 编译 | **可解析**（大小写都吃），但看下一行 |
+| [shop_codes.py#L163-L167](file:///d:/Codex/ChoukaiManager/scripts/shop_codes.py#L163-L167) `norm_code` | `f"{RULE['head']}{数字}{后缀.upper()}"` | 映射表里折叠成大写 `NL-140A`，[space_code 随之](file:///d:/Codex/ChoukaiManager/scripts/shop_codes.py#L320-L321) 成 `L1-SHOP-140A` |
+| [build_release_svg.py#L39-L40](file:///d:/Codex/ChoukaiManager/app/backend/scripts/build_release_svg.py#L39-L40) | 复制了 backend 那两条正则 | 发布闸同样只认大写后缀 |
 
-本设计的取舍：以业务实际写法为准——**放宽三处为同时接受大小写字母后缀**，并让 `normalize_code` **停止**把字母后缀改写为连字符形态（连字符仅作历史兼容读取，不再新增生成）。PRD §6.3「拆铺子序号不采纳」需同步改写为「采纳字母后缀形态，不采纳 `-1` 数字后缀」。已有大写后缀历史值（如 `L101A`）**继续合法且不批量改写**，避免扰动 `space_code` 全局唯一性。内部 `space_code`（`L1-SHOP-01A`）的 `[A-Z]?` 已容字母后缀，不需放宽。
+本设计的取舍：以业务实际写法为准——**放宽平台侧两条正则（`routers/spaces.py` 与发布构建那份）为同时接受大小写字母后缀**，输入按原样存储、不做大小写折叠；为防 `L140a` 与历史值 `L140A` 变成同一铺位两条 active 记录，**`space_code` 唯一性改为大小写不敏感比对**。管线侧 `norm_code` 的大写折叠**不改**：自决策 1 与决策 3 起，包内编号文字只是 `cad_code` 留痕，编号与身份一律来自裁决表，管线产出的 code 不再进任何 join。PRD §6.3「拆铺子序号不采纳」需同步改写为「采纳字母后缀形态（大小写均合法），不采纳 `-1` 数字后缀」。已有大写后缀历史值（如 `L101A`）继续合法且不批量改写。内部 `space_code`（`L1-SHOP-01A`）的 `[A-Z]?` 也要一并放宽为 `[A-Za-z]?`，否则小写后缀铺位的内部编码过不了发布闸。
 
 ## 2. 刷新包与 revision 生命周期
 
@@ -92,7 +93,7 @@ uploaded → adjudicating → confirmed → published → superseded
 - `published`：发布构建全闸通过，指针前移。
 - 同一层同时只允许一个非终态 revision，复用现有 `ProjectResource`（`{floor}_refresh`）乐观锁，不新造锁机制。
 
-**包去重闸**：上传时把 `zones_mapping.csv` 里每个分区的多边形 path **规范化（坐标保留 3 位小数、环起点与绕向统一）后逐个取 hash，构成一个集合**与当前生效版的集合比对；两集合完全相等则拒收（"本包与生效版几何一致，无需确认"）。这是包级去重、只判"整层几何有没有任何变化"，不做单铺位之间的配对，因此不是坐标匹配，不违反决策 1。
+**包去重闸**：上传时把包内 `{楼层}_base.svg` 的 `layer-zones` 里每个分区的多边形 path **规范化（坐标保留 3 位小数、环起点与绕向统一）后逐个取 hash，构成一个集合**与当前生效版的集合比对；两集合完全相等则拒收（"本包与生效版几何一致，无需确认"）。几何取自 base SVG 而非 `zones_mapping.csv` —— 实测该表只有 [`svg_element_id / space_code(待填) / area_m2 / cx_m / cy_m / source_layer` 六列](file:///d:/Codex/ChoukaiManager/scripts/dxf_to_svg.py#L313-L318)，不含任何 path。这是包级去重、只判"整层几何有没有任何变化"，不做单铺位之间的配对，因此不是坐标匹配，不违反决策 1。
 
 ## 3. 确认页面与编号裁决
 
