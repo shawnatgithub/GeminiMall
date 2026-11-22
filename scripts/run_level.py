@@ -29,6 +29,7 @@
 from __future__ import annotations
 
 import argparse
+import getpass
 import os
 import shutil
 import subprocess
@@ -179,6 +180,20 @@ def main() -> int:
             for line in (ev / LOG_NAME["drift"]).read_text(encoding="utf-8").splitlines():
                 if line.startswith("分区/行数") or line.startswith("小结"):
                     print(f"  {line.strip()}")
+        if ns.dry_run and not only_probe:
+            # 出刷新包: 上传平台的唯一入口 (spec 决策 2 —— 平台不装 ezdxf, DXF 不上传)
+            # 沙箱不完整 (前置步骤硬失败 / --probe-only) 时只报跳过, 不拿异常顶掉管线汇总
+            import revision_manifest
+            try:
+                man = revision_manifest.build_manifest(lvl, drift, dxf=cfg["dxf"],
+                                                       packaged_by=getpass.getuser())
+            except ValueError as exc:
+                print(f"  [刷新包] 跳过: {exc}")
+            else:
+                pkg = revision_manifest.write_package(
+                    lvl, drift, man, ROOT / "output" / "_drift" / f"{lvl}_refresh.zip")
+                print(f"  [刷新包] {pkg.relative_to(ROOT)}  {man['zone_count']} 分区  "
+                      f"{len(man['files'])} 件  源图 {man['source_dxf']}")
         table.append((lvl, codes))
 
     print("\n===== 管线汇总 =====")

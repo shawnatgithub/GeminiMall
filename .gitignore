@@ -40,3 +40,6 @@ app/frontend/dist-review/
 
 # Qoder / IDE
 .qoder/
+
+# 刷新包产物（上传平台的中间件，不入版本库；包内各件已由 output/_drift 现有快照覆盖）
+output/_drift/*_refresh.zip
