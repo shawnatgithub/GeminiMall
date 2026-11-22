@@ -22,6 +22,9 @@ app/backend/data/*.db
 app/backend/data/*.db-journal
 app/backend/data/*.sqlite
 
+# 运行时请求遥测（observability 轮转写入，monitor.py 消费）
+app/backend/data/operations/
+
 # 本地服务日志（backend uvicorn / frontend vite）
 app/backend/server.log
 app/backend/server.*.log
