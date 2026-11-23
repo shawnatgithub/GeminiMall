@@ -38,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from level_config import ROOT, config                    # noqa: E402
+from revision_manifest import should_package             # noqa: E402
 from shop_codes import CODE_RULES                        # noqa: E402
 
 # 步骤 → (脚本, 附加参数)。stdout/stderr 一律由本脚本以 UTF-8 落盘, 避开 PowerShell 管道转码乱码
@@ -181,10 +182,10 @@ def main() -> int:
             for line in (ev / LOG_NAME["drift"]).read_text(encoding="utf-8").splitlines():
                 if line.startswith("分区/行数") or line.startswith("小结"):
                     print(f"  {line.strip()}")
-        if ns.dry_run and not only_probe and sandbox_ok:
+        if should_package(dry_run=ns.dry_run, probe_only=only_probe, sandbox_ok=sandbox_ok):
             # 出刷新包: 上传平台的唯一入口 (spec 决策 2 —— 平台不装 ezdxf, DXF 不上传)
-            # 硬失败的楼层必须不出包: 沙箱里是上一轮的旧几何, 顶着新 DXF 的 hash 上传就是静默错配
-            # 沙箱缺件 (--probe-only / 前置步未跑完) 也只报跳过, 不拿异常顶掉管线汇总
+            # 判据住在 revision_manifest.should_package, 那里是后端测试能导入的一侧
+            # 沙箱缺件 (前置步未跑完) 也只报跳过, 不拿异常顶掉管线汇总
             import revision_manifest
             try:
                 man = revision_manifest.build_manifest(lvl, drift, dxf=cfg["dxf"],

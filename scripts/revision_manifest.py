@@ -49,6 +49,15 @@ def package_files(level: str) -> tuple[str, ...]:
 PACKAGE_FILES = package_files("L4")   # 供测试与文档引用; 实际按楼层取
 
 
+def should_package(*, dry_run: bool, probe_only: bool, sandbox_ok: bool) -> bool:
+    """出包判据。放在本模块而不是 run_level 里: run_level 链着 ezdxf, 后端环境不装它
+    (spec 决策 2), 只有这里的判据能被回归测试直接覆盖。
+
+    硬失败或只探查时沙箱还是上一轮旧几何, 顶着新 DXF 的 sha256 出包就是静默错配。
+    """
+    return bool(dry_run and not probe_only and sandbox_ok)
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:

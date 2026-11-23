@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """刷新包清单与打包（spec §2）。管线侧只做清单, 不做任何平台判断。"""
 import json
+import re
 from pathlib import Path
 import sys
 import zipfile
@@ -102,23 +103,22 @@ def test_cli_accepts_an_output_outside_the_repo(sandbox, capsys):
     assert json.loads(capsys.readouterr().out)["revision_files"] == len(rm.PACKAGE_FILES)
 
 
-def test_dry_run_skips_packaging_after_a_hard_failed_step(tmp_path, monkeypatch, capsys):
-    """前置步失败后沙箱是上一轮的旧几何; 顶着新 DXF 的 hash 出包就是静默错配。"""
-    import run_level
-    drift = tmp_path / "output" / "_drift" / "L5"
-    drift.mkdir(parents=True)
-    for name in ("L5_base.svg", "convert_report.json", "zones_mapping.csv"):
-        (drift / name).write_text('{"source": "x/L5_new.dxf"}' if name == "convert_report.json"
-                                  else '<svg id="L5-ZONE-01"/>', encoding="utf-8")
+@pytest.mark.parametrize("dry_run,probe_only,sandbox_ok,expect", [
+    (True,  False, True,  True),    # 完整试跑: 出包
+    (False, False, True,  False),   # 正式路径不需要包
+    (True,  True,  True,  False),   # 只探查: 沙箱没有本轮转换成果
+    (True,  False, False, False),   # 前置步硬失败: 沙箱还是上一轮旧几何
+    (False, True,  False, False),
+])
+def test_packaging_decision_table(dry_run, probe_only, sandbox_ok, expect):
+    """出包判据是布尔函数, 因此能被后端测试直接覆盖 (不依赖 CAD 环境)。"""
+    assert rm.should_package(dry_run=dry_run, probe_only=probe_only,
+                             sandbox_ok=sandbox_ok) is expect
 
-    def fake_run(step, args, log):
-        log.parent.mkdir(parents=True, exist_ok=True)
-        log.write_text("", encoding="utf-8")
-        return 0 if step == "probe" else 1          # convert 硬失败 → 中断
 
-    monkeypatch.setattr(run_level, "ROOT", tmp_path)
-    monkeypatch.setattr(run_level, "run", fake_run)
-    monkeypatch.setattr(sys, "argv", ["run_level.py", "--level", "L5", "--dry-run"])
-    assert run_level.main() == 1
-    assert "刷新包" not in capsys.readouterr().out
-    assert not (tmp_path / "output" / "_drift" / "L5_refresh.zip").exists()
+def test_run_level_defers_the_packaging_decision_to_the_module():
+    """run_level 链着 ezdxf, 而后端环境不装它 (决策 2) —— 判据必须外提到本模块。"""
+    src = (ROOT / "scripts" / "run_level.py").read_text(encoding="utf-8")
+    assert "from revision_manifest import should_package" in src
+    assert re.search(r"if should_package\(", src)
+    assert "ns.dry_run and not only_probe" not in src      # 同一判据不得两处各写一份
