@@ -361,6 +361,20 @@ def test_out_of_bounds_header_offset_rejected_at_the_directory():
         load_package(data)
 
 
+def test_unsupported_zip_version_rejected_at_construction_not_crash():
+    """zipfile.ZipFile(data) 构造本身也会抛非 BadZipFile: 中央目录 extract_version 过高 → NotImplementedError
+    (未进 _checked_names/_safe_read)。构造失败 = 这份包无法作为 zip 读取 → 必须归 PACKAGE_UNSAFE, 否则泄 500。"""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+        z.writestr("revision.json", "{}")
+    raw = bytearray(buf.getvalue())
+    raw[raw.index(b"PK\x01\x02") + 6] = 64            # 中央目录 extract_version = 6.4 (zipfile 不支持)
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE"):
+        peek_floor(bytes(raw))
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE"):
+        load_package(bytes(raw))
+
+
 # 检查提示里带逗号与换行是管线的真实产物 (data/*_shop_mapping.csv 就这么写), 所以该字段
 # 必须按 CSV 规则加引号; 不加引号会让整行列位右移, 断言就变成了在测一个不存在的表。
 MAP_CSV = (

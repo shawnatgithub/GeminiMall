@@ -167,6 +167,18 @@ def _checked_names(zf: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
     return names
 
 
+def _open_zip(data: bytes) -> zipfile.ZipFile:
+    """构造 ZipFile 也是一道 zip 解析边界, 不只是 BadZipFile: 中央目录解析会因 extract_version
+    过高抛 NotImplementedError、非 UTF-8 文件名抛 UnicodeDecodeError ... 这些都在 _checked_names/
+    _safe_read 之前就发生。与 _safe_read 同理 —— 只包住一个 stdlib 构造 (io.BytesIO(data) 不抛),
+    抛任何异常都意味着"这份字节不是可读取的 zip" → 归 PACKAGE_UNSAFE, 否则泄成 HTTP 500。
+    peek_floor 与 load_package 共用, 与 _safe_read 一起构成"任何 zip 解析失败都是 PackageError"的闭环。"""
+    try:
+        return zipfile.ZipFile(io.BytesIO(data))
+    except Exception as exc:                 # noqa: BLE001 - 仅包住 stdlib 构造, 任何异常都代包不可读
+        raise PackageError("PACKAGE_UNSAFE", f"不是合法 zip: {exc}") from exc
+
+
 def _safe_read(zf: zipfile.ZipFile, info: zipfile.ZipInfo, label: str) -> bytes:
     """把 zf.read() 的一切失败归一为 PackageError, 让上传路由稳定回 422 而非 500。
 
@@ -183,10 +195,7 @@ def _safe_read(zf: zipfile.ZipFile, info: zipfile.ZipInfo, label: str) -> bytes:
 
 
 def load_package(data: bytes, *, current_geom_hashes: Iterable[str] | None = None) -> RefreshPackage:
-    try:
-        zf = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile as exc:
-        raise PackageError("PACKAGE_UNSAFE", f"不是合法 zip: {exc}") from exc
+    zf = _open_zip(data)
     with zf:
         infos = zf.infolist()                              # 只读中央目录
         if not infos:
@@ -257,10 +266,7 @@ def peek_floor(data: bytes) -> str:
     的令牌校验发生在读底图之后, 拿不到"先于任何路径使用"的保证。两处都查不是重复:
     本函数只保证不穿越, 完整核验仍由 load_package 负责。
     """
-    try:
-        zf = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile as exc:
-        raise PackageError("PACKAGE_UNSAFE", f"不是合法 zip: {exc}") from exc
+    zf = _open_zip(data)
     with zf:
         names = _checked_names(zf)           # 路径/重名/体积/缺清单全部在此拒
         # 用 _checked_names 归一后绑定的 ZipInfo 读, 而不是按字符串读: 中央目录里的
