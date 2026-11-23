@@ -335,6 +335,32 @@ def test_unsupported_compress_method_rejected_at_the_directory():
     assert "压缩方式" in got.value.message
 
 
+def _set_central_header_offset(data: bytes, new_offset: int) -> bytes:
+    """把唯一条目的中央目录 header_offset (cd+42, uint32) 改成越界值。合法条目的偏移必 < start_dir;
+    越界后 zipfile 会去 seek 一个天文位置 (文件/memoryview 流上抛 OverflowError, BytesIO 上抛 BadZipFile,
+    两者都不该泄给路由) —— 目录偏移有界闸必须在读取之前就拒。"""
+    import struct
+    raw = bytearray(data)
+    cd = raw.find(b"PK\x01\x02")
+    assert cd != -1
+    struct.pack_into("<I", raw, cd + 42, new_offset)
+    return bytes(raw)
+
+
+def test_out_of_bounds_header_offset_rejected_at_the_directory():
+    """中央目录 header_offset 越界: 拒因为"文件头偏移", 先于 zipfile.read (不依赖流类型是否抛 OverflowError)。"""
+    good = json.dumps({"schema": "choukai-refresh-package/1", "floor": "L3", "files": {}})
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+        z.writestr("revision.json", good)
+    data = _set_central_header_offset(buf.getvalue(), 0xFFFFFFFF)
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE") as got:
+        peek_floor(data)
+    assert "偏移" in got.value.message
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE"):
+        load_package(data)
+
+
 # 检查提示里带逗号与换行是管线的真实产物 (data/*_shop_mapping.csv 就这么写), 所以该字段
 # 必须按 CSV 规则加引号; 不加引号会让整行列位右移, 断言就变成了在测一个不存在的表。
 MAP_CSV = (

@@ -12,7 +12,6 @@ import json
 import re
 import xml.etree.ElementTree as ET
 import zipfile
-import zlib
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 from typing import Iterable
@@ -132,8 +131,8 @@ class RefreshPackage:
 
 
 def _checked_names(zf: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
-    """zip 安全：只读中央目录。路径/重名/目录型条目逐条即拒; 压缩方式白名单、单条与总量上限、
-    条目数在扫完目录后、解压任何条目前拒掉 (清单不豁免 —— 它是唯一被信任先读的条目也得有界)。
+    """zip 安全：只读中央目录。路径/重名/目录型条目逐条即拒; 压缩方式白名单、文件头偏移有界、
+    单条与总量上限、条目数在扫完目录后、解压任何条目前拒掉 (清单不豁免 —— 它是唯一被信任先读的条目也得有界)。
     不用 testzip() —— 那会把炸弹条目先解压一遍。"""
     names, total = {}, 0
     for info in zf.infolist():
@@ -145,6 +144,11 @@ def _checked_names(zf: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
         if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
             raise PackageError("PACKAGE_UNSAFE",
                                f"不支持的压缩方式 {info.compress_type}: {info.filename!r}")
+        # 文件头偏移有界: 越界偏移会让 zipfile 去 seek/read 一个天文位置 (BytesIO 上报 BadZipFile,
+        # 但基于文件/memoryview 的流会抛 OverflowError: int too large for C ssize_t, 不属任何已枚举家系)。
+        # 任何合法条目的 header_offset 必落在 [0, start_dir) (start_dir = 中央目录起点); 越界即拒, 先于读取。
+        if not 0 <= info.header_offset < zf.start_dir:
+            raise PackageError("PACKAGE_UNSAFE", f"非法文件头偏移: {info.filename!r}")
         key = p.as_posix()
         if key in names:
             raise PackageError("PACKAGE_UNSAFE", f"重复条目路径: {key!r}")
@@ -164,18 +168,17 @@ def _checked_names(zf: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
 
 
 def _safe_read(zf: zipfile.ZipFile, info: zipfile.ZipInfo, label: str) -> bytes:
-    """zipfile.read 的失败面不止 BadZipFile, 且这些异常分属不同家系 (均 3.12.16 实测):
-    BadZipFile 与 zlib.error 都直继 Exception (zlib.error 不是 ValueError 子类), 加密/不支持的
-    解压器是 RuntimeError 系 (NotImplementedError 继 RuntimeError), 截断是 EOFError, 非法头部是 ValueError。
-    逐类列出而非拢成 (ValueError, RuntimeError) —— 后者会漏掉裸 zlib.error (实测可构造: DEFLATE 块类型 3)。
-    都不属于只接 PackageError 的路由层能处理的形状 → 统一归入 PACKAGE_UNSAFE, 否则泄成 HTTP 500。
-    不支持的压缩方式已在 _checked_names 的目录闸先拒, 本处主要兜 STORED/DEFLATED 的解压期失败。
-    peek_floor 与 load_package 共用 (清单先读, 逐条后读), 避免两处各写一份不完整的异常表。"""
+    """把 zf.read() 的一切失败归一为 PackageError, 让上传路由稳定回 422 而非 500。
+
+    zipfile.read 的失败面不是一个能穷举完的集合 (3.12.16 实测): BadZipFile/zlib.error 直继 Exception
+    (zlib.error 非 ValueError 子类), 加密与不支持的解压器是 RuntimeError 系, 截断是 EOFError, ZIP64 越界
+    偏移是 OverflowError ... 逐类枚举已被两轮复审证伪 (每轮都发现新一类)。_safe_read 只包住一个 stdlib
+    调用 (不含任何本模块自身的逻辑), 抛任何异常都意味着"这份包读不出字节 = 恶意/畸形容纳包" → 归
+    PACKAGE_UNSAFE 是语义正确的。本行故意不拢入 json.loads 等下游错误 (那些是 MANIFEST_MISMATCH)。
+    前置闸 (_checked_names 的路径/压缩方式/偏移有界) 已在读取前拦走大多数病态包; 本 catch-all 是构造上的最后防线。"""
     try:
         return zf.read(info)
-    except (zipfile.BadZipFile, zlib.error, EOFError, ValueError, RuntimeError) as exc:
-        # CRC/结构(BadZipFile) + 坏 DEFLATE 流(zlib.error, 实测直继 Exception非 ValueError) +
-        # 截断(EOFError) + 头部/字段形状(ValueError) + 加密与不支持的解压器(RuntimeError 系)
+    except Exception as exc:                 # noqa: BLE001 - 仅包住 stdlib zf.read, 任何异常都代包不可读
         raise PackageError("PACKAGE_UNSAFE", f"{label} 解压失败: {exc}") from exc
 
 
