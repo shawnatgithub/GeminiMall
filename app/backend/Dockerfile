@@ -25,6 +25,9 @@ COPY data/ /srv/data/
 COPY output/shop_codes/ /srv/output/shop_codes/
 COPY dont_read_this_fold/DPGCTJ.xlsx /srv/dont_read_this_fold/DPGCTJ.xlsx
 
+# 底图显示文字白名单口径 (app/release_build.py 与 scripts/dxf_to_svg.py 共用同一份)
+COPY scripts/display_text.py /srv/scripts/display_text.py
+
 # 入口脚本（去除可能的 CRLF，赋予执行权限）
 RUN sed -i 's/\r$//' docker-entrypoint.sh && chmod +x docker-entrypoint.sh
 

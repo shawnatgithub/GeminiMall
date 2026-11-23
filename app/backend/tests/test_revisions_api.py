@@ -3,6 +3,7 @@
 import io
 import json
 import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -651,3 +652,186 @@ def test_confirm_refuses_a_new_code_equal_to_an_active_shop_on_another_floor(cli
         {"zone_serial": "L3-ZONE-02", "outcome": "not_on_plan"}])
     r = confirm(client, admin, rid)
     assert r.status_code == 409 and r.json()["code"] == "CODE_EXISTS", r.text
+
+
+def publish(client, headers, rid, *, expected_version=None):
+    body = {} if expected_version is None else {"expected_version": expected_version}
+    return client.post(f"/api/revisions/{rid}/publish", headers=headers, json=body)
+
+
+def confirmed_revision(client, admin, *, floor="L3", area=None, existing_uid=None, **kw):
+    """跑完 上传→裁决→confirm, 返回 (revision_id, 被认领铺位 uid)。
+
+    发布用例的前置状态全是这一条, 因此写成助手而不是复制五遍: 它必须走真实 API ——
+    本任务要证明的正是"confirm 之后磁盘上那个包 + 库里那些裁决行"足以重建身份表。
+    第二次刷新沿用同一 uid (existing_uid): 同层同 code 再建一行会撞 active 唯一约束,
+    而"同一个铺位出现在前后两版图"才是现实场景。
+    """
+    uid = existing_uid or make_space(code=f"{floor}-SHOP-101", floor=floor, area=area)
+    rid = open_revision(client, admin, floor, **kw)
+    r = adjudicate(client, admin, rid, [
+        {"zone_serial": f"{floor}-ZONE-01", "outcome": "adopted_suggestion"},
+        {"zone_serial": f"{floor}-ZONE-02", "outcome": "not_on_plan"}])
+    assert r.status_code == 200, r.text
+    assert confirm(client, admin, rid).status_code == 200
+    return rid, uid
+
+
+def test_publish_moves_pointer_to_uid_derived_artifact(client, admin, rev_env):
+    rid, uid = confirmed_revision(client, admin)
+    r = publish(client, admin, rid)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["status"] == "published" and body["report"]["passed"] is True
+    assert body["superseded_revision_id"] is None and Path(body["artifact_path"]).is_file()
+    with rev_env.session() as s:
+        rev = s.get(PlanRevision, rid)
+        pointer = s.get(FloorReleasePointer, (rev_env.project_id, "L3"))
+        assert rev.status == "published" and rev.published_at is not None
+        assert pointer.revision_id == rid
+        assert pointer.artifact_path == str(releases.artifact_file("L3", rid))
+        xml = Path(pointer.artifact_path).read_text(encoding="utf-8")
+    assert f'id="space-{uid}"' in xml and 'data-zone-serial="L3-ZONE-01"' in xml
+    assert f'data-revision="{rid}"' in xml and 'id="L3-ZONE-01"' not in xml
+
+
+def test_publish_leaves_the_gate_report_beside_the_artifact(client, admin, rev_env):
+    rid, uid = confirmed_revision(client, admin)
+    with rev_env.session() as s:
+        before = s.get(Space, uid).version
+    assert publish(client, admin, rid).status_code == 200
+    report = json.loads(releases.report_file("L3", rid).read_text(encoding="utf-8"))
+    assert report["passed"] is True and report["revision_id"] == rid
+    assert report["gates"]["ids_derived_from_uid"] and report["space_count"] == 2
+    with rev_env.session() as s:
+        assert s.get(Space, uid).version == before      # 发布只换指针, 主数据一行不动
+
+
+def test_publish_requires_a_confirmed_revision(client, admin, rev_env):
+    rid = open_revision(client, admin)
+    r = publish(client, admin, rid)
+    assert r.status_code == 409 and r.json()["code"] == "INVALID_TRANSITION"
+    assert r.json()["details"]["status"] == "uploaded"
+    make_space(code="L3-SHOP-101")
+    assert judge(client, admin, rid) > 0
+    assert publish(client, admin, rid).json()["details"]["status"] == "adjudicating"
+    assert client.post(f"/api/revisions/{rid}/abandon", headers=admin, json={}).status_code == 200
+    assert publish(client, admin, rid).json()["code"] == "INVALID_TRANSITION"
+
+
+def test_a_failed_gate_leaves_pointer_and_status_untouched(client, admin, rev_env):
+    """台账面积与图纸差 90 倍: 面积闸 (spec §5 闸 4) 必须拦住, 且线上一行不动。"""
+    rid, _ = confirmed_revision(client, admin, area=9000.0)
+    r = publish(client, admin, rid)
+    assert r.status_code == 409 and r.json()["code"] == "RELEASE_GATE_FAILED"
+    assert any("偏差" in e for e in r.json()["details"]["report"]["errors"])
+    with rev_env.session() as s:
+        assert s.get(PlanRevision, rid).status == "confirmed"
+        assert s.get(FloorReleasePointer, (rev_env.project_id, "L3")) is None
+    assert releases.report_file("L3", rid).is_file()    # 失败报告留盘当证据
+
+
+def test_publish_supersedes_the_previous_revision(client, admin, rev_env):
+    rid_a, uid = confirmed_revision(client, admin)
+    assert publish(client, admin, rid_a).status_code == 200
+    # 第二个包必须真的改几何: 同几何会被 Task 6 的包去重闸先拒
+    rid_b, _ = confirmed_revision(client, admin, existing_uid=uid, variant=7, shift_geometry=True)
+    r = publish(client, admin, rid_b)
+    assert r.status_code == 200 and r.json()["superseded_revision_id"] == rid_a
+    with rev_env.session() as s:
+        assert s.get(PlanRevision, rid_a).status == "superseded"
+        assert s.get(PlanRevision, rid_b).status == "published"
+        assert s.get(FloorReleasePointer, (rev_env.project_id, "L3")).revision_id == rid_b
+
+
+def test_republishing_a_superseded_revision_is_the_rollback_channel(client, admin, rev_env):
+    """回滚 = 把旧 revision 再发一次 (Task 6 拒绝放弃已发布版时承诺的就是这条路)。"""
+    rid_a, uid = confirmed_revision(client, admin)
+    publish(client, admin, rid_a)
+    rid_b, _ = confirmed_revision(client, admin, existing_uid=uid, variant=8, shift_geometry=True)
+    publish(client, admin, rid_b)
+    r = publish(client, admin, rid_a)
+    assert r.status_code == 200, r.text
+    assert r.json()["superseded_revision_id"] == rid_b
+    with rev_env.session() as s:
+        pointer = s.get(FloorReleasePointer, (rev_env.project_id, "L3"))
+        assert pointer.revision_id == rid_a
+        assert s.get(PlanRevision, rid_b).status == "superseded"
+        xml = Path(pointer.artifact_path).read_text(encoding="utf-8")
+    assert f'data-revision="{rid_a}"' in xml
+
+
+def test_publish_replaces_pointer_set_by_mark_published(client, admin, rev_env):
+    """后门产物只是字符串 "<svg/>"; 真发布必须把它换成构建器写出的文件 —— 本用例证明后门没骗人。"""
+    data = make_package(floor="L4")
+    backdoor = rev_env.mark_published(floor="L4", data=data,
+                                      geom_hashes=sorted(_load(data).geom_hashes))
+    rid, _ = confirmed_revision(client, admin, floor="L4", shift_geometry=True)
+    r = publish(client, admin, rid)
+    assert r.status_code == 200 and r.json()["superseded_revision_id"] == backdoor
+    with rev_env.session() as s:
+        pointer = s.get(FloorReleasePointer, (rev_env.project_id, "L4"))
+        assert pointer.revision_id == rid
+        assert pointer.artifact_path != str(releases.artifact_file("L4", backdoor))
+        xml = Path(pointer.artifact_path).read_text(encoding="utf-8")
+    assert xml != "<svg/>" and 'id="space-' in xml
+
+
+def test_publish_is_cas_protected_and_admin_only(client, admin, viewer, rev_env):
+    rid, _ = confirmed_revision(client, admin)
+    version = zones(client, admin, rid)["refresh_version"]
+    assert publish(client, admin, rid, expected_version=version - 1).json()["code"] \
+        == "VERSION_CONFLICT"
+    assert publish(client, admin, rid, expected_version=version).status_code == 200
+    assert publish(client, admin, rid).json()["code"] == "INVALID_TRANSITION"   # 已是生效版
+    assert client.post(f"/api/revisions/{rid}/publish", headers=viewer).status_code == 403
+
+
+def test_publish_advances_data_revision_and_emits_event(client, admin, rev_env):
+    rid, _ = confirmed_revision(client, admin)
+    with rev_env.session() as s:
+        before = events.cursor_state(s, rev_env.project_id)
+    assert publish(client, admin, rid).status_code == 200
+    with rev_env.session() as s:
+        after = events.cursor_state(s, rev_env.project_id)
+        kinds = set(s.scalars(select(OutboxEvent.kind).where(
+            OutboxEvent.project_id == rev_env.project_id,
+            OutboxEvent.cursor > before["cursor"])).all())
+    assert after["data_revision"] > before["data_revision"]    # 线上底图换了文件
+    assert kinds == {"plan_revision_published"}
+
+
+def test_a_not_on_plan_zone_keeps_its_shape_and_gets_no_identity(client, admin, rev_env):
+    """图上确实有这块地、业务上不是租区: 图形保留, 身份一律不注入 (spec §1)。"""
+    rid, uid = confirmed_revision(client, admin)
+    assert publish(client, admin, rid).status_code == 200
+    root = ET.fromstring(releases.artifact_file("L3", rid).read_text(encoding="utf-8"))
+    by_serial = {el.get("data-zone-serial"): el for el in root.iter()
+                 if "space" in (el.get("class") or "").split()}
+    assert set(by_serial) == {"L3-ZONE-01", "L3-ZONE-02"}
+    assert by_serial["L3-ZONE-01"].get("data-space-uid") == uid
+    assert by_serial["L3-ZONE-02"].get("data-space-uid") is None
+    assert by_serial["L3-ZONE-02"].get("data-space-code") is None    # 源图空占位也一并清掉
+    assert by_serial["L3-ZONE-02"].get("d")
+
+
+def test_publish_refuses_a_claim_archived_after_confirm(client, admin, rev_env):
+    """confirm 到 publish 之间业务侧仍可写入 (决策 4): 归档一个铺位不能让它从图上消失。"""
+    rid, uid = confirmed_revision(client, admin)
+    with rev_env.session() as s:
+        s.execute(update(Space).where(Space.space_uid == uid).values(status="archived"))
+        s.commit()
+    r = publish(client, admin, rid)
+    assert r.status_code == 409 and r.json()["code"] == "STALE_CLAIM"
+    assert r.json()["details"]["stale"] == [{"zone_serial": "L3-ZONE-01", "space_uid": uid,
+                                             "reason": "archived"}]
+    with rev_env.session() as s:
+        assert s.get(FloorReleasePointer, (rev_env.project_id, "L3")) is None
+
+
+def test_missing_ledger_area_publishes_as_unverified(client, admin, rev_env):
+    """决策 10: 首次建库后台账面积必为空 —— 记 unverified 而非失败。"""
+    rid, _ = confirmed_revision(client, admin, area=None)
+    r = publish(client, admin, rid)
+    assert r.status_code == 200, r.text
+    assert r.json()["report"]["area_unverified"] == 1 and r.json()["report"]["errors"] == []

@@ -35,6 +35,7 @@ from .collaboration import (advance_project_resource, finish_shop_mutations, ini
                            reserve_shops, resource_version)
 from .common import bump_version
 from .models import FloorBaseline, PlanRevision, Space, SpaceAdjudication
+from .release_build import ZoneIdentity        # 只借数据结构, 不在此调用构建器
 from .revision_package import (PackageError, RefreshPackage, load_package, parse_suggestions,
                                zone_serials)
 
@@ -476,3 +477,38 @@ def confirm_revision(db: Session, user, rev: PlanRevision, *,
             "zone_count": len(known), "updated": len(uids), "created": len(created),
             "baseline_established": baseline, "refresh_version": version,
             "confirmed_at": now.isoformat()}
+
+
+def publish_identity(db: Session, project_id: str, rev: PlanRevision) -> list[ZoneIdentity]:
+    """发布身份表 = 本 revision 的裁决行 + 当前主数据实查 (spec §5 闸 3)。
+
+    不复用 confirm 时刻的快照: 从确认到发布之间业务侧仍可写入 (决策 4), 归档一个铺位或
+    改一次号都会让旧快照失真。发布是最后一道闸, 它必须重查 —— 把已归档的铺位画进图上
+    (或把它从图上抹掉) 都比拒绝一次发布昂贵。
+    """
+    rows = db.scalars(select(SpaceAdjudication).where(
+        SpaceAdjudication.revision_id == rev.revision_id)
+        .order_by(SpaceAdjudication.zone_serial)).all()
+    identity, stale = [], []
+    for adj in rows:
+        if adj.space_uid is None:                    # not_on_plan: 图形保留, 不注入身份
+            identity.append(ZoneIdentity(zone_serial=adj.zone_serial))
+            continue
+        sp = db.get(Space, adj.space_uid)
+        reason = None
+        if sp is None or sp.project_id != project_id or sp.floor != rev.floor:
+            reason = "not_found"
+        elif sp.status != "active":
+            reason = sp.status
+        if reason is not None:
+            stale.append({"zone_serial": adj.zone_serial, "space_uid": adj.space_uid,
+                          "reason": reason})
+            continue
+        identity.append(ZoneIdentity(
+            zone_serial=adj.zone_serial, space_uid=sp.space_uid,
+            space_code=sp.space_code or "", leasing_code=sp.leasing_code or "",
+            # 台账面积; None → 构建器记 area_unverified 而非失败 (取舍 3 / 决策 10)
+            area_m2=float(sp.area_m2) if sp.area_m2 is not None else None))
+    if stale:
+        _err(409, "STALE_CLAIM", "认领的铺位在确认之后已不可发布，请重判后重新确认", stale=stale)
+    return identity

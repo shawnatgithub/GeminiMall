@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import adjudication, releases
+from .. import adjudication, plan_publish, releases
 from ..audit import write_audit
 from ..collaboration import advance_project_resource, lock_project_resource, publish_event
 from ..common import bump_version
@@ -45,6 +45,10 @@ class AdjudicationBody(BaseModel):
 
 
 class ConfirmBody(BaseModel):
+    expected_version: int | None = Field(default=None, ge=1)
+
+
+class PublishBody(BaseModel):
     expected_version: int | None = Field(default=None, ge=1)
 
 
@@ -200,6 +204,16 @@ def confirm_revision(revision_id: str, body: ConfirmBody,
     out = adjudication.confirm_revision(db, user, rev, expected_version=body.expected_version)
     db.commit()
     bump()          # 与上传不同: confirm 真的改了主数据, 地图缓存必须失效
+    return out
+
+
+@router.post("/{revision_id}/publish")
+def publish_revision(revision_id: str, body: PublishBody,
+                     user=Depends(require_roles(ROLE_ADMIN)), db: Session = Depends(get_db)):
+    rev = _owned(db, user.project_id, revision_id)
+    out = plan_publish.publish_revision(db, user, rev, expected_version=body.expected_version)
+    db.commit()
+    bump()        # 线上底图换了文件: 地图缓存与 SSE 必须同刻跟上 (spec §7.2)
     return out
 
 

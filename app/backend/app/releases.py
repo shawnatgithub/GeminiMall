@@ -30,6 +30,25 @@ def artifact_file(floor: str, revision_id: str) -> Path:
     return revision_dir(floor, revision_id) / f"{floor}_release.svg"
 
 
+def base_svg_file(floor: str, revision_id: str) -> Path:
+    return revision_dir(floor, revision_id) / f"{floor}_base.svg"
+
+
+def write_base_svg(floor: str, revision_id: str, text: str) -> Path:
+    """把已通过清单核验的底图落成文件, 交给纯函数构建器 (它收 Path, 不收字符串)。
+
+    几何唯一来源是包: 既不读仓库里 `svg/{floor}_base.svg` 那种可被人随手改的散装文件,
+    也不信上一次发布留下的残件。每次发布都重写而不是"存在即跳过" —— 内容寻址让重写
+    幂等, 而跳过会把半截拷贝或换盘带来的脏输入直接喂给发布闸。
+    """
+    target = base_svg_file(floor, revision_id)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(f".tmp-{os.getpid()}-base.svg")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(target)
+    return target
+
+
 def report_file(floor: str, revision_id: str) -> Path:
     # 文件名与 release_build 写出的 {floor}_release_report.json 逐字一致 (Task 9 读它当证据)
     return revision_dir(floor, revision_id) / f"{floor}_release_report.json"
