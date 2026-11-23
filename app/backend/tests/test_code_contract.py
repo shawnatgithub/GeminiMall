@@ -1,6 +1,24 @@
 # -*- coding: utf-8 -*-
 """编号格式契约单一事实源 + 拆铺字母后缀 (spec §1.2, 决策 9)。"""
+from sqlalchemy import delete, select
+
 from app import code_contract
+
+
+def _drop_spaces(db, codes):
+    """清掉本用例自己建的铺位。
+
+    POST /api/spaces 会经 initialize_shop 落下 shop_leases / shop_revisions 两份
+    引用行, 两个 space_uid 外键都没级联删除, 所以必须先删子行再删 spaces。
+    默认 sqlite 测试面不强制外键, 写反了本地全绿而 CI 的 postgresql 矩阵直接报
+    ForeignKeyViolation —— 顺序就是这段代码存在的理由。
+    """
+    from app.models import ShopLease, ShopRevision, Space
+    with db.begin():
+        uids = select(Space.space_uid).where(Space.space_code.in_(codes))
+        for model in (ShopLease, ShopRevision):
+            db.execute(delete(model).where(model.space_uid.in_(uids)))
+        db.execute(delete(Space).where(Space.space_code.in_(codes)))
 
 
 def test_split_subcodes_are_accepted_lowercase():
@@ -30,8 +48,6 @@ def test_release_script_pattern_matches_contract():
 
 
 def test_lowercase_suffix_survives_the_api(client, admin, db):
-    from sqlalchemy import delete
-    from app.models import Space
     body = {"space_code": "L1-SHOP-140a", "leasing_code": "L140a", "floor": "L1",
             "svg_element_id": "TEST-L1-ZONE-97"}
     r = client.post("/api/spaces", headers=admin, json=body)
@@ -39,14 +55,11 @@ def test_lowercase_suffix_survives_the_api(client, admin, db):
         assert r.status_code == 200, r.text
         assert r.json()["leasing_code"] == "L140a"          # 原样存储, 不折大写
     finally:
-        with db.begin():
-            db.execute(delete(Space).where(Space.space_code == "L1-SHOP-140a"))
+        _drop_spaces(db, ["L1-SHOP-140a"])
 
 
 def test_duplicate_ignores_case(client, admin, db):
     """L140A 已存在时不得再收 L140a —— 同一铺位不能有两份 active 记录。"""
-    from sqlalchemy import delete
-    from app.models import Space
     try:
         assert client.post("/api/spaces", headers=admin, json={
             "space_code": "L1-SHOP-141A", "leasing_code": "L141A", "floor": "L1",
@@ -57,5 +70,4 @@ def test_duplicate_ignores_case(client, admin, db):
         assert r.status_code == 409, r.text
         assert r.json()["code"] == "CODE_EXISTS"
     finally:
-        with db.begin():
-            db.execute(delete(Space).where(Space.space_code.in_(["L1-SHOP-141A", "L1-SHOP-141a"])))
+        _drop_spaces(db, ["L1-SHOP-141A", "L1-SHOP-141a"])
