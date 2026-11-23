@@ -1,0 +1,186 @@
+"""刷新包读取：安全解包、清单核验、内容寻址、几何去重、建议解析（spec §2）。
+
+包是不可变的：一经上传不再修改，revision_id 由包内文件 hash 集合派生，
+所以"改一个字节就换 id"由构造保证，不需要额外锁。
+"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import re
+import zipfile
+from dataclasses import dataclass, field
+from pathlib import PurePosixPath
+from typing import Iterable
+
+from .svg_primitives import parse_path
+
+PACKAGE_SCHEMA = "choukai-refresh-package/1"
+MANIFEST = "revision.json"
+MAX_ENTRIES = 64
+MAX_ENTRY_BYTES = 24 * 1024 * 1024          # 单层 coded svg 实测 < 1 MB, 留 20 倍余量
+MAX_TOTAL_BYTES = 64 * 1024 * 1024
+ZONE_ID_RX = re.compile(r'id="([A-Z]\d-ZONE-\d+)"')
+FLOOR_TOKEN_RX = re.compile(r"\A[BL]\d\Z")
+STATE_BY_HOW = (("分区内有", "multi"), ("在分区外", "outside"), ("未找到编号", "none"))
+
+
+class PackageError(ValueError):
+    def __init__(self, code: str, message: str):
+        super().__init__(f"{code}: {message}")
+        self.code, self.message = code, message
+
+
+def canonical_revision_id(files: dict[str, str]) -> str:
+    blob = json.dumps({k: files[k] for k in sorted(files)}, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
+
+
+def _ring(d: str) -> tuple[tuple[float, float], ...]:
+    """规范化环：坐标保留 3 位小数、环起点取最小点、绕向按 next 点定向。"""
+    pts = [(round(x, 3), round(y, 3)) for x, y in parse_path(d)]
+    while len(pts) > 1 and pts[0] == pts[-1]:
+        pts.pop()
+    if not pts:
+        return ()
+    lo = min(range(len(pts)), key=lambda i: pts[i])
+    pts = pts[lo:] + pts[:lo]
+    fwd, rev = pts[1:], [pts[-1]] + pts[1:-1][::-1]
+    return tuple(pts if fwd <= rev else [pts[0]] + pts[1:][::-1])
+
+
+def geometry_hashes(svg_text: str) -> frozenset[str]:
+    """整层几何指纹集合：只用于判"这层几何到底动没动", 不做铺位之间配对 (决策 1)。"""
+    return frozenset(hashlib.sha256(repr(_ring(m.group(1))).encode("utf-8")).hexdigest()[:16]
+                     for m in re.finditer(r'<path[^>]*\bd="([^"]+)"', svg_text)
+                     if 'class="space"' in m.group(0) or " class='space'" in m.group(0))
+
+
+def zone_serials(svg_text: str) -> list[str]:
+    return ZONE_ID_RX.findall(svg_text)
+
+
+def _state(how: str) -> str:
+    for key, value in STATE_BY_HOW:
+        if key in (how or ""):
+            return value
+    return "unique"
+
+
+def parse_suggestions(mapping_csv: str) -> list[dict]:
+    """离线管线已有的四种未配状态 (spec §3 表), 名称与 shop_codes.py 写入的逐字一致。"""
+    out = []
+    for row in csv.DictReader(io.StringIO(mapping_csv, newline="")):
+        serial = (row.get("SVG分区ID") or "").strip()
+        how = (row.get("匹配方式") or "").strip()
+        out.append({"zone_serial": serial, "cad_text": (row.get("CAD设计编号") or "").strip(),
+                    "auto": (row.get("自动招商编号") or "").strip(),
+                    "final": (row.get("最终招商编号") or "").strip(),
+                    "edit": (row.get("人工修改编号(可改)") or "").strip(),
+                    "how": how, "state": _state(how),
+                    "area_m2": _num(row.get("面积㎡")), "space_code": (row.get("空间编码") or "").strip(),
+                    "cx_m": _num(row.get("中心X_m")), "cy_m": _num(row.get("中心Y_m")),
+                    "check_msgs": (row.get("检查提示") or "").strip()})
+    return out
+
+
+def _num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+@dataclass(frozen=True)
+class RefreshPackage:
+    revision_id: str
+    floor: str
+    source_dxf: str
+    dxf_sha256: str
+    drawn_date: str
+    packaged_by: str
+    code_rule: str
+    zone_count: int
+    geom_hashes: frozenset[str]
+    files: dict[str, str]
+    entries: dict[str, bytes] = field(repr=False, default_factory=dict)
+
+    def text(self, name: str) -> str:
+        return self.entries[name].decode("utf-8-sig", errors="replace")
+
+
+def _checked_names(zf: zipfile.ZipFile) -> dict[str, str]:
+    """zip 安全：路径必须落在包根内, 条目数与体积有上限, 且 CRC 自校验通过。"""
+    if zf.testzip() is not None:
+        raise PackageError("PACKAGE_UNSAFE", "zip 内容损坏 (CRC 校验失败)")
+    names, total = {}, 0
+    for info in zf.infolist():
+        p = PurePosixPath(info.filename)
+        if info.is_dir() or p.is_absolute() or ".." in p.parts or info.filename.startswith(("\\", "/")):
+            raise PackageError("PACKAGE_UNSAFE", f"非法条目路径: {info.filename!r}")
+        if info.file_size > MAX_ENTRY_BYTES:
+            raise PackageError("PACKAGE_TOO_LARGE", f"{info.filename} 解压后超过 {MAX_ENTRY_BYTES} 字节")
+        total += info.file_size
+        names[p.as_posix()] = info.filename
+    if not names:
+        raise PackageError("PACKAGE_EMPTY", "包内无文件")
+    if len(names) > MAX_ENTRIES or total > MAX_TOTAL_BYTES:
+        raise PackageError("PACKAGE_TOO_LARGE", "包内条目数或解压体积超上限")
+    return names
+
+
+def load_package(data: bytes, *, current_geom_hashes: Iterable[str] | None = None) -> RefreshPackage:
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as exc:
+        raise PackageError("PACKAGE_UNSAFE", f"不是合法 zip: {exc}") from exc
+    with zf:
+        names = _checked_names(zf)
+        if MANIFEST not in names:
+            raise PackageError("MANIFEST_MISMATCH", f"包内缺 {MANIFEST}")
+        try:
+            manifest = json.loads(zf.read(MANIFEST))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise PackageError("MANIFEST_MISMATCH", f"清单无法解析: {exc}") from exc
+        if manifest.get("schema") != PACKAGE_SCHEMA:
+            raise PackageError("MANIFEST_MISMATCH", f"清单版本不受支持: {manifest.get('schema')!r}")
+        floor = str(manifest.get("floor") or "")
+        if not FLOOR_TOKEN_RX.match(floor):
+            raise PackageError("FLOOR_MISMATCH", f"非法楼层令牌: {floor!r}")
+        entries, actual = {}, {}
+        for posix, original in names.items():
+            if posix == MANIFEST:
+                continue
+            entries[posix] = zf.read(original)
+            actual[posix] = hashlib.sha256(entries[posix]).hexdigest()
+        claimed = manifest.get("files") or {}
+        if claimed != actual:
+            bad = sorted(set(claimed) ^ set(actual)) or sorted(
+                k for k in set(claimed) & set(actual) if claimed[k] != actual[k])
+            raise PackageError("MANIFEST_MISMATCH", f"清单与包内文件 hash 不一致: {bad}")
+        svg_name = f"{floor}_base.svg"
+        if svg_name not in entries:
+            raise PackageError("MANIFEST_MISMATCH", f"包内缺底图 {svg_name}")
+        svg_text = entries[svg_name].decode("utf-8", errors="replace")
+        serials = zone_serials(svg_text)
+        if any(not s.startswith(f"{floor}-ZONE-") for s in serials):
+            raise PackageError("FLOOR_MISMATCH", f"分区流水号与声称楼层 {floor} 不符")
+        if len(set(serials)) != manifest.get("zone_count"):
+            raise PackageError("MANIFEST_MISMATCH",
+                               f"分区数 {len(set(serials))} 与清单 {manifest.get('zone_count')} 不符")
+        report_src = PurePosixPath(str(manifest.get("report_source") or "")).name
+        if report_src and report_src != manifest["source_dxf"]:
+            raise PackageError("MANIFEST_MISMATCH",
+                               f"源图不一致: 清单 {manifest['source_dxf']} ≠ 转换报告 {report_src}")
+        geom = geometry_hashes(svg_text)
+        if current_geom_hashes is not None and geom == set(current_geom_hashes):
+            raise PackageError("GEOMETRY_UNCHANGED", "本包与当前生效版几何一致，无需确认")
+        return RefreshPackage(revision_id=canonical_revision_id(actual), floor=manifest["floor"],
+                              source_dxf=manifest["source_dxf"], dxf_sha256=manifest.get("dxf_sha256", ""),
+                              drawn_date=str(manifest.get("drawn_date") or ""),
+                              packaged_by=str(manifest.get("packaged_by") or ""),
+                              code_rule=str(manifest.get("code_rule") or ""),
+                              zone_count=manifest["zone_count"], geom_hashes=geom,
+                              files=claimed, entries=entries)

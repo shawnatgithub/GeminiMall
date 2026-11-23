@@ -24,15 +24,15 @@ from shapely.geometry import Polygon
 from shapely.validation import explain_validity
 
 ROOT = Path(__file__).resolve().parent.parent.parent.parent   # 仓库根
+APP_BACKEND = ROOT / "app" / "backend"
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(APP_BACKEND))                          # 脚本直跑时 sys.path[0] 是脚本目录, 需自插 app/backend
+from app.svg_primitives import SVG_NS, poly_from_path  # noqa: E402  SVG 几何原语单一事实源
 from display_text import display_text_ok  # noqa: E402  底图文字口径单一事实源
 CODED_DIR = ROOT / "output" / "shop_codes"
 REGISTRY = Path(os.environ.get('CHOUKAI_DATA_DIR', ROOT / 'app' / 'backend' / 'data')) / 'space_registry.json'
 OUT_DIR = Path(os.environ.get('CHOUKAI_RELEASE_DIR', ROOT / 'svg' / 'release'))
 REPORT_DIR = ROOT / "output" / "_release"
-
-SVG_NS = "http://www.w3.org/2000/svg"
-ET.register_namespace("", SVG_NS)
 
 KEEP_LAYERS = {"layer-zones", "layer-labels", "layer-columns", "layer-voids"}
 DROP_LAYERS = {"layer-walls", "layer-cores", "layer-facade", "layer-axes"}
@@ -41,60 +41,6 @@ SPACE_CODE_RE = re.compile(r"^(B[1-3]|L[1-5])-SHOP-\d{3}[A-Za-z]?$")
 LEASING_RE = re.compile(r"^[BL]\d{3}[A-Za-z]?$")
 STRIP_ATTRS = {"style", "fill", "stroke", "stroke-width", "stroke-dasharray", "opacity",
                "fill-opacity", "stroke-opacity"}
-
-
-def parse_path(d: str) -> list[tuple[float, float]]:
-    """解析 m/l/h/v/c/z（绝对/相对），c 采样展平。返回环顶点。"""
-    tokens = re.findall(r"([MmLlHhVvCcZz])|(-?\d*\.?\d+(?:e-?\d+)?)", d)
-    seq = [t[0] or t[1] for t in tokens]
-    pts, cur, start, cmd, i = [], (0.0, 0.0), (0.0, 0.0), None, 0
-    while i < len(seq):
-        t = seq[i]
-        if t.isalpha():
-            cmd = t
-            i += 1
-            if cmd in "Zz":
-                pts.append(start)
-                cur = start
-            continue
-        if cmd in ("M", "m", "L", "l"):
-            x, y = float(seq[i]), float(seq[i + 1])
-            i += 2
-            cur = (cur[0] + x, cur[1] + y) if cmd.islower() else (x, y)
-            if cmd in "Mm" and not pts:
-                start = cur
-            pts.append(cur)
-        elif cmd in ("H", "h"):
-            x = float(seq[i]); i += 1
-            cur = (cur[0] + x if cmd.islower() else x, cur[1])
-            pts.append(cur)
-        elif cmd in ("V", "v"):
-            y = float(seq[i]); i += 1
-            cur = (cur[0], cur[1] + y if cmd.islower() else y)
-            pts.append(cur)
-        elif cmd in ("C", "c"):
-            nums = [float(v) for v in seq[i:i + 6]]; i += 6
-            if cmd.islower():
-                nums = [nums[0] + cur[0], nums[1] + cur[1], nums[2] + cur[0],
-                        nums[3] + cur[1], nums[4] + cur[0], nums[5] + cur[1]]
-            p0 = cur
-            for s in range(1, 13):
-                t = s / 12.0
-                mt = 1 - t
-                x = mt**3 * p0[0] + 3 * mt**2 * t * nums[0] + 3 * mt * t**2 * nums[2] + t**3 * nums[4]
-                y = mt**3 * p0[1] + 3 * mt**2 * t * nums[1] + 3 * mt * t**2 * nums[3] + t**3 * nums[5]
-                pts.append((x, y))
-            cur = (nums[4], nums[5])
-        else:
-            i += 1
-    return pts
-
-
-def poly_from_path(d: str) -> Polygon:
-    pts = parse_path(d)
-    if len(pts) >= 3 and pts[0] == pts[-1]:
-        pts = pts[:-1]
-    return Polygon(pts)
 
 
 def path_from_poly(poly: Polygon) -> str:
