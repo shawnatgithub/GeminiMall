@@ -291,6 +291,50 @@ def test_encrypted_manifest_becomes_package_unsafe_not_crash():
         load_package(data)
 
 
+def _set_compress_method(data: bytes, method: int) -> bytes:
+    """把唯一条目的本地头与中央目录 compress_type 都改成 method (99=WinAID 等不支持方式)。
+    标准库 _writecheck 不允许写非白名单方式, 所以只能事后改字节 —— 目录闸必须先看头部就拒, 不依赖实际解压。"""
+    raw = bytearray(data)
+    raw[8:10] = method.to_bytes(2, "little")               # 本地文件头 compress_type
+    i = raw.find(b"PK\x01\x02")
+    assert i != -1
+    raw[i + 10:i + 12] = method.to_bytes(2, "little")      # 中央目录 compress_type
+    return bytes(raw)
+
+
+def test_corrupt_deflate_block_type_becomes_package_unsafe():
+    """实测裸 zlib.error 逃逸 (3.12: zlib.error 直继 Exception、非 ValueError): 把合法 DEFLATE 条目
+    首字节的 BTYPE 强置为保留值 3 (x & 0xF8 | 0x07), zipfile.read 抛裸 zlib.error → 必须由 _safe_read
+    归一为 PACKAGE_UNSAFE, 否则只接 PackageError 的路由层泄成 500。无修复时本用例会因裸 zlib.error 而失败。"""
+    blob = b"{}"                                            # 合法 raw-DEFLATE 流 (存 "{}")
+    import zlib as _zlib
+    comp = _zlib.compressobj(9, _zlib.DEFLATED, -_zlib.MAX_WBITS)
+    deflated = comp.compress(blob) + comp.flush()
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        zi = zipfile.ZipInfo("revision.json")
+        zi.compress_type = zipfile.ZIP_DEFLATED
+        z.writestr(zi, deflated)                           # writestr 直接存预压字节, 不重算
+    data = bytearray(buf.getvalue())
+    info = zipfile.ZipFile(io.BytesIO(bytes(data))).infolist()[0]
+    payload = info.header_offset + 30 + len(info.filename)  # writestr 不带数据描述符, 紧跟本地头
+    data[payload] = (data[payload] & 0xF8) | 0x07           # BTYPE=11 = 保留块类型
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE"):
+        peek_floor(bytes(data))
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE"):
+        load_package(bytes(data))
+
+
+def test_unsupported_compress_method_rejected_at_the_directory():
+    """方法 99 (WinAID) 目录声明即拒, 不进解压路径: 拒因是"压缩方式"白名单, 而非解压期异常。"""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+        z.writestr("revision.json", "{}")
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE") as got:
+        load_package(_set_compress_method(buf.getvalue(), 99))
+    assert "压缩方式" in got.value.message
+
+
 # 检查提示里带逗号与换行是管线的真实产物 (data/*_shop_mapping.csv 就这么写), 所以该字段
 # 必须按 CSV 规则加引号; 不加引号会让整行列位右移, 断言就变成了在测一个不存在的表。
 MAP_CSV = (

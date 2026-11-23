@@ -12,6 +12,7 @@ import json
 import re
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 from typing import Iterable
@@ -131,14 +132,19 @@ class RefreshPackage:
 
 
 def _checked_names(zf: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
-    """zip 安全：只读中央目录。路径/重名/目录型条目逐条即拒; 单条与总量上限、条目数在
-    扫完目录后、解压任何条目前拒掉 (清单不豁免 —— 它是唯一被信任先读的条目也得有界)。
+    """zip 安全：只读中央目录。路径/重名/目录型条目逐条即拒; 压缩方式白名单、单条与总量上限、
+    条目数在扫完目录后、解压任何条目前拒掉 (清单不豁免 —— 它是唯一被信任先读的条目也得有界)。
     不用 testzip() —— 那会把炸弹条目先解压一遍。"""
     names, total = {}, 0
     for info in zf.infolist():
         p = PurePosixPath(info.filename)
         if info.is_dir() or p.is_absolute() or ".." in p.parts or info.filename.startswith(("\\", "/")):
             raise PackageError("PACKAGE_UNSAFE", f"非法条目路径: {info.filename!r}")
+        # 压缩方式白名单: 管线只产出 STORED/DEFLATED, 其余 (bzip2/lzma/方法 99 ...) 的解压失败会抛出
+        # OSError/LZMAError 等与家系无关的异常。只看目录即拒、不在解压前跑第三方解压器 (兼 zip bomb 面)。
+        if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+            raise PackageError("PACKAGE_UNSAFE",
+                               f"不支持的压缩方式 {info.compress_type}: {info.filename!r}")
         key = p.as_posix()
         if key in names:
             raise PackageError("PACKAGE_UNSAFE", f"重复条目路径: {key!r}")
@@ -158,14 +164,18 @@ def _checked_names(zf: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
 
 
 def _safe_read(zf: zipfile.ZipFile, info: zipfile.ZipInfo, label: str) -> bytes:
-    """zipfile.read 的失败面不止 BadZipFile: 加密条目抛 RuntimeError('...encrypted...') (与压缩方式
-    无关, 解压方式分派之前就抛), 坏 DEFLATE 流抛 zlib.error。三者形状不同属不同家系:
-    BadZipFile 直继 Exception (3.12 起不再是 ValueError 子类), zlib.error 继 ValueError, 加密是 RuntimeError。
+    """zipfile.read 的失败面不止 BadZipFile, 且这些异常分属不同家系 (均 3.12.16 实测):
+    BadZipFile 与 zlib.error 都直继 Exception (zlib.error 不是 ValueError 子类), 加密/不支持的
+    解压器是 RuntimeError 系 (NotImplementedError 继 RuntimeError), 截断是 EOFError, 非法头部是 ValueError。
+    逐类列出而非拢成 (ValueError, RuntimeError) —— 后者会漏掉裸 zlib.error (实测可构造: DEFLATE 块类型 3)。
     都不属于只接 PackageError 的路由层能处理的形状 → 统一归入 PACKAGE_UNSAFE, 否则泄成 HTTP 500。
+    不支持的压缩方式已在 _checked_names 的目录闸先拒, 本处主要兜 STORED/DEFLATED 的解压期失败。
     peek_floor 与 load_package 共用 (清单先读, 逐条后读), 避免两处各写一份不完整的异常表。"""
     try:
         return zf.read(info)
-    except (zipfile.BadZipFile, ValueError, RuntimeError) as exc:   # CRC/结构 + zlib.error + 加密
+    except (zipfile.BadZipFile, zlib.error, EOFError, ValueError, RuntimeError) as exc:
+        # CRC/结构(BadZipFile) + 坏 DEFLATE 流(zlib.error, 实测直继 Exception非 ValueError) +
+        # 截断(EOFError) + 头部/字段形状(ValueError) + 加密与不支持的解压器(RuntimeError 系)
         raise PackageError("PACKAGE_UNSAFE", f"{label} 解压失败: {exc}") from exc
 
 
