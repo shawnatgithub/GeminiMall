@@ -8,7 +8,7 @@ from alembic.runtime.migration import MigrationContext
 from sqlalchemy import MetaData, create_engine, inspect, text
 
 BASELINE = "0001"
-HEAD = "0003"
+HEAD = "0004"
 BACKEND = Path(__file__).resolve().parents[1]
 
 

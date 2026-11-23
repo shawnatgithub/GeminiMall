@@ -322,3 +322,72 @@ class ImportRowError(Base):
     field: Mapped[str | None] = mapped_column(String(64))
     reason: Mapped[str] = mapped_column(Text)
     raw: Mapped[dict | None] = mapped_column(JSON)
+
+
+class PlanRevision(CommonMixin, Base):
+    """一次单层刷新上传 = 一个不可变 revision (spec §2)。批量 = 多个独立单层 revision。"""
+    __tablename__ = "plan_revisions"
+    revision_id: Mapped[str] = mapped_column(String(16), primary_key=True)  # 内容寻址 sha256[:16]
+    floor: Mapped[str] = mapped_column(String(8), index=True)
+    status: Mapped[str] = mapped_column(String(16), default="uploaded", index=True)
+    # uploaded/adjudicating/confirmed/published/superseded/abandoned
+    source_dxf: Mapped[str] = mapped_column(String(256))          # 仅文件名, DXF 原件不上传
+    dxf_sha256: Mapped[str] = mapped_column(String(64), default="")
+    drawn_date: Mapped[str | None] = mapped_column(String(32))
+    packaged_by: Mapped[str | None] = mapped_column(String(64))
+    zone_count: Mapped[int] = mapped_column(Integer, default=0)
+    geom_hashes: Mapped[list] = mapped_column(JSON, default=list)  # 包级去重闸用 (spec §2)
+    files: Mapped[dict] = mapped_column(JSON, default=dict)        # 包内相对路径 → sha256
+    package_path: Mapped[str] = mapped_column(String(512))
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SpaceAdjudication(CommonMixin, Base):
+    """人工裁决结果 = serial↔uid 绑定关系的唯一真相 (spec §1)。
+
+    outcome 取值 (spec §1 用连字符书写, 代码内统一下划线):
+      adopted_suggestion 采纳管线建议编号 / manual_code 管理员给定
+      new_space 图上有的新铺位, 本次裁决时建库 / not_on_plan 该 serial 不是租区
+    """
+    __tablename__ = "space_adjudications"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    revision_id: Mapped[str] = mapped_column(ForeignKey("plan_revisions.revision_id"), index=True)
+    zone_serial: Mapped[str] = mapped_column(String(32))            # L1-ZONE-07, 不参与任何 join
+    space_uid: Mapped[str | None] = mapped_column(ForeignKey("spaces.space_uid"), index=True)
+    cad_code: Mapped[str | None] = mapped_column(String(64))        # 图纸原文留痕
+    # 新建铺位的编号在裁决时就已确定, 但 Space 行要到 confirm 才创建 (§3.2) ——
+    # 两个中间态字段把"管理员已判定、尚未落库"的编号暂存在这里, 不另建表也不提前建铺,
+    # 因为 uploaded/adjudicating 阶段不得让线上看到半成品 (决策 4)。
+    proposed_space_code: Mapped[str | None] = mapped_column(String(32))
+    proposed_leasing_code: Mapped[str | None] = mapped_column(String(16))
+    outcome: Mapped[str] = mapped_column(String(24))
+    adjudicated_by: Mapped[str | None] = mapped_column(String(64))
+    adjudicated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        UniqueConstraint("revision_id", "zone_serial", name="uq_adj_serial"),
+        # 同一 revision 内一个 uid 至多被一个 serial 认领; 等数换号的静默错配在这里就写不出来。
+        # NULL 不参与唯一约束, 所以 not_on_plan 的多行 NULL space_uid 不会互撞 (方言无关行为)。
+        UniqueConstraint("revision_id", "space_uid", name="uq_adj_uid"),
+    )
+
+
+class FloorReleasePointer(Base):
+    """当前生效版 —— 回滚目标与"刷新完成前维持原状"的唯一依据 (spec §2)。"""
+    __tablename__ = "floor_release_pointers"
+    project_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    floor: Mapped[str] = mapped_column(String(8), primary_key=True)
+    revision_id: Mapped[str] = mapped_column(ForeignKey("plan_revisions.revision_id"), index=True)
+    artifact_path: Mapped[str] = mapped_column(String(512))
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class FloorBaseline(Base):
+    """红线图基准版 (spec §1.1)。本计划只建表, 写入者随 Plan 2 (工包 3) 到位。"""
+    __tablename__ = "floor_baselines"
+    project_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    floor: Mapped[str] = mapped_column(String(8), primary_key=True)
+    revision_id: Mapped[str] = mapped_column(ForeignKey("plan_revisions.revision_id"), index=True)
+    confirmed_by: Mapped[str] = mapped_column(String(64))
+    confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    note: Mapped[str | None] = mapped_column(Text)

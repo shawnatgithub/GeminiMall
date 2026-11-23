@@ -7,6 +7,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import MetaData, Table, UniqueConstraint, create_engine, inspect, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog, NodeInstance, Space
@@ -50,8 +51,10 @@ def test_empty_database_upgrade_is_repeatable(migration_engine):
     upgrade_database(migration_engine)
     tables = set(inspect(migration_engine).get_table_names())
     assert {"shop_leases", "shop_revisions", "event_cursors", "outbox_events", "project_resources"} <= tables
+    assert {"plan_revisions", "space_adjudications", "floor_release_pointers",
+            "floor_baselines"} <= tables
     with migration_engine.connect() as conn:
-        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
     columns = {c["name"] for c in inspect(migration_engine).get_columns("import_batches")}
     assert {"claim_generation", "claim_expires_at", "heartbeat_at", "submitted_by_id"} <= columns
 
@@ -190,3 +193,40 @@ def test_additive_schema_matches_current_models(migration_engine):
     with migration_engine.connect() as conn:
         differences = compare_metadata(MigrationContext.configure(conn), Base.metadata)
     assert differences == []
+
+
+def test_adjudication_rejects_duplicate_claims_per_revision(migration_engine):
+    """一个 uid 在同一 revision 内至多被一个 serial 认领 (spec §5 闸 2, 代替坐标匹配)。"""
+    from app.migrate import upgrade_database
+    from app.models import PlanRevision, Space, SpaceAdjudication
+    upgrade_database(migration_engine)
+    with Session(migration_engine) as db:
+        db.add(Space(space_uid="uid-claim", space_code="L3-SHOP-101",
+                     leasing_code="L101", floor="L3", svg_element_id="L3-ZONE-01"))
+        db.add(PlanRevision(revision_id="abc123abc123abc1", floor="L3", status="adjudicating",
+                            source_dxf="x.dxf", dxf_sha256="0" * 64, package_path="/tmp/p.zip"))
+        db.add(SpaceAdjudication(revision_id="abc123abc123abc1", zone_serial="L3-ZONE-01",
+                                 space_uid="uid-claim", outcome="adopted_suggestion"))
+        db.commit()
+        db.add(SpaceAdjudication(revision_id="abc123abc123abc1", zone_serial="L3-ZONE-02",
+                                 space_uid="uid-claim", outcome="manual_code"))
+        with pytest.raises(IntegrityError):
+            db.commit()
+
+
+def test_not_on_plan_rows_allow_many_null_uids(migration_engine):
+    """serial 不是租区时不认领任何 uid, 多行 NULL 不得互相冲突。"""
+    from sqlalchemy import select
+    from app.migrate import upgrade_database
+    from app.models import PlanRevision, SpaceAdjudication
+    upgrade_database(migration_engine)
+    with Session(migration_engine) as db:
+        db.add(PlanRevision(revision_id="def456def456def4", floor="L3", status="uploaded",
+                            source_dxf="x.dxf", dxf_sha256="0" * 64, package_path="/tmp/p.zip"))
+        for serial in ("L3-ZONE-01", "L3-ZONE-02"):
+            db.add(SpaceAdjudication(revision_id="def456def456def4", zone_serial=serial,
+                                     space_uid=None, outcome="not_on_plan"))
+        db.commit()
+        rows = db.scalars(select(SpaceAdjudication).order_by(SpaceAdjudication.zone_serial)).all()
+        assert [r.zone_serial for r in rows] == ["L3-ZONE-01", "L3-ZONE-02"]
+        assert all(r.space_uid is None for r in rows)
