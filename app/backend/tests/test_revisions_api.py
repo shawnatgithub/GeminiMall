@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app import events, releases
-from app.models import FloorReleasePointer, PlanRevision, Space
+from app.models import AuditLog, FloorReleasePointer, PlanRevision, Space, SpaceAdjudication
 from refresh_fixture import make_package
 
 
@@ -172,3 +172,215 @@ def test_upload_takes_per_floor_refresh_resource_lock(client, admin, db, rev_env
     with rev_env.session() as s:
         row = s.get(ProjectResource, (rev_env.project_id, releases.refresh_resource("L3")))
         assert row is not None
+
+
+def adjudicate(client, headers, rid, rows, *, expected_version=None):
+    body = {"adjudications": rows}
+    if expected_version is not None:
+        body["expected_version"] = expected_version
+    return client.put(f"/api/revisions/{rid}/adjudications", headers=headers, json=body)
+
+
+def zones(client, headers, rid):
+    r = client.get(f"/api/revisions/{rid}/zones", headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def open_revision(client, admin, floor="L3"):
+    return upload(client, admin, make_package(floor=floor)).json()["revision_id"]
+
+
+def make_space(*, code, floor="L3", status="active", leasing="L101"):
+    """直接落一个 Space 行: 走 POST /api/spaces 需要租约头, 那是与本任务无关的复杂度。
+
+    svg_element_id 一律带 TEST, 且层固定在 L3/L4 —— 两者都是 `rev_env.cleanup()` 的回收条件,
+    少一个条件就会让 test_codes.py 的"97 个 active 空间"断言变红。
+    """
+    from app.config import PROJECT_ID
+    from app.collaboration import initialize_shop
+    from app.db import SessionLocal
+    from app.models import Space
+    with SessionLocal() as s:
+        sp = Space(project_id=PROJECT_ID, space_code=code, leasing_code=leasing, floor=floor,
+                   status=status, svg_element_id=f"TEST-{code}", svg_file=f"{floor}_release.svg",
+                   updated_by="test")
+        s.add(sp)
+        s.flush()
+        initialize_shop(s, sp)
+        s.commit()
+        return sp.space_uid
+
+
+def test_zone_view_lists_document_order_and_states(client, admin, rev_env):
+    rid = open_revision(client, admin)
+    body = zones(client, admin, rid)
+    assert body["zone_count"] == 2 and body["adjudicated_count"] == 0
+    assert body["refresh_version"] == 1                        # Task 6 上传时已 advance 一次
+    assert [i["zone_serial"] for i in body["items"]] == ["L3-ZONE-01", "L3-ZONE-02"]
+    assert [i["state"] for i in body["items"]] == ["unique", "multi"]
+    assert body["items"][0]["suggested_space_code"] == "L3-SHOP-101"
+    assert body["items"][1]["how"] == "分区内有 2 个编号文字"
+    assert body["items"][0]["adjudication"] is None
+    assert body["provenance"]["source_dxf"] == "L3_new.dxf"
+    assert body["pending_spaces"] == []
+
+
+def test_adopting_a_suggestion_resolves_the_uid_server_side(client, admin, rev_env):
+    uid = make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "adopted_suggestion"}])
+    assert r.status_code == 200, r.text
+    with rev_env.session() as s:
+        adj = s.scalar(select(SpaceAdjudication).where(SpaceAdjudication.revision_id == rid))
+        assert adj.outcome == "adopted_suggestion" and adj.space_uid == uid
+        assert adj.cad_code == "NL101"                        # 图纸原文自动留痕
+        assert adj.proposed_space_code is None and adj.adjudicated_by == "admin"
+        log = s.scalar(select(AuditLog).where(AuditLog.object_id == rid,
+                                              AuditLog.action == "adjudicate"))
+        assert log.source == "adjudication"
+
+
+def test_client_supplied_uid_is_rejected_on_adoption(client, admin, rev_env):
+    """采纳的含义是接受管线建议; 收下客户端塞进来的 uid 就是留一条静默改身份的旁路。"""
+    uid = make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "adopted_suggestion",
+                                         "space_uid": uid}])
+    assert r.status_code == 422 and r.json()["code"] == "ADOPTION_IS_SERVER_RESOLVED"
+
+
+def test_non_unique_suggestion_cannot_be_adopted(client, admin, rev_env):
+    make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-02", "outcome": "adopted_suggestion"}])
+    assert r.status_code == 422 and r.json()["code"] == "SUGGESTION_NOT_ADOPTABLE"
+    assert r.json()["details"]["state"] == "multi"
+
+
+def test_adoption_needs_a_master_data_row_to_land_on(client, admin, rev_env):
+    """库里没有 L3-SHOP-101 时采纳必须失败: 建议不得凭空变成身份 (决策 1)。"""
+    rid = open_revision(client, admin)
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "adopted_suggestion"}])
+    assert r.status_code == 422 and r.json()["code"] == "SUGGESTION_NOT_ADOPTABLE"
+    assert r.json()["details"]["suggested_space_code"] == "L3-SHOP-101"
+
+
+def test_manual_code_only_claims_an_active_space_on_the_same_floor(client, admin, rev_env):
+    rid = open_revision(client, admin)
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "manual_code",
+                                         "space_uid": "00000000-0000-0000-0000-000000000000"}])
+    assert r.status_code == 422 and r.json()["code"] == "UID_NOT_CLAIMABLE"
+    assert r.json()["details"]["reason"] == "not_found"
+    elsewhere = make_space(code="L4-SHOP-101", floor="L4", leasing="L401")
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "manual_code",
+                                         "space_uid": elsewhere}])
+    assert r.json()["details"]["reason"] == "floor_mismatch"
+    gone = make_space(code="L3-SHOP-109", status="archived")
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "manual_code",
+                                         "space_uid": gone}])
+    assert r.status_code == 422 and r.json()["details"]["reason"] == "archived"
+
+
+def test_new_space_stores_proposed_codes_and_no_uid(client, admin, rev_env):
+    rid = open_revision(client, admin)
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-02", "outcome": "new_space",
+                                         "proposed_space_code": "L3-SHOP-140a",
+                                         "proposed_leasing_code": "L140a"}])
+    assert r.status_code == 200, r.text
+    with rev_env.session() as s:
+        adj = s.scalar(select(SpaceAdjudication).where(SpaceAdjudication.zone_serial == "L3-ZONE-02"))
+        assert adj.space_uid is None and adj.proposed_space_code == "L3-SHOP-140a"
+    for bad, code in (({"proposed_space_code": "L3-SHOP-140"}, "PROPOSED_CODE_REQUIRED"),
+                      ({"proposed_space_code": "L3-SHOP-140-1", "proposed_leasing_code": "L140-1"},
+                       "BAD_PROPOSED_CODE"),
+                      ({"space_uid": make_space(code="L3-SHOP-101")}, "NEW_SPACE_TAKES_NO_UID")):
+        r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-02", "outcome": "new_space", **bad}])
+        assert r.status_code == 422 and r.json()["code"] == code, code
+
+
+def test_one_uid_cannot_be_claimed_by_two_serials(client, admin, rev_env):
+    """等数换号的静默错配就靠这条挡住 (spec §5 闸 2), 它与 DB 的 uq_adj_uid 互为备份。"""
+    uid = make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    assert adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "manual_code",
+                                            "space_uid": uid}]).status_code == 200
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-02", "outcome": "manual_code",
+                                         "space_uid": uid}])
+    assert r.status_code == 409 and r.json()["code"] == "UID_CLAIMED"
+    assert r.json()["details"]["zone_serial"] == "L3-ZONE-01"
+    with rev_env.session() as s:
+        rows = s.scalars(select(SpaceAdjudication).order_by(SpaceAdjudication.zone_serial)).all()
+        assert [x.outcome for x in rows] == ["manual_code"]          # 第二次提交一行未写
+
+
+def test_retract_is_explicit_and_unlisted_serials_survive(client, admin, rev_env):
+    uid = make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    assert adjudicate(client, admin, rid, [
+        {"zone_serial": "L3-ZONE-01", "outcome": "manual_code", "space_uid": uid},
+        {"zone_serial": "L3-ZONE-02", "outcome": "not_on_plan"}]).status_code == 200
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-02", "outcome": None}])
+    assert r.status_code == 200 and r.json()["adjudicated_count"] == 1
+    with rev_env.session() as s:
+        rows = s.scalars(select(SpaceAdjudication).order_by(SpaceAdjudication.zone_serial)).all()
+        assert [x.zone_serial for x in rows] == ["L3-ZONE-01"]
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-02", "outcome": "not_on_plan",
+                                         "proposed_leasing_code": "L140a"}])
+    assert r.status_code == 422 and r.json()["code"] == "NOT_ON_PLAN_TAKES_NO_CODE"
+
+
+def test_saving_moves_to_adjudicating_and_cas_protects_two_editors(client, admin, rev_env):
+    make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    # 版本从裁决页的 GET 拿 —— 那才是两位并发管理员各自读到的共同基线;
+    # 不能拿写入自己返回的新版本 (那永远是当前值, 拿它去提必定不冲突)。
+    version = zones(client, admin, rid)["refresh_version"]
+    first = adjudicate(client, admin, rid,
+                       [{"zone_serial": "L3-ZONE-01", "outcome": "adopted_suggestion"}],
+                       expected_version=version)
+    assert first.status_code == 200 and first.json()["status"] == "adjudicating"
+    assert first.json()["refresh_version"] == version + 1          # 提交即前进一位
+    stale = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "not_on_plan"}],
+                       expected_version=version)                    # 另一位仍以旧基线提交
+    assert stale.status_code == 409 and stale.json()["code"] == "VERSION_CONFLICT"
+    ok = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "not_on_plan"}],
+                    expected_version=version + 1)                   # 重读后拿到新版本
+    assert ok.status_code == 200 and ok.json()["refresh_version"] == version + 2
+    with rev_env.session() as s:
+        assert s.get(PlanRevision, rid).status == "adjudicating"
+
+
+def test_one_bad_row_blocks_the_whole_batch(client, admin, rev_env):
+    """半成品裁决会被 confirm 闸的"分区数 == 裁决数"读成"判完了", 所以必须整批原子。"""
+    uid = make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    r = adjudicate(client, admin, rid, [
+        {"zone_serial": "L3-ZONE-01", "outcome": "manual_code", "space_uid": uid},
+        {"zone_serial": "L3-ZONE-99", "outcome": "not_on_plan"}])
+    assert r.status_code == 422 and r.json()["code"] == "UNKNOWN_ZONE"
+    with rev_env.session() as s:
+        assert s.scalar(select(func.count()).select_from(SpaceAdjudication).where(
+            SpaceAdjudication.revision_id == rid)) == 0
+
+
+def test_published_revision_refuses_adjudication_and_viewer_can_only_read(client, admin, viewer, rev_env):
+    data = make_package(floor="L3")
+    rid = rev_env.mark_published(floor="L3", data=data, geom_hashes=sorted(_load(data).geom_hashes))
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "not_on_plan"}])
+    assert r.status_code == 409 and r.json()["code"] == "INVALID_TRANSITION"
+    assert adjudicate(client, viewer, rid, [
+        {"zone_serial": "L3-ZONE-01", "outcome": "not_on_plan"}]).status_code == 403
+    assert zones(client, viewer, rid)["items"][0]["zone_serial"] == "L3-ZONE-01"
+
+
+def test_reupload_restores_a_missing_package_file(client, admin, rev_env):
+    """revisions/ 被当缓存清掉不该把在飞刷新卡死: 同字节重传即恢复 (内容寻址的实用红利)。"""
+    data = make_package(floor="L3")
+    body = upload(client, admin, data).json()
+    path = Path(body["package_path"])
+    path.unlink()
+    r = upload(client, admin, data)
+    assert r.status_code == 200 and path.is_file()
+    assert r.json()["idempotent_replay"] is True
+    assert zones(client, admin, body["revision_id"])["zone_count"] == 2

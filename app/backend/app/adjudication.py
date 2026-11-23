@@ -1,0 +1,298 @@
+"""serial↔uid 人工裁决的读写与分区视图 (spec §1 决策 1 / §3 / §3.2)。
+
+除 Task 10 的 bootstrap（转录平台上线前已由人确认的既有事实）之外, 铺位身份只能从这里进入
+系统: 本模块是 `space_adjudications` 的唯一 ORM 写入者, 也是"刷新流程不做任何几何自动匹配"
+这条红线的执行处。服务函数不 commit —— 事务边界留在路由层, 与本仓库其它 router 一致。
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from . import releases
+from .audit import write_audit
+from .code_contract import valid_leasing_code, valid_space_code
+from .collaboration import (advance_project_resource, lock_project_resource, publish_event,
+                           resource_version)
+from .common import bump_version
+from .models import PlanRevision, Space, SpaceAdjudication
+from .revision_package import RefreshPackage, load_package, parse_suggestions, zone_serials
+
+OUTCOMES = ("adopted_suggestion", "manual_code", "new_space", "not_on_plan")
+EDITABLE_STATES = ("uploaded", "adjudicating")
+MAX_CAD_CODE = 64                                      # 与 SpaceAdjudication.cad_code 长度一致
+
+
+def _err(http_status: int, code: str, message: str, **details):
+    raise HTTPException(http_status, detail={"code": code, "message": message, "details": details})
+
+
+def package_of(rev: PlanRevision) -> RefreshPackage:
+    """重读落盘包。内容寻址 ⇒ 同字节必同 id, 对不上就说明文件被动过。"""
+    try:
+        data = Path(rev.package_path).read_bytes()
+    except OSError as exc:
+        _err(409, "PACKAGE_LOST", "刷新包落盘文件不可读，请重新上传同一份包",
+             package_path=rev.package_path, error=type(exc).__name__)
+    pkg = load_package(data)
+    if pkg.revision_id != rev.revision_id:
+        _err(409, "PACKAGE_DRIFT", "落盘包内容与 revision 不符", expected=rev.revision_id,
+             actual=pkg.revision_id)
+    return pkg
+
+
+def serials(pkg: RefreshPackage) -> list[str]:
+    """文档顺序且去重的流水号 —— 裁决页的行序与 confirm 闸的分母都以它为准。
+
+    `load_package` 已把 `len(set(serials))` 与清单 `zone_count` 对账过, 所以 Task 8 可以直接
+    用 `rev.zone_count` 作分母而不必再读一次 SVG。
+    """
+    out, seen = [], set()
+    for s in zone_serials(pkg.text(f"{pkg.floor}_base.svg")):
+        if s not in seen:
+            seen.add(s)
+            out.append(s)
+    return out
+
+
+def suggestion_index(pkg: RefreshPackage) -> dict[str, dict]:
+    """zone_serial → 管线建议。包内件名带楼层, 按后缀定位而不是拼死路径 (Task 1 的清单布局)。"""
+    name = next((k for k in pkg.files if k.endswith("_shop_mapping.csv")), None)
+    if name is None:
+        _err(409, "PACKAGE_INCOMPLETE", "刷新包内没有 mapping 表", revision_id=pkg.revision_id)
+    return {row["zone_serial"]: row for row in parse_suggestions(pkg.text(name))}
+
+
+def claims_of(db: Session, revision_id: str) -> dict[str, SpaceAdjudication]:
+    return {r.zone_serial: r for r in db.scalars(select(SpaceAdjudication).where(
+        SpaceAdjudication.revision_id == revision_id))}
+
+
+def _code_index(db: Session, project_id: str, floor: str) -> dict[str, str]:
+    """本层 active 铺位的 `space_code`(小写) → uid。
+
+    大小写不敏感是安全的: Task 3 已把 `space_code` 查重改成大小写不敏感, 同层不可能同时存在
+    `L140A` 与 `L140a` 两条 active 记录, 所以这个 dict 不会覆盖掉有效值。
+    """
+    rows = db.execute(select(func.lower(Space.space_code), Space.space_uid).where(
+        Space.project_id == project_id, Space.floor == floor, Space.status == "active")).all()
+    return {code: uid for code, uid in rows if code}
+
+
+def previous_bindings(db: Session, project_id: str, floor: str) -> dict[str, tuple[str, str]]:
+    """上一生效版里"这个流水号判给了谁"。
+
+    优先读生效 revision 的裁决行 —— 那才是身份真相。bootstrap 层（L1/B1）没有裁决行,
+    退回 `Space.svg_element_id`: 它是旧管线的流水号留痕, 在这里**只用于给页面提示"上次这个
+    号画在哪儿"**, 不参与任何身份判定 (spec §1)。找不到生效版时返回空 dict。
+    """
+    rev = releases.published_revision(db, project_id, floor)
+    if rev is not None:
+        rows = [r for r in db.scalars(select(SpaceAdjudication).where(
+            SpaceAdjudication.revision_id == rev.revision_id,
+            SpaceAdjudication.space_uid.is_not(None))).all()]
+        if rows:
+            uids = [r.space_uid for r in rows]
+            codes = dict(db.execute(select(Space.space_uid, Space.space_code).where(
+                Space.space_uid.in_(uids))).all())
+            return {r.zone_serial: (r.space_uid, codes.get(r.space_uid, "")) for r in rows}
+    out = {}
+    for sp in db.scalars(select(Space).where(Space.project_id == project_id, Space.floor == floor,
+                                            Space.status == "active",
+                                            Space.svg_element_id.is_not(None))).all():
+        out[sp.svg_element_id] = (sp.space_uid, sp.space_code)
+    return out
+
+
+def pending_spaces(db: Session, project_id: str, floor: str, revision_id: str) -> list[dict]:
+    """§3.2 "库中有、图上无": 本层 active 铺位里未被本次裁决认领的那些。绝不自动 archive。"""
+    claimed = set(db.scalars(select(SpaceAdjudication.space_uid).where(
+        SpaceAdjudication.revision_id == revision_id,
+        SpaceAdjudication.space_uid.is_not(None))).all())
+    rows = db.scalars(select(Space).where(Space.project_id == project_id, Space.floor == floor,
+                                         Space.status == "active").order_by(Space.space_code)).all()
+    return [{"space_uid": sp.space_uid, "space_code": sp.space_code,
+             "leasing_code": sp.leasing_code, "svg_element_id": sp.svg_element_id}
+            for sp in rows if sp.space_uid not in claimed]
+
+
+def zone_view(db: Session, project_id: str, rev: PlanRevision) -> dict:
+    """裁决页的数据面: 包内分区按文档顺序展开, 每行带上建议、既有判定、上次绑定与可采纳性。"""
+    pkg = package_of(rev)
+    sug = suggestion_index(pkg)
+    codes = _code_index(db, project_id, rev.floor)
+    claims = claims_of(db, rev.revision_id)
+    prev = previous_bindings(db, project_id, rev.floor)
+    items = []
+    for order, serial in enumerate(serials(pkg)):
+        row = sug.get(serial, {})                      # mapping 少行也要出视图 (图纸新增分区)
+        code = (row.get("space_code") or "").strip()
+        uid = codes.get(code.lower()) if code else None
+        adj = claims.get(serial)
+        before = prev.get(serial)
+        items.append({
+            "order": order, "zone_serial": serial,
+            "state": row.get("state") or "none", "how": row.get("how") or "",
+            "cad_text": row.get("cad_text") or "", "auto": row.get("auto") or "",
+            "final": row.get("final") or "", "edit": row.get("edit") or "",
+            "check_msgs": row.get("check_msgs") or "",
+            "suggested_space_code": code, "suggested_space_uid": uid,
+            "area_m2": row.get("area_m2"), "cx_m": row.get("cx_m"), "cy_m": row.get("cy_m"),
+            "adoptable": bool(uid) and row.get("state") == "unique",
+            "adjudication": None if adj is None else {
+                "outcome": adj.outcome, "space_uid": adj.space_uid, "cad_code": adj.cad_code,
+                "proposed_space_code": adj.proposed_space_code,
+                "proposed_leasing_code": adj.proposed_leasing_code,
+                "adjudicated_by": adj.adjudicated_by,
+                "adjudicated_at": adj.adjudicated_at.isoformat() if adj.adjudicated_at else None},
+            "previous_binding": None if before is None else {
+                "space_uid": before[0], "space_code": before[1]},
+            # 换号提示: 上次这个流水号承载的编号与本包建议不同 —— 只有人能在页面上确认,
+            # 平台不据此改任何身份 (spec §1.1 的等数换号风险就显形在这里)。
+            "code_drift": bool(before and code and before[1].lower() != code.lower()),
+        })
+    return {"revision_id": rev.revision_id, "floor": rev.floor, "status": rev.status,
+            "zone_count": len(items), "adjudicated_count": len(claims),
+            "refresh_version": resource_version(db, project_id, releases.refresh_resource(rev.floor)),
+            "provenance": {"source_dxf": rev.source_dxf, "dxf_sha256": rev.dxf_sha256,
+                           "drawn_date": rev.drawn_date, "packaged_by": rev.packaged_by,
+                           "code_rule": pkg.code_rule},
+            "items": items,
+            "pending_spaces": pending_spaces(db, project_id, rev.floor, rev.revision_id)}
+
+
+def _cad(raw: dict, src: dict) -> str | None:
+    """图纸原文留痕: 请求可覆盖, 否则取包内 CAD 原文。截到列长而不是报错 —— 它不是身份字段。"""
+    return ((raw.get("cad_code") or src.get("cad_text") or "").strip()[:MAX_CAD_CODE]) or None
+
+
+def _bind(db: Session, user, rev: PlanRevision, sug: dict, codes: dict[str, str],
+          serial: str, outcome: str, raw: dict) -> dict:
+    """把一行请求体校验成列值 dict。四种结果的必填/禁填矩阵见模块顶部的四条取舍。"""
+    src = sug.get(serial) or {}
+    if outcome == "adopted_suggestion":
+        if raw.get("space_uid"):
+            _err(422, "ADOPTION_IS_SERVER_RESOLVED", "采纳建议不接受 space_uid",
+                 zone_serial=serial)
+        if src.get("state") != "unique":
+            _err(422, "SUGGESTION_NOT_ADOPTABLE", "本分区没有唯一建议，请改用给定编号或新建铺位",
+                 zone_serial=serial, state=src.get("state") or "none")
+        code = (src.get("space_code") or "").strip()
+        uid = codes.get(code.lower())
+        if uid is None:
+            _err(422, "SUGGESTION_NOT_ADOPTABLE", "建议编号在本层没有在册铺位可落",
+                 zone_serial=serial, suggested_space_code=code)
+        return {"outcome": outcome, "space_uid": uid, "cad_code": _cad(raw, src),
+                "proposed_space_code": None, "proposed_leasing_code": None}
+    if outcome == "manual_code":
+        if raw.get("proposed_space_code") or raw.get("proposed_leasing_code"):
+            _err(422, "MANUAL_CODE_TAKES_NO_PROPOSAL",
+                 "认领在册铺位时不得改编号，请走编号变更审批 (POST /api/spaces/{uid}/code-change)",
+                 zone_serial=serial)
+        uid = (raw.get("space_uid") or "").strip()
+        sp = db.get(Space, uid) if uid else None
+        if sp is None or sp.project_id != user.project_id:
+            _err(422, "UID_NOT_CLAIMABLE", "铺位不存在", zone_serial=serial, reason="not_found")
+        if sp.floor != rev.floor:
+            _err(422, "UID_NOT_CLAIMABLE", "铺位不在本层", zone_serial=serial,
+                 reason="floor_mismatch", space_floor=sp.floor)
+        if sp.status != "active":
+            _err(422, "UID_NOT_CLAIMABLE", "铺位已归档", zone_serial=serial, reason="archived")
+        return {"outcome": outcome, "space_uid": uid, "cad_code": _cad(raw, src),
+                "proposed_space_code": None, "proposed_leasing_code": None}
+    if outcome == "new_space":
+        if raw.get("space_uid"):
+            _err(422, "NEW_SPACE_TAKES_NO_UID", "新建铺位的 uid 由 confirm 生成",
+                 zone_serial=serial)
+        psc = (raw.get("proposed_space_code") or "").strip()
+        plc = (raw.get("proposed_leasing_code") or "").strip()
+        if not psc or not plc:
+            _err(422, "PROPOSED_CODE_REQUIRED", "新建铺位须同时给出 space_code 与 leasing_code",
+                 zone_serial=serial)
+        if not valid_space_code(psc) or not valid_leasing_code(plc):
+            _err(422, "BAD_PROPOSED_CODE", "编号不符合 §6.3 格式契约", zone_serial=serial,
+                 space_code=psc, leasing_code=plc)
+        return {"outcome": outcome, "space_uid": None, "cad_code": _cad(raw, src),
+                "proposed_space_code": psc, "proposed_leasing_code": plc}
+    for field in ("space_uid", "proposed_space_code", "proposed_leasing_code"):
+        if raw.get(field):
+            _err(422, "NOT_ON_PLAN_TAKES_NO_CODE", "判定为图上非租区时不得携带编号或铺位",
+                 zone_serial=serial, field=field)
+    return {"outcome": outcome, "space_uid": None, "cad_code": _cad(raw, src),
+            "proposed_space_code": None, "proposed_leasing_code": None}
+
+
+def apply_adjudications(db: Session, user, rev: PlanRevision, rows: list[dict], *,
+                        expected_version: int | None = None) -> dict:
+    """整批校验 → 整批落库。任何一行非法则一行都不写 (取舍 2)。"""
+    if rev.status not in EDITABLE_STATES:
+        _err(409, "INVALID_TRANSITION", "只有进行中的刷新可以写裁决",
+             status=rev.status, revision_id=rev.revision_id)
+    # 先取资源位锁再做校验: 同层两个管理员的裁决在这里串行化 (取舍 3)。
+    lock_project_resource(db, user.project_id, releases.refresh_resource(rev.floor),
+                          expected_version)
+    pkg = package_of(rev)
+    known, sug = set(serials(pkg)), suggestion_index(pkg)
+    codes = _code_index(db, user.project_id, rev.floor)
+    claims = claims_of(db, rev.revision_id)
+    prepared: list[tuple[str, dict | None]] = []
+    seen: set[str] = set()
+    for raw in rows:
+        serial = (raw.get("zone_serial") or "").strip()
+        if serial not in known:
+            _err(422, "UNKNOWN_ZONE", f"分区 {serial!r} 不在本刷新包内", zone_serial=serial)
+        if serial in seen:
+            _err(422, "DUPLICATE_SERIAL", f"分区 {serial} 在一次提交里出现两次", zone_serial=serial)
+        seen.add(serial)
+        outcome = raw.get("outcome")
+        if outcome is None:
+            prepared.append((serial, None))               # 显式撤销 (取舍 4)
+            continue
+        if outcome not in OUTCOMES:
+            _err(422, "BAD_OUTCOME", f"未知的裁决结果: {outcome!r}", zone_serial=serial,
+                 allowed=list(OUTCOMES))
+        prepared.append((serial, _bind(db, user, rev, sug, codes, serial, outcome, raw)))
+    # 一个 uid 至多被一个 serial 认领: 库里已有的 (本次没重判的) + 本次新增的。
+    holders = {adj.space_uid: adj.zone_serial for adj in claims.values()
+               if adj.space_uid and adj.zone_serial not in seen}
+    for serial, built in prepared:
+        uid = (built or {}).get("space_uid")
+        if uid is None:
+            continue
+        if uid in holders:
+            _err(409, "UID_CLAIMED", "同一铺位不能被两个分区认领", space_uid=uid,
+                 zone_serial=holders[uid], conflicting_zone_serial=serial)
+        holders[uid] = serial
+    written = retracted = 0
+    for serial, built in prepared:
+        old = claims.get(serial)
+        if old is not None:
+            db.delete(old)
+            db.flush()                 # 删除先落库, 同 serial 的新行才不会被唯一约束撞掉
+        if built is None:
+            retracted += 1
+            continue
+        db.add(SpaceAdjudication(project_id=user.project_id, revision_id=rev.revision_id,
+                                 zone_serial=serial, adjudicated_by=user.username,
+                                 adjudicated_at=datetime.now(timezone.utc),
+                                 updated_by=user.username, **built))
+        written += 1
+    if rev.status == "uploaded":
+        rev.status = "adjudicating"
+    bump_version(rev, user.username)
+    db.flush()
+    version = advance_project_resource(db, user.project_id, releases.refresh_resource(rev.floor))
+    count = len(claims_of(db, rev.revision_id))
+    write_audit(db, object_type="plan_revision", object_id=rev.revision_id, action="adjudicate",
+                operator=user.username, source="adjudication",
+                after={"floor": rev.floor, "written": written, "retracted": retracted,
+                       "adjudicated": count})
+    # 裁决不改线上数据, 也不动生效版指针 ⇒ data_changed=False (spec §7.2)。
+    publish_event(db, user.project_id, "plan_adjudications_saved",
+                  payload={"revision_id": rev.revision_id, "floor": rev.floor}, data_changed=False)
+    return {"revision_id": rev.revision_id, "floor": rev.floor, "status": rev.status,
+            "adjudicated_count": count, "refresh_version": version}

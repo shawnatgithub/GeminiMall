@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import releases
+from .. import adjudication, releases
 from ..audit import write_audit
 from ..collaboration import advance_project_resource, lock_project_resource, publish_event
 from ..common import bump_version
@@ -27,6 +27,20 @@ MAX_UPLOAD_BYTES = 16 * 1024 * 1024
 
 class AbandonBody(BaseModel):
     reason: str | None = Field(default=None, max_length=256)
+
+
+class AdjudicationRow(BaseModel):
+    zone_serial: str = Field(min_length=1, max_length=32)
+    outcome: str | None = Field(default=None, max_length=24)
+    space_uid: str | None = Field(default=None, max_length=36)
+    cad_code: str | None = Field(default=None, max_length=64)
+    proposed_space_code: str | None = Field(default=None, max_length=32)
+    proposed_leasing_code: str | None = Field(default=None, max_length=16)
+
+
+class AdjudicationBody(BaseModel):
+    adjudications: list[AdjudicationRow] = Field(min_length=1, max_length=400)
+    expected_version: int | None = Field(default=None, ge=1)
 
 
 def _owned(db: Session, project_id: str, revision_id: str) -> PlanRevision:
@@ -78,7 +92,16 @@ def upload_package(file: UploadFile = File(...),
         # 在飞包优先于几何门: 先告诉管理员"那层还有一次没走完的刷新"才是可执行的信息。
         # 重传同一份字节不算第二包, 算重放 (下面 existing 分支)。
         stored = Path(open_rev.package_path)
-        if not (stored.is_file() and stored.read_bytes() == data):
+        if stored.is_file():
+            replay = stored.read_bytes() == data
+        else:
+            # revisions/ 被当缓存清掉时不能因读不到旧字节就把重放误判成"第二个在飞包":
+            # 内容寻址 ⇒ 同字节必同 revision_id, 故改比内容 id (spec §7.3 实用红利)。
+            try:
+                replay = load_package(data).revision_id == open_rev.revision_id
+            except PackageError:
+                replay = False
+        if not replay:
             raise HTTPException(409, detail={
                 "code": "REFRESH_IN_PROGRESS",
                 "message": f"{floor} 已有进行中的刷新包，请先完成或放弃它",
@@ -95,6 +118,9 @@ def upload_package(file: UploadFile = File(...),
                                          "details": {"revision_id": pkg.revision_id}})
     if existing is not None:
         if existing.status != "abandoned":
+            # revisions/ 被运维当缓存清过也不该卡死在飞刷新: 字节相同 ⇒ 同 revision_id, 重写即恢复。
+            if not Path(existing.package_path).is_file():
+                releases.store_package(existing.floor, existing.revision_id, data)
             return _dict(db, existing, idempotent_replay=True)
         existing.status = "uploaded"        # 放弃后重传同一包 = 重新开启一次刷新
         bump_version(existing, user.username)
@@ -144,6 +170,21 @@ def get_revision(revision_id: str, user=Depends(current_user), db: Session = Dep
     rev = _owned(db, user.project_id, revision_id)
     out = _dict(db, rev)
     out["files"] = dict(rev.files)
+    return out
+
+
+@router.get("/{revision_id}/zones")
+def get_zones(revision_id: str, user=Depends(current_user), db: Session = Depends(get_db)):
+    return adjudication.zone_view(db, user.project_id, _owned(db, user.project_id, revision_id))
+
+
+@router.put("/{revision_id}/adjudications")
+def put_adjudications(revision_id: str, body: AdjudicationBody,
+                     user=Depends(require_roles(ROLE_ADMIN)), db: Session = Depends(get_db)):
+    rev = _owned(db, user.project_id, revision_id)
+    out = adjudication.apply_adjudications(db, user, rev, [r.model_dump() for r in body.adjudications],
+                                           expected_version=body.expected_version)
+    db.commit()
     return out
 
 
