@@ -206,6 +206,65 @@ def test_malformed_manifest_structure_is_rejected_not_crashed():
             load_package(buf.getvalue())
 
 
+def test_oversized_manifest_is_refused_from_the_directory():
+    """清单不豁免单条上限: 声明超限拒在解压前, 真实高压缩比超限拒在bounded read。"""
+    big = json.dumps({"schema": "choukai-refresh-package/1", "floor": "L3",
+                      "pad": "z" * (rp.MAX_ENTRY_BYTES + 8)})
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("revision.json", big)                # 实存 ~数十 KB, 声明 24MB+
+    with pytest.raises(PackageError, match="PACKAGE_TOO_LARGE"):
+        load_package(buf.getvalue())
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+        zi = zipfile.ZipInfo("revision.json")
+        zi.compress_type = zipfile.ZIP_STORED
+        zi.file_size = 7                                 # 头部谎报尺寸, 实写超限字节
+        with z.open(zi, "w", force_zip64=True) as f:
+            f.write(b"{" + b" " * (rp.MAX_ENTRY_BYTES + 1024))
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE|PACKAGE_TOO_LARGE"):
+        load_package(buf.getvalue())
+
+
+def test_manifest_crc_and_directory_name_never_escape_the_contract():
+    """清单 CRC 损坏 -> PACKAGE_UNSAFE; 目录型 revision.json/ 不得泄成裸 KeyError。"""
+    data = bytearray(make_package())
+    idx = bytes(data).find(b"choukai-refresh-package/1")
+    data[idx] ^= 0xFF                                    # 只坏清单体一个字节, 中央目录声明不变
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE"):
+        load_package(bytes(data))
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        di = zipfile.ZipInfo("revision.json/")           # 带斜杠 = 目录条目
+        di.external_attr |= 0x10
+        z.writestr(di, "")
+        z.writestr("payload.bin", "x")
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE"):
+        load_package(buf.getvalue())
+
+
+def test_unparseable_base_svg_is_rejected_not_crashed():
+    """哈希全对但底图不是合法 XML: 去重闸不能静默空集, 必须报结构化错误。"""
+    import zipfile as _z
+    src = make_package()
+    raw = _z.ZipFile(io.BytesIO(src))
+    manifest = json.loads(raw.read("revision.json"))
+    # 带 1 个合法流水号的断标签 (双引号 = 与管线产物的同口径): 流水号/分区数闸先放行, 精确到达 XML 解析闸
+    broken = b'<svg><g id="layer-zones"><path id="L3-ZONE-01" class="space" d="M0 0 L1 1"/'
+    manifest["files"]["L3_base.svg"] = hashlib.sha256(broken).hexdigest()
+    manifest["zone_count"] = 1
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("revision.json", json.dumps(manifest, ensure_ascii=False))
+        for name in raw.namelist():
+            if name == "revision.json":
+                continue
+            z.writestr(name, broken if name == "L3_base.svg" else raw.read(name))
+    with pytest.raises(PackageError, match="MANIFEST_MISMATCH") as got:
+        load_package(buf.getvalue())
+    assert "底图" in got.value.message
+
+
 # 检查提示里带逗号与换行是管线的真实产物 (data/*_shop_mapping.csv 就这么写), 所以该字段
 # 必须按 CSV 规则加引号; 不加引号会让整行列位右移, 断言就变成了在测一个不存在的表。
 MAP_CSV = (

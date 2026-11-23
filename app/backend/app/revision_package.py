@@ -131,8 +131,9 @@ class RefreshPackage:
 
 
 def _checked_names(zf: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
-    """zip 安全：只读中央目录。路径/重名逐条即拒; 单条与总量上限、条目数在扫完目录后、
-    解压除清单外任何条目前拒掉。不用 testzip() —— 那会把炸弹条目先解压一遍。"""
+    """zip 安全：只读中央目录。路径/重名/目录型条目逐条即拒; 单条与总量上限、条目数在
+    扫完目录后、解压任何条目前拒掉 (清单不豁免 —— 它是唯一被信任先读的条目也得有界)。
+    不用 testzip() —— 那会把炸弹条目先解压一遍。"""
     names, total = {}, 0
     for info in zf.infolist():
         p = PurePosixPath(info.filename)
@@ -148,9 +149,11 @@ def _checked_names(zf: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
     if len(names) > MAX_ENTRIES or total > MAX_TOTAL_BYTES:
         raise PackageError("PACKAGE_TOO_LARGE", "包内条目数或解压体积超上限")
     for key, info in names.items():
-        if key != MANIFEST and info.file_size > MAX_ENTRY_BYTES:
+        if info.file_size > MAX_ENTRY_BYTES:
             raise PackageError("PACKAGE_TOO_LARGE",
                                f"{key} 解压后超过 {MAX_ENTRY_BYTES} 字节")
+    if MANIFEST not in names:
+        raise PackageError("MANIFEST_MISMATCH", f"包内缺 {MANIFEST}")
     return names
 
 
@@ -163,13 +166,14 @@ def load_package(data: bytes, *, current_geom_hashes: Iterable[str] | None = Non
         infos = zf.infolist()                              # 只读中央目录
         if not infos:
             raise PackageError("PACKAGE_EMPTY", "包内无文件")
-        if MANIFEST not in {PurePosixPath(i.filename).as_posix() for i in infos}:
-            raise PackageError("MANIFEST_MISMATCH", f"包内缺 {MANIFEST}")
+        names = _checked_names(zf)                         # 路径/重名/体积/缺清单全部在此拒
+        manifest_info = names[MANIFEST]                    # 首次命中的 ZipInfo, 不用同名字符串二次解析
         try:
-            # 清单是唯一先被解压的条目: 形状必须在扫目录/解压其它条目前验完,
+            # 清单是唯一先被解压的条目: 形状必须在解压其它条目前验完,
             # 否则裸 AttributeError 会泄到只接 PackageError 的路由层
-            manifest_info = zf.getinfo(MANIFEST)       # 首次命中; 重名会在目录闸被拒
             manifest = json.loads(zf.read(manifest_info))
+        except zipfile.BadZipFile as exc:
+            raise PackageError("PACKAGE_UNSAFE", f"清单解压失败 (CRC?): {exc}") from exc
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise PackageError("MANIFEST_MISMATCH", f"清单无法解析: {exc}") from exc
         if not isinstance(manifest, dict):
@@ -183,7 +187,6 @@ def load_package(data: bytes, *, current_geom_hashes: Iterable[str] | None = Non
         if not isinstance(claimed, dict) or not all(
                 isinstance(k, str) and isinstance(v, str) for k, v in claimed.items()):
             raise PackageError("MANIFEST_MISMATCH", "清单 files 不是字符串到字符串的映射")
-        names = _checked_names(zf)      # 至此只读过中央目录 + 清单本体
         entries, actual = {}, {}
         for posix, info in names.items():
             if info is manifest_info:                   # 同一 ZipInfo 而非同名字符串
@@ -211,7 +214,10 @@ def load_package(data: bytes, *, current_geom_hashes: Iterable[str] | None = Non
         if report_src and report_src != manifest["source_dxf"]:
             raise PackageError("MANIFEST_MISMATCH",
                                f"源图不一致: 清单 {manifest['source_dxf']} ≠ 转换报告 {report_src}")
-        geom = geometry_hashes(svg_text)
+        try:
+            geom = geometry_hashes(svg_text)
+        except ET.ParseError as exc:      # 哈希全对但底图非法 XML: 去重闸不得静默空集
+            raise PackageError("MANIFEST_MISMATCH", f"底图 {svg_name} 不是合法 XML: {exc}") from exc
         if current_geom_hashes is not None and geom == set(current_geom_hashes):
             raise PackageError("GEOMETRY_UNCHANGED", "本包与当前生效版几何一致，无需确认")
         return RefreshPackage(revision_id=canonical_revision_id(actual), floor=manifest["floor"],
