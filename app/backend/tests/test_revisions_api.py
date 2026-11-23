@@ -384,3 +384,35 @@ def test_reupload_restores_a_missing_package_file(client, admin, rev_env):
     assert r.status_code == 200 and path.is_file()
     assert r.json()["idempotent_replay"] is True
     assert zones(client, admin, body["revision_id"])["zone_count"] == 2
+
+
+def test_valid_uid_swap_between_two_serials_is_persisted(client, admin, rev_env):
+    """整批改判 (A→uid1,B→uid2) 对调为 (A→uid2,B→uid1): 校验放行后, 落库不能因
+    uq_adj_uid 在"逐分区删一条插一条"的中途撞车而泄 500 (评审 Major 1)。"""
+    u1 = make_space(code="L3-SHOP-101")
+    u2 = make_space(code="L3-SHOP-102")
+    rid = open_revision(client, admin)
+    assert adjudicate(client, admin, rid, [
+        {"zone_serial": "L3-ZONE-01", "outcome": "manual_code", "space_uid": u1},
+        {"zone_serial": "L3-ZONE-02", "outcome": "manual_code", "space_uid": u2}]).status_code == 200
+    r = adjudicate(client, admin, rid, [
+        {"zone_serial": "L3-ZONE-01", "outcome": "manual_code", "space_uid": u2},
+        {"zone_serial": "L3-ZONE-02", "outcome": "manual_code", "space_uid": u1}])
+    assert r.status_code == 200, r.text
+    with rev_env.session() as s:
+        rows = {x.zone_serial: x.space_uid for x in s.scalars(select(SpaceAdjudication).where(
+            SpaceAdjudication.revision_id == rid))}
+        assert rows == {"L3-ZONE-01": u2, "L3-ZONE-02": u1}
+
+
+def test_corrupt_persisted_package_read_by_adjudication_returns_409_not_500(client, admin, rev_env):
+    """落盘包事后被磁盘损坏/非包字节污染时, 裁决读写不得泄 500 (spec §7.2 只接
+    409/422 面): package_of 必须把 load_package 的 PackageError 归一为 PACKAGE_DRIFT。"""
+    data = make_package(floor="L3")
+    body = upload(client, admin, data).json()
+    rid = body["revision_id"]
+    Path(body["package_path"]).write_bytes(b"corrupted, not a zip")
+    r = client.get(f"/api/revisions/{rid}/zones", headers=admin)   # 绕过 zones() 的 200 硬断言
+    assert r.status_code == 409 and r.json()["code"] == "PACKAGE_DRIFT"
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "not_on_plan"}])
+    assert r.status_code == 409 and r.json()["code"] == "PACKAGE_DRIFT"

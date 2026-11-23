@@ -3,6 +3,20 @@
 除 Task 10 的 bootstrap（转录平台上线前已由人确认的既有事实）之外, 铺位身份只能从这里进入
 系统: 本模块是 `space_adjudications` 的唯一 ORM 写入者, 也是"刷新流程不做任何几何自动匹配"
 这条红线的执行处。服务函数不 commit —— 事务边界留在路由层, 与本仓库其它 router 一致。
+
+四条取舍 (`_bind` 的必填/禁填矩阵与 `apply_adjudications` 的结构都源自这里):
+
+1. `adopted_suggestion` 的 uid 由服务端按建议 `space_code` 解析 (大小写不敏感 → 本层 active
+   Space → uid); 请求里出现 `space_uid` 直接 422 ADOPTION_IS_SERVER_RESOLVED。允许客户端塞 uid
+   就等于开一条"名义采纳、实际改身份"的旁路; 建议必须落在已有主数据行上, 保证"建议"不能凭空造
+   身份 (spec 决策 1)。库里无对应铺位则采纳失败并提示改走"新建铺位" —— 那正是 L2–L5 首次建库实况。
+2. 整批校验通过后才落库: 校验与写入分两个循环, 任何 422/409 抛出时 ORM 一行未动。半途失败会留下
+   "部分已判、部分未判"的表, 而 Task 8 的零悬挂闸只比行数与分区数, 会把半成品误读成"判完了"。
+3. CAS 用 `plan_refresh:{floor}` 资源位, 与 Task 6 上传同一个: 锁在读校验之前取, 两个管理员同判
+   一层时后提交者拿 VERSION_CONFLICT 而非静默覆盖。主数据改号走 `shop_structure` (不同锁), 该竞态
+   留给 Task 8 confirm 闸与 Task 9 发布闸兜底 —— 裁决可以错, 发布不能错。
+4. `outcome=None` 是显式撤销, 不在本次请求里的 serial 保持原状: 引导式沿走廊 (§3.1) 要反复改判同一
+   分区, "整表覆盖"会静默清掉并发页面上他人的判定, "只增不删"又让改判无处可去。
 """
 from __future__ import annotations
 
@@ -20,7 +34,8 @@ from .collaboration import (advance_project_resource, lock_project_resource, pub
                            resource_version)
 from .common import bump_version
 from .models import PlanRevision, Space, SpaceAdjudication
-from .revision_package import RefreshPackage, load_package, parse_suggestions, zone_serials
+from .revision_package import (PackageError, RefreshPackage, load_package, parse_suggestions,
+                               zone_serials)
 
 OUTCOMES = ("adopted_suggestion", "manual_code", "new_space", "not_on_plan")
 EDITABLE_STATES = ("uploaded", "adjudicating")
@@ -38,7 +53,11 @@ def package_of(rev: PlanRevision) -> RefreshPackage:
     except OSError as exc:
         _err(409, "PACKAGE_LOST", "刷新包落盘文件不可读，请重新上传同一份包",
              package_path=rev.package_path, error=type(exc).__name__)
-    pkg = load_package(data)
+    try:                                   # 落盘字节事后损坏/被非包内容污染: load_package 抛 PackageError,
+        pkg = load_package(data)           # 读写面只接 409/422 (spec §7.2), 不泄 500 ⇒ 归为 PACKAGE_DRIFT。
+    except PackageError as exc:
+        _err(409, "PACKAGE_DRIFT", "落盘包内容已损坏或不可解析，请重新上传同一份包",
+             revision_id=rev.revision_id, cause=exc.code)
     if pkg.revision_id != rev.revision_id:
         _err(409, "PACKAGE_DRIFT", "落盘包内容与 revision 不符", expected=rev.revision_id,
              actual=pkg.revision_id)
@@ -267,12 +286,15 @@ def apply_adjudications(db: Session, user, rev: PlanRevision, rows: list[dict], 
             _err(409, "UID_CLAIMED", "同一铺位不能被两个分区认领", space_uid=uid,
                  zone_serial=holders[uid], conflicting_zone_serial=serial)
         holders[uid] = serial
-    written = retracted = 0
-    for serial, built in prepared:
+    # 先删光本次触及的旧行、一次 flush, 再插入全部新行。逐分区"删一条插一条"会在中途撞
+    # uq_adj_uid: 合法对调 A→uid1,B→uid2 ⇒ A→uid2,B→uid1 时, 插 A→uid2 那刻旧 B→uid2 仍在库里。
+    for serial, _built in prepared:
         old = claims.get(serial)
         if old is not None:
             db.delete(old)
-            db.flush()                 # 删除先落库, 同 serial 的新行才不会被唯一约束撞掉
+    db.flush()                                     # 删除先全部落库, 同 uid 的新行才不会被唯一约束撞掉
+    written = retracted = 0
+    for serial, built in prepared:
         if built is None:
             retracted += 1
             continue
