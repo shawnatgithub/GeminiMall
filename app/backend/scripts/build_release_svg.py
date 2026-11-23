@@ -20,55 +20,23 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
-from shapely.geometry import Polygon
 from shapely.validation import explain_validity
 
 ROOT = Path(__file__).resolve().parent.parent.parent.parent   # 仓库根
 APP_BACKEND = ROOT / "app" / "backend"
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(APP_BACKEND))                          # 脚本直跑时 sys.path[0] 是脚本目录, 需自插 app/backend
-from app.svg_primitives import SVG_NS, poly_from_path  # noqa: E402  SVG 几何原语单一事实源
+from app.svg_primitives import (DROP_LAYERS, KEEP_LAYERS, STRIP_ATTRS, SVG_NS,  # noqa: E402  SVG 原语单一事实源
+                                clean_element, path_from_poly, poly_from_path, safe_parse)
 from display_text import display_text_ok  # noqa: E402  底图文字口径单一事实源
 CODED_DIR = ROOT / "output" / "shop_codes"
 REGISTRY = Path(os.environ.get('CHOUKAI_DATA_DIR', ROOT / 'app' / 'backend' / 'data')) / 'space_registry.json'
 OUT_DIR = Path(os.environ.get('CHOUKAI_RELEASE_DIR', ROOT / 'svg' / 'release'))
 REPORT_DIR = ROOT / "output" / "_release"
 
-KEEP_LAYERS = {"layer-zones", "layer-labels", "layer-columns", "layer-voids"}
-DROP_LAYERS = {"layer-walls", "layer-cores", "layer-facade", "layer-axes"}
 # 与 app.code_contract 逐字同步; 由 test_release_script_pattern_matches_contract 对账
 SPACE_CODE_RE = re.compile(r"^(B[1-3]|L[1-5])-SHOP-\d{3}[A-Za-z]?$")
 LEASING_RE = re.compile(r"^[BL]\d{3}[A-Za-z]?$")
-STRIP_ATTRS = {"style", "fill", "stroke", "stroke-width", "stroke-dasharray", "opacity",
-               "fill-opacity", "stroke-opacity"}
-
-
-def path_from_poly(poly: Polygon) -> str:
-    coords = list(poly.exterior.coords)
-    parts = [f"M{coords[0][0]:.3f} {coords[0][1]:.3f}"]
-    parts += [f"L{x:.3f} {y:.3f}" for x, y in coords[1:]]
-    parts.append("Z")
-    return " ".join(parts)
-
-
-def clean_element(el: ET.Element) -> None:
-    for a in list(el.attrib):
-        if a in STRIP_ATTRS:
-            del el.attrib[a]
-    for child in list(el):
-        tag = child.tag.split("}")[-1]
-        if tag in ("script", "metadata", "image", "foreignObject", "style"):
-            el.remove(child)
-        else:
-            clean_element(child)
-
-
-def safe_parse(src: Path) -> ET.ElementTree:
-    """加固：拒绝 DTD/实体声明（防实体膨胀/外部实体），再交 ElementTree。"""
-    text = src.read_text(encoding="utf-8")
-    if re.search(r"<!\s*(DOCTYPE|ENTITY)", text, re.I):
-        raise ValueError(f"{src}: 含 DTD/ENTITY 声明，拒绝解析")
-    return ET.ElementTree(ET.fromstring(text))
 
 
 def build_floor(floor: str, registry: list[dict]) -> dict:

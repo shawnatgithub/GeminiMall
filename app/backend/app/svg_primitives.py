@@ -4,13 +4,15 @@
 `build_release_svg.py` 的脚本入口自己插入 app/backend 后 `from app.svg_primitives import …`
 —— `app/__init__.py` 只有一行 docstring, 导入它没有副作用。
 
-这里只放 parse_path / poly_from_path (刷新包的几何指纹需要它们)。图层常量、
-path_from_poly / clean_element / safe_parse 随发布构建改造一起搬, 不在本文件提前占位。
+几何原语 parse_path / poly_from_path / path_from_poly 供刷新包与发布构建共用;
+图层与属性常量、clean_element / safe_parse 随发布构建改造 (Task 5) 从
+build_release_svg.py 逐字搬入, 让旧脚本与新 release_build 走同一份实现。
 """
 from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 from shapely.geometry import Polygon
 
@@ -18,6 +20,11 @@ SVG_NS = "http://www.w3.org/2000/svg"
 ET.register_namespace("", SVG_NS)
 
 ZONE_ID_RX = re.compile(r'id="([A-Z]\d-ZONE-\d+)"')
+
+KEEP_LAYERS = {"layer-zones", "layer-labels", "layer-columns", "layer-voids"}
+DROP_LAYERS = {"layer-walls", "layer-cores", "layer-facade", "layer-axes"}
+STRIP_ATTRS = {"style", "fill", "stroke", "stroke-width", "stroke-dasharray", "opacity",
+               "fill-opacity", "stroke-opacity"}
 
 
 def parse_path(d: str) -> list[tuple[float, float]]:
@@ -72,3 +79,31 @@ def poly_from_path(d: str) -> Polygon:
     if len(pts) >= 3 and pts[0] == pts[-1]:
         pts = pts[:-1]
     return Polygon(pts)
+
+
+def path_from_poly(poly: Polygon) -> str:
+    coords = list(poly.exterior.coords)
+    parts = [f"M{coords[0][0]:.3f} {coords[0][1]:.3f}"]
+    parts += [f"L{x:.3f} {y:.3f}" for x, y in coords[1:]]
+    parts.append("Z")
+    return " ".join(parts)
+
+
+def clean_element(el: ET.Element) -> None:
+    for a in list(el.attrib):
+        if a in STRIP_ATTRS:
+            del el.attrib[a]
+    for child in list(el):
+        tag = child.tag.split("}")[-1]
+        if tag in ("script", "metadata", "image", "foreignObject", "style"):
+            el.remove(child)
+        else:
+            clean_element(child)
+
+
+def safe_parse(src: Path) -> ET.ElementTree:
+    """加固：拒绝 DTD/实体声明（防实体膨胀/外部实体），再交 ElementTree。"""
+    text = src.read_text(encoding="utf-8")
+    if re.search(r"<!\s*(DOCTYPE|ENTITY)", text, re.I):
+        raise ValueError(f"{src}: 含 DTD/ENTITY 声明，拒绝解析")
+    return ET.ElementTree(ET.fromstring(text))
