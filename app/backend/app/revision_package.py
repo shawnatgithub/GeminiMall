@@ -204,10 +204,11 @@ def load_package(data: bytes, *, current_geom_hashes: Iterable[str] | None = Non
         manifest_info = names[MANIFEST]                    # 首次命中的 ZipInfo, 不用同名字符串二次解析
         try:
             # 清单是唯一先被解压的条目: 形状必须在解压其它条目前验完,
-            # 否则裸 AttributeError 会泄到只接 PackageError 的路由层
+            # 否则裸 AttributeError 会泄到只接 PackageError 的路由层。ValueError 拢住 json.JSONDecodeError
+            # (其子类) 与天文整数触发的 int-str 限制 ValueError (非 JSONDecodeError), 两者都是不可解析的清单。
             manifest = json.loads(_safe_read(zf, manifest_info, "清单"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise PackageError("MANIFEST_MISMATCH", f"清单无法解析: {exc}") from exc
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise PackageError("PACKAGE_UNSAFE", f"清单无法解析: {exc}") from exc
         if not isinstance(manifest, dict):
             raise PackageError("MANIFEST_MISMATCH", f"清单必须是对象, 实为 {type(manifest).__name__}")
         if manifest.get("schema") != PACKAGE_SCHEMA:
@@ -275,8 +276,8 @@ def peek_floor(data: bytes) -> str:
         # 加密(RuntimeError)/坏流(ValueError 家族) 由 _safe_read 统一收敛, 不泄 500。
         try:
             manifest = json.loads(_safe_read(zf, names[MANIFEST], "清单"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise PackageError("MANIFEST_MISMATCH", f"清单无法解析: {exc}") from exc
+        except (UnicodeDecodeError, ValueError) as exc:   # ValueError 含 JSONDecodeError + 天文整数 int-str 限制
+            raise PackageError("PACKAGE_UNSAFE", f"清单无法解析: {exc}") from exc
     if not isinstance(manifest, dict):
         raise PackageError("MANIFEST_MISMATCH", f"清单必须是对象, 实为 {type(manifest).__name__}")
     floor = str(manifest.get("floor") or "")

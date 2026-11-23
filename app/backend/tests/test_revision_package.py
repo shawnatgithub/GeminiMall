@@ -375,6 +375,21 @@ def test_unsupported_zip_version_rejected_at_construction_not_crash():
         load_package(bytes(raw))
 
 
+def test_manifest_with_oversized_int_becomes_package_unsafe_not_value_error():
+    """清单里一个天文整数: json.loads 抛裸 ValueError('Exceeds the limit (4300 digits)'), 它不是
+    json.JSONDecodeError 子类 (而后者又是 ValueError 子类), 原 except (UnicodeDecodeError, JSONDecodeError)
+    接不住 → 泄 500。宽到 ValueError 才能接住同时保留 JSONDecodeError 既有行为。"""
+    body = '{"schema": "choukai-refresh-package/1", "floor": "L3", "files": {}, "pad": ' + "9" * 5000 + "}"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+        z.writestr("revision.json", body)
+    data = buf.getvalue()
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE"):
+        peek_floor(data)
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE"):
+        load_package(data)
+
+
 # 检查提示里带逗号与换行是管线的真实产物 (data/*_shop_mapping.csv 就这么写), 所以该字段
 # 必须按 CSV 规则加引号; 不加引号会让整行列位右移, 断言就变成了在测一个不存在的表。
 MAP_CSV = (
