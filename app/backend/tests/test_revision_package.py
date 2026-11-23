@@ -10,7 +10,7 @@ import pytest
 
 import app.revision_package as rp
 from app.revision_package import (PackageError, canonical_revision_id, geometry_hashes,
-                                  load_package, parse_suggestions, zone_serials)
+                                  load_package, parse_suggestions, peek_floor, zone_serials)
 from refresh_fixture import make_package
 
 
@@ -263,6 +263,32 @@ def test_unparseable_base_svg_is_rejected_not_crashed():
     with pytest.raises(PackageError, match="MANIFEST_MISMATCH") as got:
         load_package(buf.getvalue())
     assert "底图" in got.value.message
+
+
+def _mark_zip_encrypted(data: bytes) -> bytes:
+    """把唯一条目的本地头与中央目录 flag_bits 都置加密位 (0x1)。
+    zipfile.read 开头就 `if fheader[6] & 1: raise RuntimeError('encrypted')`, 与压缩方式无关;
+    不能写 zi.flag_bits=1 后用 z.open 写 —— 对可定位流 zipfile 会重写 flag_bits (数据描述符 0x8) 而丢掉加密位。"""
+    raw = bytearray(data)
+    raw[6] |= 0x01                                   # 本地文件头 flag_bits (sig4+ver2 之后)
+    i = raw.find(b"PK\x01\x02")                       # 中央目录项 flag_bits 在 sig4+...+8
+    assert i != -1
+    raw[i + 8] |= 0x01
+    return bytes(raw)
+
+
+def test_encrypted_manifest_becomes_package_unsafe_not_crash():
+    """加密清单: zipfile.read 抛裸 RuntimeError('encrypted'), 只接 PackageError 的路由层不得泄 500。
+    peek_floor 与 load_package 都先读清单, 两处都要归一为 PACKAGE_UNSAFE。"""
+    good = json.dumps({"schema": "choukai-refresh-package/1", "floor": "L3", "files": {}})
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+        z.writestr("revision.json", good)            # STORED: 手动补加密位不会被重算掉
+    data = _mark_zip_encrypted(buf.getvalue())
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE"):
+        peek_floor(data)
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE"):
+        load_package(data)
 
 
 # 检查提示里带逗号与换行是管线的真实产物 (data/*_shop_mapping.csv 就这么写), 所以该字段

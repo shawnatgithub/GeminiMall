@@ -157,6 +157,18 @@ def _checked_names(zf: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
     return names
 
 
+def _safe_read(zf: zipfile.ZipFile, info: zipfile.ZipInfo, label: str) -> bytes:
+    """zipfile.read 的失败面不止 BadZipFile: 加密条目抛 RuntimeError('...encrypted...') (与压缩方式
+    无关, 解压方式分派之前就抛), 坏 DEFLATE 流抛 zlib.error。三者形状不同属不同家系:
+    BadZipFile 直继 Exception (3.12 起不再是 ValueError 子类), zlib.error 继 ValueError, 加密是 RuntimeError。
+    都不属于只接 PackageError 的路由层能处理的形状 → 统一归入 PACKAGE_UNSAFE, 否则泄成 HTTP 500。
+    peek_floor 与 load_package 共用 (清单先读, 逐条后读), 避免两处各写一份不完整的异常表。"""
+    try:
+        return zf.read(info)
+    except (zipfile.BadZipFile, ValueError, RuntimeError) as exc:   # CRC/结构 + zlib.error + 加密
+        raise PackageError("PACKAGE_UNSAFE", f"{label} 解压失败: {exc}") from exc
+
+
 def load_package(data: bytes, *, current_geom_hashes: Iterable[str] | None = None) -> RefreshPackage:
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
@@ -171,9 +183,7 @@ def load_package(data: bytes, *, current_geom_hashes: Iterable[str] | None = Non
         try:
             # 清单是唯一先被解压的条目: 形状必须在解压其它条目前验完,
             # 否则裸 AttributeError 会泄到只接 PackageError 的路由层
-            manifest = json.loads(zf.read(manifest_info))
-        except zipfile.BadZipFile as exc:
-            raise PackageError("PACKAGE_UNSAFE", f"清单解压失败 (CRC?): {exc}") from exc
+            manifest = json.loads(_safe_read(zf, manifest_info, "清单"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise PackageError("MANIFEST_MISMATCH", f"清单无法解析: {exc}") from exc
         if not isinstance(manifest, dict):
@@ -191,10 +201,8 @@ def load_package(data: bytes, *, current_geom_hashes: Iterable[str] | None = Non
         for posix, info in names.items():
             if info is manifest_info:                   # 同一 ZipInfo 而非同名字符串
                 continue
-            try:
-                entries[posix] = zf.read(info)          # 逐条解压, CRC 在此强制校验
-            except zipfile.BadZipFile as exc:
-                raise PackageError("PACKAGE_UNSAFE", f"{posix} 解压失败 (CRC?): {exc}") from exc
+            # 逐条解压, CRC 在此强制校验; 加密/坏流的非 BadZipFile 异常由 _safe_read 收敛
+            entries[posix] = _safe_read(zf, info, posix)
             actual[posix] = hashlib.sha256(entries[posix]).hexdigest()
         if claimed != actual:
             bad = sorted(set(claimed) ^ set(actual)) or sorted(
@@ -245,10 +253,9 @@ def peek_floor(data: bytes) -> str:
         # 用 _checked_names 归一后绑定的 ZipInfo 读, 而不是按字符串读: 中央目录里的
         # "./revision.json" 会被归一成 MANIFEST 而通过校验, 但 zf.read("revision.json")
         # 仍按原始名查找而 KeyError; 与 load_package 同用 ZipInfo 绑定 (Task 4 裁定)。
+        # 加密(RuntimeError)/坏流(ValueError 家族) 由 _safe_read 统一收敛, 不泄 500。
         try:
-            manifest = json.loads(zf.read(names[MANIFEST]))
-        except zipfile.BadZipFile as exc:
-            raise PackageError("PACKAGE_UNSAFE", f"清单解压失败 (CRC?): {exc}") from exc
+            manifest = json.loads(_safe_read(zf, names[MANIFEST], "清单"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise PackageError("MANIFEST_MISMATCH", f"清单无法解析: {exc}") from exc
     if not isinstance(manifest, dict):
