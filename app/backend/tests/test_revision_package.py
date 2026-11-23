@@ -1,12 +1,16 @@
 # -*- coding: utf-8 -*-
 """刷新包核验: 清单一致、内容寻址、几何去重、zip 安全 (spec §2)。"""
+import hashlib
+import io
 import json
+import warnings
 import zipfile
 
 import pytest
 
+import app.revision_package as rp
 from app.revision_package import (PackageError, canonical_revision_id, geometry_hashes,
-                                   load_package, parse_suggestions, zone_serials)
+                                  load_package, parse_suggestions, zone_serials)
 from refresh_fixture import make_package
 
 
@@ -24,6 +28,23 @@ def test_geometry_hash_set_ignores_zone_order():
             '<path id="L3-ZONE-01" class="space" d="M0 0 L10 0 L10 10 Z"/></g>'
     assert geometry_hashes(one) == geometry_hashes(moved)     # 与流水号与顺序无关
     assert len(geometry_hashes(one)) == 2
+
+
+def test_geometry_hash_ignores_attribute_order():
+    """d 写在 class 之前不得逃过指纹提取: 否则去重闸把变过的几何当作没变。"""
+    keep = '<g id="layer-zones"><path class="space" d="M0 0 L10 0 L10 10 Z"/></g>'
+    swap = '<g id="layer-zones"><path d="M0 0 L10 0 L10 10 Z" class="space"/></g>'
+    assert geometry_hashes(swap) == geometry_hashes(keep) and len(geometry_hashes(swap)) == 1
+    other = '<g id="layer-zones"><path d="M0 0 L12 0 L12 8 Z" class="space"/></g>'
+    assert geometry_hashes(other) != geometry_hashes(keep)
+
+
+def test_geometry_hash_skips_non_space_and_foreign_layers():
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg">'
+           '<g id="layer-zones"><path class="space" d="M0 0 L10 0 L10 10 Z"/>'
+           '<path class="wall" d="M0 0 L10 0 L10 10 Z"/></g>'
+           '<g id="layer-walls"><path class="space" d="M0 0 L10 0 L10 10 Z"/></g></svg>')
+    assert len(geometry_hashes(svg)) == 1          # 只认 layer-zones 里的 space 分区
 
 
 def test_geometry_hash_detects_equal_count_different_shape():
@@ -117,11 +138,11 @@ def test_empty_package_is_rejected():
 
 
 def test_zip_slip_and_bomb_are_rejected():
-    import io
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr("../../etc/passwd", "x")
-        z.writestr("revision.json", "{}")
+        z.writestr("revision.json", json.dumps(
+            {"schema": "choukai-refresh-package/1", "floor": "L3", "files": {}}))
     with pytest.raises(PackageError, match="PACKAGE_UNSAFE"):
         load_package(buf.getvalue())
     buf = io.BytesIO()
@@ -129,6 +150,60 @@ def test_zip_slip_and_bomb_are_rejected():
         z.writestr("revision.json", json.dumps({"schema": "choukai-refresh-package/9"}))
     with pytest.raises(PackageError, match="PACKAGE_UNSAFE|MANIFEST_MISMATCH"):
         load_package(buf.getvalue())
+
+
+def test_oversized_and_duplicated_entries_are_refused_from_the_directory():
+    """单条/总量上限与重名判定只看中央目录声明, 不预先解压; 清单形状先于目录体积闸。"""
+    good = json.dumps({"schema": "choukai-refresh-package/1", "floor": "L3",
+                       "files": {"dup.bin": "0" * 64}})
+    buf = io.BytesIO()
+    with warnings.catch_warnings():                       # dup 名正是被测输入, 不泄漏成套件噪声
+        warnings.simplefilter("ignore", UserWarning)
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("revision.json", good)
+            for _ in range(3):
+                z.writestr("dup.bin", "x")
+    with pytest.raises(PackageError, match="PACKAGE_UNSAFE") as got:
+        load_package(buf.getvalue())
+    assert "重复" in got.value.message
+    # 合成 zip: 声明单条不超限但总量超 MAX_TOTAL_BYTES (真数据在 STORED 体里, 不靠头部谎言)
+    n = 3
+    chunk = rp.MAX_TOTAL_BYTES // n + 2 ** 20
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+        z.writestr("revision.json", json.dumps(
+            {"schema": "choukai-refresh-package/1", "floor": "L3",
+             "files": {f"p{i}.bin": "0" * 64 for i in range(n)}}))
+        for i in range(n):
+            z.writestr(f"p{i}.bin", b"\0" * chunk)
+    with pytest.raises(PackageError, match="PACKAGE_TOO_LARGE") as got:
+        load_package(buf.getvalue())
+    assert "上限" in got.value.message
+
+
+def test_oversized_single_entry_is_refused_without_decompressing():
+    """真超限 (STORED 实字节 > 单条上限): 拒在目录闸, 未走解压。"""
+    data = b"\0" * (rp.MAX_ENTRY_BYTES + 1024)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+        z.writestr("revision.json", json.dumps(
+            {"schema": "choukai-refresh-package/1", "floor": "L3",
+             "files": {"big.bin": hashlib.sha256(data).hexdigest()}}))
+        z.writestr("big.bin", data)
+    with pytest.raises(PackageError, match="PACKAGE_TOO_LARGE") as got:
+        load_package(buf.getvalue())
+    assert "big.bin" in got.value.message
+
+
+def test_malformed_manifest_structure_is_rejected_not_crashed():
+    """清单是合法 JSON 但形状不对 (数组/files 不是 dict): 必须走错误码, 不能让裸 AttributeError 泄到路由层。"""
+    for body in ("[]", '{"schema": "choukai-refresh-package/1", "floor": "L3", "files": 5}',
+                 '{"schema": "choukai-refresh-package/1", "floor": "L3", "files": {"a": 7}}'):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("revision.json", body)
+        with pytest.raises(PackageError, match="MANIFEST_MISMATCH"):
+            load_package(buf.getvalue())
 
 
 # 检查提示里带逗号与换行是管线的真实产物 (data/*_shop_mapping.csv 就这么写), 所以该字段
