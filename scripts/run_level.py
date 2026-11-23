@@ -132,7 +132,7 @@ def main() -> int:
             if cfg["mapping_csv"].exists() and not dmap.exists():
                 shutil.copy2(cfg["mapping_csv"], dmap)
                 print(f"  [试跑] 已复制现有映射表 (含人工修改) → {dmap.relative_to(ROOT)}")
-        codes = {}
+        codes, sandbox_ok = {}, True
         for i, (step, script) in enumerate(STEPS):
             if i < start or (only_probe and step != "probe"):
                 continue
@@ -158,6 +158,7 @@ def main() -> int:
             if codes[step] and step not in SOFT_FAIL:
                 print(f"  [中断] {lvl} 在 {step} 步失败, 后续步骤不执行")
                 hard_fail = True
+                sandbox_ok = False
                 break
             if only_probe:
                 break
@@ -180,13 +181,15 @@ def main() -> int:
             for line in (ev / LOG_NAME["drift"]).read_text(encoding="utf-8").splitlines():
                 if line.startswith("分区/行数") or line.startswith("小结"):
                     print(f"  {line.strip()}")
-        if ns.dry_run and not only_probe:
+        if ns.dry_run and not only_probe and sandbox_ok:
             # 出刷新包: 上传平台的唯一入口 (spec 决策 2 —— 平台不装 ezdxf, DXF 不上传)
-            # 沙箱不完整 (前置步骤硬失败 / --probe-only) 时只报跳过, 不拿异常顶掉管线汇总
+            # 硬失败的楼层必须不出包: 沙箱里是上一轮的旧几何, 顶着新 DXF 的 hash 上传就是静默错配
+            # 沙箱缺件 (--probe-only / 前置步未跑完) 也只报跳过, 不拿异常顶掉管线汇总
             import revision_manifest
             try:
                 man = revision_manifest.build_manifest(lvl, drift, dxf=cfg["dxf"],
-                                                       packaged_by=getpass.getuser())
+                                                       packaged_by=getpass.getuser(),
+                                                       code_rule=cfg["code_rule"])
             except ValueError as exc:
                 print(f"  [刷新包] 跳过: {exc}")
             else:

@@ -72,3 +72,53 @@ def test_write_package_puts_manifest_at_root(sandbox):
         assert names == set(rm.PACKAGE_FILES) | {"revision.json"}
         assert json.loads(z.read("revision.json"))["floor"] == "L4"
         assert z.testzip() is None
+
+
+def test_report_source_separators_are_normalized(sandbox):
+    """Windows 产的回斜杠源图路径会让后端 Task 4 的 PurePosixPath(...).name 判不同图。"""
+    from posixpath import basename
+    d, dxf = sandbox
+    (d / "convert_report.json").write_text(json.dumps(
+        {"source": "CADFiles\\GLA面积线20260713\\AX-QL-4F-area_t3.dxf"}), encoding="utf-8")
+    man = rm.build_manifest("L4", d, dxf=dxf)
+    assert man["report_source"] == "CADFiles/GLA面积线20260713/AX-QL-4F-area_t3.dxf"
+    assert basename(man["report_source"]) == man["source_dxf"]
+
+
+def test_build_manifest_records_the_effective_code_rule(sandbox):
+    """--code-rule 只改本次运行; 清单记成登记默认值就会误报包内建议的生成口径."""
+    d, dxf = sandbox
+    assert rm.build_manifest("L4", d, dxf=dxf)["code_rule"] == "NL"      # level_config 登记值
+    assert rm.build_manifest("L4", d, dxf=dxf, code_rule="L")["code_rule"] == "L"
+
+
+def test_cli_accepts_an_output_outside_the_repo(sandbox, capsys):
+    """-o 指到仓外不得在成功出包后报错退出。"""
+    d, dxf = sandbox
+    out = d.parent / "picked_up_by_operator.zip"
+    assert rm.main(["--level", "L4", "--sandbox", str(d), "--dxf", str(dxf),
+                    "--out", str(out)]) == 0
+    assert out.is_file()
+    assert json.loads(capsys.readouterr().out)["revision_files"] == len(rm.PACKAGE_FILES)
+
+
+def test_dry_run_skips_packaging_after_a_hard_failed_step(tmp_path, monkeypatch, capsys):
+    """前置步失败后沙箱是上一轮的旧几何; 顶着新 DXF 的 hash 出包就是静默错配。"""
+    import run_level
+    drift = tmp_path / "output" / "_drift" / "L5"
+    drift.mkdir(parents=True)
+    for name in ("L5_base.svg", "convert_report.json", "zones_mapping.csv"):
+        (drift / name).write_text('{"source": "x/L5_new.dxf"}' if name == "convert_report.json"
+                                  else '<svg id="L5-ZONE-01"/>', encoding="utf-8")
+
+    def fake_run(step, args, log):
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.write_text("", encoding="utf-8")
+        return 0 if step == "probe" else 1          # convert 硬失败 → 中断
+
+    monkeypatch.setattr(run_level, "ROOT", tmp_path)
+    monkeypatch.setattr(run_level, "run", fake_run)
+    monkeypatch.setattr(sys, "argv", ["run_level.py", "--level", "L5", "--dry-run"])
+    assert run_level.main() == 1
+    assert "刷新包" not in capsys.readouterr().out
+    assert not (tmp_path / "output" / "_drift" / "L5_refresh.zip").exists()

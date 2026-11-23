@@ -63,7 +63,7 @@ def zone_count(svg_path: Path) -> int:
 
 
 def build_manifest(level: str, sandbox: Path, *, dxf: Path, drawn_date: str = "",
-                   packaged_by: str = "") -> dict:
+                   packaged_by: str = "", code_rule: str = "") -> dict:
     sandbox = Path(sandbox)
     missing = [n for n in REQUIRED if not (sandbox / n).is_file()]
     if not (sandbox / f"{level}_base.svg").is_file():
@@ -80,8 +80,10 @@ def build_manifest(level: str, sandbox: Path, *, dxf: Path, drawn_date: str = ""
         "dxf_sha256": sha256_file(Path(dxf)) if Path(dxf).is_file() else "",
         "drawn_date": drawn_date or date.today().isoformat(),
         "packaged_by": packaged_by,
-        "code_rule": config(level)["code_rule"],
-        "report_source": report.get("source", ""),
+        # --code-rule 只作本次运行, level_config 里的登记值不知道这件事; 空值才回退到登记值
+        "code_rule": code_rule or config(level)["code_rule"],
+        # 转换报告里的路径在 Windows 上是反斜杠; 后端按 posix 取 basename 对账, 这里先归一
+        "report_source": str(report.get("source", "")).replace("\\", "/"),
         "zone_count": zone_count(sandbox / f"{level}_base.svg"),
         "files": files,
     }
@@ -113,9 +115,10 @@ def main(argv=None) -> int:
     ns = ap.parse_args(argv)
     man = build_manifest(ns.level, ns.sandbox, dxf=ns.dxf, drawn_date=ns.drawn_date,
                          packaged_by=ns.packaged_by)
-    out = ns.out or ROOT / "output" / "_drift" / f"{ns.level}_refresh.zip"
+    out = (Path(ns.out).resolve() if ns.out else ROOT / "output" / "_drift" / f"{ns.level}_refresh.zip")
     path = write_package(ns.level, ns.sandbox, man, out)
-    print(json.dumps({"package": str(path.relative_to(ROOT)), "revision_files": len(man["files"]),
+    shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+    print(json.dumps({"package": str(shown), "revision_files": len(man["files"]),
                       "zone_count": man["zone_count"]}, ensure_ascii=False))
     return 0
 
