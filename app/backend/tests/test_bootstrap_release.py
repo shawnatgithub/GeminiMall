@@ -108,6 +108,34 @@ def test_bootstrap_is_idempotent(sources, rev_env):
         assert s.scalar(select(func.count()).select_from(SpaceAdjudication)) == 2
 
 
+def test_bootstrap_stays_a_noop_after_a_newer_revision_goes_live(sources, rev_env):
+    """入口脚本每次启动都跑: 本层一旦有生效版 (哪怕指针已被之后的刷新推进到更新的 revision),
+    转录必须既不动指针也不重建 —— 不能把线上刷新的生效版回滚到上线前基线, 更不能因重复主键
+    在第二次启动时 IntegrityError (让 `set -e` 挡住启动)。"""
+    boot_space(code="L3-SHOP-101", serial="L3-ZONE-01")
+    mapping, coded = sources()
+    data1 = build_bootstrap_package("L3", mapping_csv=mapping, coded_svg=coded)
+    with rev_env.session() as s:
+        first = bootstrap_floor(s, "L3", data=data1)
+        s.commit()
+        assert first["already"] is False
+    # 模拟之后一次刷新发布把该层生效指针推进到更新的 revision (基线行保留)
+    coded.write_text(coded.read_text(encoding="utf-8") + "<!-- v2 -->", encoding="utf-8")
+    data2 = build_bootstrap_package("L3", mapping_csv=mapping, coded_svg=coded)
+    backdoor = rev_env.mark_published(floor="L3", data=data2,
+                                      geom_hashes=sorted(load_package(data2).geom_hashes))
+    assert backdoor != first["revision_id"]
+    with rev_env.session() as s:
+        assert releases.pointer_of(s, rev_env.project_id, "L3").revision_id == backdoor
+        # 重启: 用回上线前那两件原始输入再转录一次 —— 必须是纯 no-op, 不回滚指针、不重插主键
+        third = bootstrap_floor(s, "L3", data=data1)
+        s.commit()
+        assert third["already"] is True
+        assert releases.pointer_of(s, rev_env.project_id, "L3").revision_id == backdoor
+        assert s.scalar(select(func.count()).select_from(PlanRevision)) == 2
+        assert s.scalar(select(func.count()).select_from(SpaceAdjudication)) == 2
+
+
 def test_bootstrap_leaves_nothing_behind_when_a_gate_fails(sources, rev_env):
     """台账面积与图纸差 90 倍: 闸不过必须整单不落, 而不是留一个半成品生效版。"""
     boot_space(code="L3-SHOP-101", serial="L3-ZONE-01", area=9000.0)

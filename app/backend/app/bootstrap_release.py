@@ -74,16 +74,19 @@ def bootstrap_floor(db: Session, floor: str, *, data: bytes | None = None,
                     operator: str = "bootstrap") -> dict:
     """转录一个已发布 revision + 指针。**不 commit** (与裁决/发布同一约定)。
 
-    幂等性来自内容寻址: 两件输入不变 ⇒ revision_id 不变 ⇒ 第二次直接返回 already。
+    一次性迁移的幂等性以"该层是否已有生效版"为准, 而不只是内容寻址: 入口脚本每次启动都跑,
+    而指针一旦被之后的刷新发布推进到更新的 revision, 单靠 revision_id 比对会漏判 —— 再 db.add
+    同一个基线主键会撞 IntegrityError, `set -e` 就把启动挡死。指针存在即转录已完成。
     """
     if data is None:
         data = build_bootstrap_package(floor, mapping_csv=mapping_csv or default_mapping(floor),
                                        coded_svg=coded_svg or default_coded_svg(floor))
     pkg = load_package(data)
+    # 指针存在即本层已有生效版 (无论仍指向本次转录, 还是已被之后的刷新推进到更新的 revision):
+    # 转录是一次性迁移, 绝不重插基线主键, 更绝不把线上生效版回滚回上线前基线。
     pointer = releases.pointer_of(db, project_id, floor)
-    if pointer is not None and pointer.revision_id == pkg.revision_id \
-            and Path(pointer.artifact_path).is_file():
-        return {"floor": floor, "revision_id": pkg.revision_id, "already": True,
+    if pointer is not None:
+        return {"floor": floor, "revision_id": pointer.revision_id, "already": True,
                 "zone_count": pkg.zone_count, "claimed": None, "not_on_plan": None,
                 "unplaced_spaces": None, "artifact_path": pointer.artifact_path,
                 "report": {"passed": True, "gates": {}, "errors": [], "area_unverified": 0}}
