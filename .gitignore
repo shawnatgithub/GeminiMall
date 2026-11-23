@@ -22,6 +22,9 @@ app/backend/data/*.db
 app/backend/data/*.db-journal
 app/backend/data/*.sqlite
 
+# 刷新包与发布产物（内容寻址，随数据库卷走，不入库）
+app/backend/data/revisions/
+
 # 运行时请求遥测（observability 轮转写入，monitor.py 消费）
 app/backend/data/operations/
 

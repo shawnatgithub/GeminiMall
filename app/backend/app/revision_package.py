@@ -227,3 +227,28 @@ def load_package(data: bytes, *, current_geom_hashes: Iterable[str] | None = Non
                               code_rule=str(manifest.get("code_rule") or ""),
                               zone_count=manifest["zone_count"], geom_hashes=geom,
                               files=claimed, entries=entries)
+
+
+def peek_floor(data: bytes) -> str:
+    """只读清单里的楼层令牌 —— 上传端点要先知道是哪一层, 才能取该层生效版几何。
+
+    这里就校验令牌: `floor` 会参与落盘路径 (releases.revision_dir), 而 `load_package` 里
+    的令牌校验发生在读底图之后, 拿不到"先于任何路径使用"的保证。两处都查不是重复:
+    本函数只保证不穿越, 完整核验仍由 load_package 负责。
+    """
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as exc:
+        raise PackageError("PACKAGE_UNSAFE", f"不是合法 zip: {exc}") from exc
+    with zf:
+        _checked_names(zf)               # 路径/重名/体积/缺清单全部在此拒, 按名字读才唯
+        try:
+            manifest = json.loads(zf.read(MANIFEST))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise PackageError("MANIFEST_MISMATCH", f"清单无法解析: {exc}") from exc
+    if not isinstance(manifest, dict):
+        raise PackageError("MANIFEST_MISMATCH", f"清单必须是对象, 实为 {type(manifest).__name__}")
+    floor = str(manifest.get("floor") or "")
+    if not FLOOR_TOKEN_RX.match(floor):
+        raise PackageError("FLOOR_MISMATCH", f"非法楼层令牌: {floor!r}")
+    return floor

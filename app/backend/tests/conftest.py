@@ -110,3 +110,74 @@ def patrol(client):
 @pytest.fixture()
 def biz_leasing(client):
     return {"Authorization": f"Bearer {_login(client, 'biz_leasing', 'Biz@2026')}"}
+
+
+class _RefreshEnv:
+    """`rev_env` 的实现。每个方法自开自关一个短会话, 不与 TestClient 的请求会话交错;
+    `mark_published` 返回 revision_id 字符串而不是 ORM 对象, 避免 commit 后对象过期。"""
+    FLOORS = ("L3", "L4")
+
+    def __init__(self, project_id):
+        self.project_id = project_id
+
+    def session(self):
+        from app.db import SessionLocal
+        return SessionLocal()
+
+    def mark_published(self, *, floor, data, geom_hashes, revision_id=None, artifact_text="<svg/>"):
+        from app import releases
+        from app.db import SessionLocal
+        from app.revision_package import load_package
+        pkg = load_package(data)
+        rid = revision_id or pkg.revision_id
+        path = releases.store_package(floor, rid, data)
+        artifact = releases.artifact_file(floor, rid)
+        artifact.parent.mkdir(parents=True, exist_ok=True)
+        artifact.write_text(artifact_text, encoding="utf-8")
+        with SessionLocal() as s:
+            releases.mark_published(s, self.project_id, floor=floor, revision_id=rid,
+                                    geom_hashes=geom_hashes, package_path=path,
+                                    artifact_path=artifact, source_dxf=pkg.source_dxf,
+                                    zone_count=pkg.zone_count)
+            s.commit()
+        return rid
+
+    def cleanup(self):
+        import shutil
+        from sqlalchemy import delete, select
+        from app import releases
+        from app.db import SessionLocal
+        from app.models import (FloorReleasePointer, PlanRevision, ShopLease, ShopRevision,
+                                Space, SpaceAdjudication)
+        floors = self.FLOORS
+        with SessionLocal() as s:
+            open_revisions = select(PlanRevision.revision_id).where(PlanRevision.floor.in_(floors))
+            s.execute(delete(SpaceAdjudication).where(
+                SpaceAdjudication.revision_id.in_(open_revisions)))
+            s.execute(delete(FloorReleasePointer).where(FloorReleasePointer.floor.in_(floors)))
+            s.execute(delete(PlanRevision).where(PlanRevision.floor.in_(floors)))
+            uids = list(s.scalars(select(Space.space_uid).where(Space.floor.in_(floors))))
+            if uids:
+                s.execute(delete(ShopLease).where(ShopLease.space_uid.in_(uids)))
+                s.execute(delete(ShopRevision).where(ShopRevision.space_uid.in_(uids)))
+                s.execute(delete(Space).where(Space.space_uid.in_(uids)))
+            s.commit()
+        for floor in floors:
+            shutil.rmtree(releases.STORAGE_ROOT / floor, ignore_errors=True)
+
+
+@pytest.fixture()
+def rev_env():
+    """刷新流程用例的隔离层: 只用 L3/L4 这两层 (296 个既有测试没有一个碰它们)。
+
+    两头都清: 上一次用例留下的东西不该成为本次的前提。删除顺序按外键来:
+    裁决 → 指针 → revision, 空间先删 shop_leases / shop_revisions 再删 spaces,
+    否则 PostgreSQL 会报 FK 违反。L1/B1 的 97 个种子空间绝不触碰。
+    """
+    from app.config import PROJECT_ID
+    env = _RefreshEnv(PROJECT_ID)
+    env.cleanup()
+    try:
+        yield env
+    finally:
+        env.cleanup()

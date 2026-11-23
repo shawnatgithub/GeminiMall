@@ -21,7 +21,7 @@ from .events import retention_loop
 from .import_jobs import dispatcher_loop
 from .observability import RequestTelemetry, configure_request_logging, stop_request_logging
 from .routers import (admin, auth, collaboration, conditions, exports, imports, issues,
-                      mapstate, meta, nodes, spaces)
+                      mapstate, meta, nodes, revisions, spaces)
 
 log = logging.getLogger("choukai")
 
@@ -65,7 +65,7 @@ app.add_middleware(
 )
 
 for r in (auth.router, mapstate.router, nodes.router, conditions.router, issues.router,
-          spaces.router, meta.router, admin.router, imports.router, exports.router,
+          spaces.router, revisions.router, meta.router, admin.router, imports.router, exports.router,
           collaboration.router, collaboration.stream_router):
     app.include_router(r)
 
