@@ -137,3 +137,38 @@ def test_unknown_revision_returns_404_envelope(client, admin, db, rev_env):
 def _load(data: bytes):
     from app.revision_package import load_package
     return load_package(data)
+
+
+def test_peek_floor_accepts_slash_prefixed_manifest_entry():
+    """回归 (评审 Finding 2): _checked_names 把 "./revision.json" 归一成清单令牌放行,
+    但按字符串读会 KeyError; peek_floor 必须绑定归一后的 ZipInfo 来读。"""
+    from app.revision_package import peek_floor
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("./revision.json", json.dumps({"floor": "L3"}))
+        z.writestr("L3_base.svg", "<svg/>")
+    assert peek_floor(buf.getvalue()) == "L3"
+
+
+def test_peek_floor_rejects_non_object_manifest():
+    """回归 (评审 Finding 2): 合法 JSON 但是列表 —— 不得把裸 AttributeError 泄给
+    只接 PackageError 的路由, 应转成 MANIFEST_MISMATCH。"""
+    from app.revision_package import PackageError, peek_floor
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("revision.json", json.dumps(["not", "an", "object"]))
+        z.writestr("x.txt", "y")
+    with pytest.raises(PackageError) as exc:
+        peek_floor(buf.getvalue())
+    assert exc.value.code == "MANIFEST_MISMATCH"
+
+
+def test_upload_takes_per_floor_refresh_resource_lock(client, admin, db, rev_env):
+    """回归 (评审 Finding 1): 上传必须拿住该层刷新资源行锁, 把"查在飞→建在飞"串行化
+    (spec §7.2); 锁会建出 ProjectResource 行并让 advance 产出真实 refresh_version。"""
+    from app.models import ProjectResource
+    body = upload(client, admin, make_package(floor="L3")).json()
+    assert isinstance(body["refresh_version"], int)
+    with rev_env.session() as s:
+        row = s.get(ProjectResource, (rev_env.project_id, releases.refresh_resource("L3")))
+        assert row is not None

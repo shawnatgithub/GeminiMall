@@ -241,9 +241,14 @@ def peek_floor(data: bytes) -> str:
     except zipfile.BadZipFile as exc:
         raise PackageError("PACKAGE_UNSAFE", f"不是合法 zip: {exc}") from exc
     with zf:
-        _checked_names(zf)               # 路径/重名/体积/缺清单全部在此拒, 按名字读才唯
+        names = _checked_names(zf)           # 路径/重名/体积/缺清单全部在此拒
+        # 用 _checked_names 归一后绑定的 ZipInfo 读, 而不是按字符串读: 中央目录里的
+        # "./revision.json" 会被归一成 MANIFEST 而通过校验, 但 zf.read("revision.json")
+        # 仍按原始名查找而 KeyError; 与 load_package 同用 ZipInfo 绑定 (Task 4 裁定)。
         try:
-            manifest = json.loads(zf.read(MANIFEST))
+            manifest = json.loads(zf.read(names[MANIFEST]))
+        except zipfile.BadZipFile as exc:
+            raise PackageError("PACKAGE_UNSAFE", f"清单解压失败 (CRC?): {exc}") from exc
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise PackageError("MANIFEST_MISMATCH", f"清单无法解析: {exc}") from exc
     if not isinstance(manifest, dict):

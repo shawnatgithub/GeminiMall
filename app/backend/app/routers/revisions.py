@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import releases
 from ..audit import write_audit
-from ..collaboration import advance_project_resource, publish_event
+from ..collaboration import advance_project_resource, lock_project_resource, publish_event
 from ..common import bump_version
 from ..config import PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX
 from ..db import get_db
@@ -68,6 +68,9 @@ def upload_package(file: UploadFile = File(...),
         floor = peek_floor(data)
     except PackageError as exc:
         raise HTTPException(422, detail={"code": exc.code, "message": exc.message})
+    # 取该层刷新资源的行锁, 把"查在飞 → 建在飞"串行化: 没有这把锁, 两个并发上传会同时
+    # 看到"无在飞"而各开一个 revision, 违背 spec §7.2 一层一在飞。锁随 commit/回滚释放。
+    lock_project_resource(db, user.project_id, releases.refresh_resource(floor))
     open_rev = db.scalar(select(PlanRevision).where(
         PlanRevision.project_id == user.project_id, PlanRevision.floor == floor,
         PlanRevision.status.in_(releases.OPEN_STATES)))
@@ -148,6 +151,8 @@ def get_revision(revision_id: str, user=Depends(current_user), db: Session = Dep
 def abandon_revision(revision_id: str, body: AbandonBody,
                      user=Depends(require_roles(ROLE_ADMIN)), db: Session = Depends(get_db)):
     rev = _owned(db, user.project_id, revision_id)
+    # 与上传同一把层锁: 让放弃与"开启新在飞"串行, 避免并发下该层刷新计数交错。
+    lock_project_resource(db, user.project_id, releases.refresh_resource(rev.floor))
     if rev.status in ("published", "superseded"):
         raise HTTPException(409, detail={
             "code": "INVALID_TRANSITION", "message": "已发布版本请改用回滚，不能放弃",
