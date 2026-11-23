@@ -1,12 +1,8 @@
 """编号归一与格式契约（§6.3，DEC-SHOP-06，RULE-CODE-01）。"""
-import re
-
 import pytest
 
+from app.code_contract import LEASING_RE, SPACE_CODE_RE
 from seed.seed import normalize_b1, normalize_l1
-
-SPACE_CODE_RE = re.compile(r"^(B[1-3]|L[1-5])-SHOP-\d{3}[A-Z]?$")
-LEASING_RE = re.compile(r"^[BL]\d{3}[A-Z]?$")
 
 
 def test_l1_normalization():
@@ -35,16 +31,16 @@ def test_b1_suffix_preserved():
 
 
 def test_space_code_contract():
-    for ok in ("L1-SHOP-101", "L1-SHOP-101A", "B1-SHOP-101", "B1-SHOP-155"):
+    for ok in ("L1-SHOP-101", "L1-SHOP-101A", "L1-SHOP-140a", "B1-SHOP-101", "B1-SHOP-155"):
         assert SPACE_CODE_RE.match(ok), ok
-    for bad in ("L1-SHOP-1", "B1-SHOP-1001", "L6-SHOP-101", "B1-SHOP-101a", "L1_SHOP_101"):
+    for bad in ("L1-SHOP-1", "B1-SHOP-1001", "L6-SHOP-101", "L1_SHOP_101", "L1-SHOP-140-A"):
         assert not SPACE_CODE_RE.match(bad), bad
 
 
 def test_leasing_code_contract():
-    for ok in ("L101", "L101A", "B101", "B155"):
+    for ok in ("L101", "L101A", "L140a", "B101", "B155"):
         assert LEASING_RE.match(ok), ok
-    for bad in ("NL-101A", "B1-01", "L1001", "B101a"):
+    for bad in ("NL-101A", "B1-01", "L1001", "L140-1"):
         assert not LEASING_RE.match(bad), bad
 
 

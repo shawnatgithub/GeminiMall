@@ -1,14 +1,13 @@
 """空间路由（§9 / DOM-01）：列表/详情/维护/编号变更（审批+审计）/拆分合铺血缘。"""
 from __future__ import annotations
 
-import re
-
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..audit import snapshot, write_audit
+from ..code_contract import valid_leasing_code, valid_space_code
 from ..common import bump_version, check_version, get_space_or_404, space_dict
 from ..conditions import generate_conditions
 from ..collaboration import (begin_ui_mutation, finish_shop_mutations, initialize_shop,
@@ -22,8 +21,6 @@ from .mapstate import bump
 
 router = APIRouter(prefix="/api/spaces", tags=["spaces"])
 
-SPACE_CODE_RE = re.compile(r"^(B[1-3]|L[1-5])-SHOP-\d{3}[A-Z]?$")
-LEASING_RE = re.compile(r"^[BL]\d{3}[A-Z]?$")
 SPACE_FIELDS = [c.name for c in Space.__table__.columns if c.name not in {"created_at", "updated_at"}]
 
 
@@ -94,13 +91,16 @@ def get_space(space_uid: str, user=Depends(current_user), db: Session = Depends(
 @router.post("")
 def create_space(body: SpaceCreate, user=Depends(require_roles(ROLE_ADMIN)),
                  db: Session = Depends(get_db)):
-    if not SPACE_CODE_RE.match(body.space_code) or not LEASING_RE.match(body.leasing_code):
+    if not valid_space_code(body.space_code) or not valid_leasing_code(body.leasing_code):
         raise HTTPException(422, detail={"code": "BAD_CODE", "message": "编码不符合 §6.3 格式契约"})
     if body.floor not in ("L1", "B1", "L2", "L3", "L4", "L5", "B2", "B3"):
         raise HTTPException(422, detail={"code": "BAD_FLOOR", "message": "楼层枚举非法"})
     lock_project_resource(db, user.project_id, "shop_structure")
+    # 大小写不敏感查重: 后缀两种写法都合法且不改写存储值, 因此 L140a 与 L140A
+    # 必须在库里互为冲突, 否则同一铺位会有两份 active 记录 (spec §1.2)。
     dup = db.scalar(select(Space).where(Space.project_id == user.project_id,
-                                        Space.space_code == body.space_code, Space.status == "active"))
+                                        func.lower(Space.space_code) == body.space_code.lower(),
+                                        Space.status == "active"))
     if dup:
         raise HTTPException(409, detail={"code": "CODE_EXISTS", "message": "空间编码已存在"})
     parents = reserve_shops(db, user, body.parent_space_uids)
@@ -165,16 +165,17 @@ def patch_space(space_uid: str, body: SpacePatch, request: Request, user=Depends
 @router.post("/{space_uid}/code-change")
 def code_change(space_uid: str, body: CodeChange, request: Request, user=Depends(require_roles(ROLE_ADMIN)),
                 db: Session = Depends(get_db)):
-    """单纯改号（DOM-01）：svg_element_id 永不变；审批 + 审计。"""
+    """单纯改号（DOM-01）：编号可变，身份不变 —— space_uid 才是身份，
+    svg_element_id 只是当前生效版的管线流水号留痕，不参与任何 join（spec §1）。"""
     lock_project_resource(db, user.project_id, "shop_structure")
     sp = get_space_or_404(db, space_uid)
     check_version(sp, body.version, SPACE_FIELDS)
     if not body.reason:
         raise HTTPException(422, detail={"code": "REASON_REQUIRED", "message": "编号变更必须填写原因"})
-    if not SPACE_CODE_RE.match(body.space_code) or not LEASING_RE.match(body.leasing_code):
+    if not valid_space_code(body.space_code) or not valid_leasing_code(body.leasing_code):
         raise HTTPException(422, detail={"code": "BAD_CODE", "message": "编码不符合 §6.3 格式契约"})
     dup = db.scalar(select(Space).where(Space.project_id == user.project_id,
-                                        Space.space_code == body.space_code,
+                                        func.lower(Space.space_code) == body.space_code.lower(),
                                         Space.status == "active", Space.space_uid != space_uid))
     if dup:
         raise HTTPException(409, detail={"code": "CODE_EXISTS", "message": "空间编码已存在"})

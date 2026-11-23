@@ -36,8 +36,9 @@ ET.register_namespace("", SVG_NS)
 
 KEEP_LAYERS = {"layer-zones", "layer-labels", "layer-columns", "layer-voids"}
 DROP_LAYERS = {"layer-walls", "layer-cores", "layer-facade", "layer-axes"}
-SPACE_CODE_RE = re.compile(r"^(B[1-3]|L[1-5])-SHOP-\d{3}[A-Z]?$")
-LEASING_RE = re.compile(r"^[BL]\d{3}[A-Z]?$")
+# 与 app.code_contract 逐字同步; 由 test_release_script_pattern_matches_contract 对账
+SPACE_CODE_RE = re.compile(r"^(B[1-3]|L[1-5])-SHOP-\d{3}[A-Za-z]?$")
+LEASING_RE = re.compile(r"^[BL]\d{3}[A-Za-z]?$")
 STRIP_ATTRS = {"style", "fill", "stroke", "stroke-width", "stroke-dasharray", "opacity",
                "fill-opacity", "stroke-opacity"}
 
