@@ -103,6 +103,17 @@ def _code_index(db: Session, project_id: str, floor: str) -> dict[str, str]:
     return {code: uid for code, uid in rows if code}
 
 
+def _project_code_index(db: Session, project_id: str) -> dict[str, str]:
+    """全项目 active 铺位的 `space_code`(小写) → uid。confirm 的撞号查重必须用这个而非
+    逐层的 `_code_index`: `uq_space_code_active` 是 `(project_id, space_code, status)` 全项目
+    唯一 (与 `create_space` / `code_change` 同口径), 只看本层会绕过应用层校验、在 flush 时撞 DB
+    唯一约束泄 500。
+    """
+    rows = db.execute(select(func.lower(Space.space_code), Space.space_uid).where(
+        Space.project_id == project_id, Space.status == "active")).all()
+    return {code: uid for code, uid in rows if code}
+
+
 def previous_bindings(db: Session, project_id: str, floor: str) -> dict[str, tuple[str, str]]:
     """上一生效版里"这个流水号判给了谁"。
 
@@ -360,7 +371,7 @@ def confirm_revision(db: Session, user, rev: PlanRevision, *,
         _err(409, "ADJUDICATION_INCOMPLETE",
              f"{rev.floor} 还有分区未人工判定（已判 {len(claims)} / 共 {rev.zone_count}）",
              zone_count=rev.zone_count, adjudicated=len(claims), missing=missing[:20])
-    codes = _code_index(db, user.project_id, rev.floor)
+    codes = _project_code_index(db, user.project_id)
     claimed_by = {}
     proposals: dict[str, tuple[str, str]] = {}
     for serial in known:
@@ -372,7 +383,6 @@ def confirm_revision(db: Session, user, rev: PlanRevision, *,
             claimed_by[adj.space_uid] = serial
         if adj.outcome == "new_space":
             proposals[serial] = ((adj.proposed_space_code or ""), (adj.proposed_leasing_code or ""))
-    taken = set(claimed_by)
     holders: dict[str, str] = {}
     for serial, (psc, plc) in proposals.items():
         if not valid_space_code(psc) or not valid_leasing_code(plc):
@@ -384,8 +394,8 @@ def confirm_revision(db: Session, user, rev: PlanRevision, *,
                  conflicting_zone_serial=holders[key], space_code=psc)
         holders[key] = serial
         hit = codes.get(key)
-        if hit is not None and hit not in taken:
-            _err(409, "CODE_EXISTS", "该编号已被一个未参与本次认领的在册铺位占用",
+        if hit is not None:                       # 全项目同名 active 铺位占用: 认领不释放编号 (取舍 3),
+            _err(409, "CODE_EXISTS", "该编号已被一个在册铺位占用",   # 不分是否参与本次认领一律拒
                  zone_serial=serial, space_code=psc, space_uid=hit)
     spaces = {}
     for uid, serial in claimed_by.items():

@@ -621,3 +621,33 @@ def test_zone_view_reports_pending_spaces_after_confirm(client, admin, rev_env):
     assert confirm(client, admin, rid).status_code == 200
     with rev_env.session() as s:
         assert s.get(Space, extra).status == "active"          # 没人点 archive 就没人能归档它
+
+
+def test_confirm_refuses_a_new_code_colliding_with_a_claimed_active_shop(client, admin, rev_env):
+    """认领在册铺位不释放它的编号 (取舍 3), 所以 new_space 提的号撞上"本批正被认领的在册号"
+    同样是重复 active 编号: confirm 须 CODE_EXISTS, 而不是静默落两条只差大小写的 active (评审 Major 1)。"""
+    uid = make_space(code="L3-SHOP-101A", leasing="L101A")
+    rid = open_revision(client, admin)
+    adjudicate(client, admin, rid, [
+        {"zone_serial": "L3-ZONE-01", "outcome": "new_space",
+         "proposed_space_code": "L3-SHOP-101a", "proposed_leasing_code": "L101a"},
+        {"zone_serial": "L3-ZONE-02", "outcome": "manual_code", "space_uid": uid}])
+    r = confirm(client, admin, rid)
+    assert r.status_code == 409 and r.json()["code"] == "CODE_EXISTS", r.text
+    with rev_env.session() as s:
+        rows = s.scalars(select(Space).where(
+            func.lower(Space.space_code) == "l3-shop-101a", Space.status == "active")).all()
+        assert [sp.space_uid for sp in rows] == [uid]          # 整单未落库, 没多出一条
+
+
+def test_confirm_refuses_a_new_code_equal_to_an_active_shop_on_another_floor(client, admin, rev_env):
+    """编号全项目唯一 (uq_space_code_active = project_id+space_code+status), 不是逐层唯一:
+    confirm 的撞号查重须跨层, 否则跨层同号绕过应用层、撞 DB 唯一约束泄 500 (评审 Major 2)。"""
+    make_space(code="L4-SHOP-150", floor="L4", leasing="L150")
+    rid = open_revision(client, admin, floor="L3")
+    adjudicate(client, admin, rid, [
+        {"zone_serial": "L3-ZONE-01", "outcome": "new_space",
+         "proposed_space_code": "L4-SHOP-150", "proposed_leasing_code": "L150"},
+        {"zone_serial": "L3-ZONE-02", "outcome": "not_on_plan"}])
+    r = confirm(client, admin, rid)
+    assert r.status_code == 409 and r.json()["code"] == "CODE_EXISTS", r.text
