@@ -28,12 +28,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import releases
-from .audit import write_audit
+from .audit import snapshot, write_audit
 from .code_contract import valid_leasing_code, valid_space_code
-from .collaboration import (advance_project_resource, lock_project_resource, publish_event,
-                           resource_version)
+from .collaboration import (advance_project_resource, finish_shop_mutations, initialize_shop,
+                           lock_project_resource, publish_event, publish_shop_change,
+                           reserve_shops, resource_version)
 from .common import bump_version
-from .models import PlanRevision, Space, SpaceAdjudication
+from .models import FloorBaseline, PlanRevision, Space, SpaceAdjudication
 from .revision_package import (PackageError, RefreshPackage, load_package, parse_suggestions,
                                zone_serials)
 
@@ -318,3 +319,150 @@ def apply_adjudications(db: Session, user, rev: PlanRevision, rows: list[dict], 
                   payload={"revision_id": rev.revision_id, "floor": rev.floor}, data_changed=False)
     return {"revision_id": rev.revision_id, "floor": rev.floor, "status": rev.status,
             "adjudicated_count": count, "refresh_version": version}
+
+
+PLAN_FIELDS = ["svg_element_id", "cad_code", "cx_m", "cy_m", "area_drawn_m2"]
+MAX_SPACE_CAD_CODE = 32                                   # Space.cad_code 的列长, 裁决行允许 64
+
+
+def _lock_for_confirm(db: Session, project_id: str, floor: str,
+                     expected_version: int | None) -> int:
+    """两把资源位按字典序取锁 (`plan_refresh:L3` < `shop_structure`)。
+
+    confirm 既动刷新流程又动主数据, 与 `create_space` / `code_change` / 批量导入在
+    `shop_structure` 上相遇; 固定顺序才不会有死锁 (collaboration 的锁序约定)。
+    expected_version 只给刷新资源位 —— 主数据那把没有版本可期。
+    """
+    refresh = releases.refresh_resource(floor)
+    for resource in sorted((refresh, "shop_structure")):
+        lock_project_resource(db, project_id, resource,
+                             expected_version if resource == refresh else None)
+    return resource_version(db, project_id, refresh)
+
+
+def confirm_revision(db: Session, user, rev: PlanRevision, *,
+                    expected_version: int | None = None) -> dict:
+    """裁决 → 主数据 (取舍 3/4), 并置 confirmed。不 commit, 不切指针 (spec §7.2)。"""
+    if rev.status not in EDITABLE_STATES:
+        _err(409, "INVALID_TRANSITION", "只有进行中的刷新可以确认",
+             status=rev.status, revision_id=rev.revision_id)
+    pkg = package_of(rev)
+    known, sug = serials(pkg), suggestion_index(pkg)
+    claims = claims_of(db, rev.revision_id)
+    _lock_for_confirm(db, user.project_id, rev.floor, expected_version)
+    known_set = set(known)
+    stale = sorted(s for s in claims if s not in known_set)
+    if stale:
+        _err(409, "STALE_ADJUDICATION", "裁决行含有本包不存在的分区，请重新上传或放弃本次刷新",
+             zone_serials=stale[:10])
+    missing = [s for s in known if s not in claims]
+    if missing or len(claims) != rev.zone_count:
+        _err(409, "ADJUDICATION_INCOMPLETE",
+             f"{rev.floor} 还有分区未人工判定（已判 {len(claims)} / 共 {rev.zone_count}）",
+             zone_count=rev.zone_count, adjudicated=len(claims), missing=missing[:20])
+    codes = _code_index(db, user.project_id, rev.floor)
+    claimed_by = {}
+    proposals: dict[str, tuple[str, str]] = {}
+    for serial in known:
+        adj = claims[serial]
+        if adj.space_uid:
+            if adj.space_uid in claimed_by:
+                _err(409, "UID_CLAIMED", "同一铺位被两个分区认领", space_uid=adj.space_uid,
+                     zone_serial=claimed_by[adj.space_uid], conflicting_zone_serial=serial)
+            claimed_by[adj.space_uid] = serial
+        if adj.outcome == "new_space":
+            proposals[serial] = ((adj.proposed_space_code or ""), (adj.proposed_leasing_code or ""))
+    taken = set(claimed_by)
+    holders: dict[str, str] = {}
+    for serial, (psc, plc) in proposals.items():
+        if not valid_space_code(psc) or not valid_leasing_code(plc):
+            _err(409, "BAD_PROPOSED_CODE", "新建铺位的编号不符合 §6.3 格式契约",
+                 zone_serial=serial, space_code=psc, leasing_code=plc)
+        key = psc.lower()
+        if key in holders:
+            _err(409, "CODE_EXISTS", "两个新铺位提了同一个编号", zone_serial=serial,
+                 conflicting_zone_serial=holders[key], space_code=psc)
+        holders[key] = serial
+        hit = codes.get(key)
+        if hit is not None and hit not in taken:
+            _err(409, "CODE_EXISTS", "该编号已被一个未参与本次认领的在册铺位占用",
+                 zone_serial=serial, space_code=psc, space_uid=hit)
+    spaces = {}
+    for uid, serial in claimed_by.items():
+        sp = db.get(Space, uid)
+        reason = "not_found"
+        if sp is not None and sp.project_id == user.project_id:
+            reason = "archived" if sp.status != "active" else (
+                "floor_mismatch" if sp.floor != rev.floor else None)
+        if reason:
+            _err(409, "CLAIM_STALE", "裁决认领的铺位已不可用，请重新裁决后确认",
+                 zone_serial=serial, space_uid=uid, reason=reason)
+        spaces[uid] = sp
+    now = datetime.now(timezone.utc)
+    uids = sorted(spaces)
+    if uids:
+        reserve_shops(db, user, uids)          # 拿不到租约即 LEASE_BUSY, 不抢别人的未保存修改
+    for serial in known:
+        adj = claims[serial]
+        sp = spaces.get(adj.space_uid) if adj.space_uid else None
+        if sp is None:
+            continue
+        row = sug.get(serial) or {}
+        before = snapshot(sp, PLAN_FIELDS)
+        sp.svg_element_id = serial
+        sp.cad_code = (adj.cad_code or "")[:MAX_SPACE_CAD_CODE] or None
+        sp.cx_m, sp.cy_m = row.get("cx_m"), row.get("cy_m")
+        sp.area_drawn_m2 = row.get("area_m2")        # 图纸口径; area_m2 (台账) 一律不动
+        bump_version(sp, user.username)
+        write_audit(db, object_type="space", object_id=sp.space_uid, action="update",
+                    operator=user.username, source="pipeline", before=before,
+                    after=snapshot(sp, PLAN_FIELDS), reason=f"刷新确认 revision {rev.revision_id}")
+    created: list[str] = []
+    for serial in known:
+        adj = claims[serial]
+        if adj.outcome != "new_space":
+            continue
+        psc, plc = proposals[serial]
+        row = sug.get(serial) or {}
+        sp = Space(project_id=user.project_id, space_code=psc, leasing_code=plc, floor=rev.floor,
+                   name=plc, cad_code=(adj.cad_code or "")[:MAX_SPACE_CAD_CODE] or None,
+                   svg_element_id=serial, svg_file=f"{rev.floor}_release.svg",
+                   cx_m=row.get("cx_m"), cy_m=row.get("cy_m"),
+                   area_drawn_m2=row.get("area_m2"),   # area_m2 留空: 台账面积待补录 (§4)
+                   updated_by=user.username)
+        db.add(sp)
+        db.flush()
+        initialize_shop(db, sp)                        # 必须先于 publish_shop_change
+        adj.space_uid = sp.space_uid                   # 身份闭环: 裁决行指向新建铺位
+        bump_version(adj, user.username)
+        write_audit(db, object_type="space", object_id=sp.space_uid, action="create",
+                    operator=user.username, source="pipeline",
+                    after=snapshot(sp, PLAN_FIELDS + ["space_code", "leasing_code", "floor"]),
+                    reason=f"裁决 new_space: revision {rev.revision_id} 分区 {serial}")
+        publish_shop_change(db, user.project_id, sp.space_uid)
+        created.append(sp.space_uid)
+    baseline = db.get(FloorBaseline, (user.project_id, rev.floor)) is None
+    if baseline:
+        db.add(FloorBaseline(project_id=user.project_id, floor=rev.floor,
+                            revision_id=rev.revision_id, confirmed_by=user.username,
+                            confirmed_at=now, note="首次确认自动成为基准版 (spec §6)"))
+    rev.status = "confirmed"
+    rev.confirmed_at = now
+    bump_version(rev, user.username)
+    db.flush()
+    advance_project_resource(db, user.project_id, releases.refresh_resource(rev.floor))
+    if uids:
+        # 锁序: 资源位 → 店铺 → 事件计数器。释放租约与逐铺 shop_changed 都在写入之后、事件之前。
+        finish_shop_mutations(db, user, uids)
+    version = resource_version(db, user.project_id, releases.refresh_resource(rev.floor))
+    write_audit(db, object_type="plan_revision", object_id=rev.revision_id, action="confirm",
+                operator=user.username, source="pipeline", before={"status": "adjudicating"},
+                after={"status": "confirmed", "updated": len(uids), "created": len(created),
+                       "baseline_established": baseline})
+    publish_event(db, user.project_id, "plan_revision_confirmed",
+                  payload={"revision_id": rev.revision_id, "floor": rev.floor,
+                           "updated": len(uids), "created": len(created)}, data_changed=True)
+    return {"revision_id": rev.revision_id, "floor": rev.floor, "status": rev.status,
+            "zone_count": len(known), "updated": len(uids), "created": len(created),
+            "baseline_established": baseline, "refresh_version": version,
+            "confirmed_at": now.isoformat()}

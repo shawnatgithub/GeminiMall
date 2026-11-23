@@ -6,10 +6,11 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app import events, releases
-from app.models import AuditLog, FloorReleasePointer, PlanRevision, Space, SpaceAdjudication
+from app.models import (AuditLog, FloorBaseline, FloorReleasePointer, NodeInstance, OutboxEvent,
+                        PlanRevision, Space, SpaceAdjudication, SpaceCondition)
 from refresh_fixture import make_package
 
 
@@ -187,11 +188,11 @@ def zones(client, headers, rid):
     return r.json()
 
 
-def open_revision(client, admin, floor="L3"):
-    return upload(client, admin, make_package(floor=floor)).json()["revision_id"]
+def open_revision(client, admin, floor="L3", **kw):
+    return upload(client, admin, make_package(floor=floor, **kw)).json()["revision_id"]
 
 
-def make_space(*, code, floor="L3", status="active", leasing="L101"):
+def make_space(*, code, floor="L3", status="active", leasing="L101", area=None):
     """直接落一个 Space 行: 走 POST /api/spaces 需要租约头, 那是与本任务无关的复杂度。
 
     svg_element_id 一律带 TEST, 且层固定在 L3/L4 —— 两者都是 `rev_env.cleanup()` 的回收条件,
@@ -204,7 +205,7 @@ def make_space(*, code, floor="L3", status="active", leasing="L101"):
     with SessionLocal() as s:
         sp = Space(project_id=PROJECT_ID, space_code=code, leasing_code=leasing, floor=floor,
                    status=status, svg_element_id=f"TEST-{code}", svg_file=f"{floor}_release.svg",
-                   updated_by="test")
+                   area_m2=area, area_drawn_m2=area, updated_by="test")
         s.add(sp)
         s.flush()
         initialize_shop(s, sp)
@@ -416,3 +417,207 @@ def test_corrupt_persisted_package_read_by_adjudication_returns_409_not_500(clie
     assert r.status_code == 409 and r.json()["code"] == "PACKAGE_DRIFT"
     r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "not_on_plan"}])
     assert r.status_code == 409 and r.json()["code"] == "PACKAGE_DRIFT"
+
+
+def confirm(client, headers, rid, *, expected_version=None):
+    body = {} if expected_version is None else {"expected_version": expected_version}
+    return client.post(f"/api/revisions/{rid}/confirm", headers=headers, json=body)
+
+
+def judge(client, admin, rid):
+    """把两个分区一次判完 (夹具包里 ZONE-01 是 unique, ZONE-02 是 multi)，返回资源位版本。"""
+    r = adjudicate(client, admin, rid, [
+        {"zone_serial": "L3-ZONE-01", "outcome": "adopted_suggestion"},
+        {"zone_serial": "L3-ZONE-02", "outcome": "not_on_plan"}])
+    assert r.status_code == 200, r.text
+    return r.json()["refresh_version"]
+
+
+def test_confirm_requires_every_zone_adjudicated(client, admin, rev_env):
+    uid = make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    assert adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-01", "outcome": "manual_code",
+                                            "space_uid": uid}]).status_code == 200
+    r = confirm(client, admin, rid)
+    assert r.status_code == 409 and r.json()["code"] == "ADJUDICATION_INCOMPLETE"
+    assert r.json()["details"]["missing"] == ["L3-ZONE-02"]
+    assert r.json()["details"]["adjudicated"] == 1
+    # 不重发 ZONE-01: 本次没提到的分区保持原判定 (Task 7 取舍 4)
+    assert adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-02",
+                                            "outcome": "not_on_plan"}]).status_code == 200
+    assert confirm(client, admin, rid).status_code == 200
+
+
+def test_confirm_writes_plan_fields_only_and_keeps_codes_and_ledger_area(client, admin, rev_env):
+    """图纸口径进 `area_drawn_m2`; 台账 `area_m2` 与编号一律不动 (§4 / §7.5 / 决策 4)。"""
+    uid = make_space(code="L3-SHOP-101", area=88.0)
+    rid = open_revision(client, admin)
+    judge(client, admin, rid)
+    assert confirm(client, admin, rid).status_code == 200
+    with rev_env.session() as s:
+        sp = s.get(Space, uid)
+        assert sp.svg_element_id == "L3-ZONE-01" and sp.cad_code == "NL101"
+        assert float(sp.area_drawn_m2) == 120.5 and float(sp.area_m2) == 88.0
+        assert (sp.space_code, sp.leasing_code) == ("L3-SHOP-101", "L101")
+        assert (float(sp.cx_m), float(sp.cy_m)) == (5.0, 5.0)
+        assert sp.version == 2                          # bump_version 已走, 乐观锁未失效
+        # 确认不切指针: 只有 publish 才能改变线上 (spec §7.2)
+        assert s.get(FloorReleasePointer, (rev_env.project_id, "L3")) is None
+
+
+def test_confirm_creates_new_spaces_without_nodes_conditions_and_backfills_uid(client, admin, rev_env):
+    """§3.2 图上有、库中无: 裁决时只存暂存编号, confirm 才建 Space, 升两行都不继承。"""
+    rid = open_revision(client, admin)
+    adjudicate(client, admin, rid, [
+        {"zone_serial": "L3-ZONE-01", "outcome": "new_space",
+         "proposed_space_code": "L3-SHOP-140a", "proposed_leasing_code": "L140a"},
+        {"zone_serial": "L3-ZONE-02", "outcome": "new_space",
+         "proposed_space_code": "L3-SHOP-140b", "proposed_leasing_code": "L140b"}])
+    r = confirm(client, admin, rid)
+    assert r.status_code == 200 and r.json()["created"] == 2
+    with rev_env.session() as s:
+        rows = s.scalars(select(Space).where(Space.floor == "L3").order_by(Space.space_code)).all()
+        assert [sp.space_code for sp in rows] == ["L3-SHOP-140a", "L3-SHOP-140b"]
+        assert all(sp.area_m2 is None and float(sp.area_drawn_m2) in (120.5, 300.0) for sp in rows)
+        assert all(sp.business_format is None for sp in rows)
+        for sp in rows:
+            for model in (NodeInstance, SpaceCondition):
+                assert s.scalar(select(func.count()).select_from(model).where(
+                    model.space_uid == sp.space_uid)) == 0, model
+            adj = s.scalar(select(SpaceAdjudication).where(SpaceAdjudication.space_uid == sp.space_uid))
+            assert adj is not None                      # 身份闭环: 裁决行现在指得到新建铺位
+
+
+def test_confirm_refuses_colliding_proposed_codes(client, admin, rev_env):
+    """两个入口: 与未参与认领的在册铺位撞号, 以及一批里两个新铺互相撞号。
+
+    用 `L3-SHOP-101A` / `L3-SHOP-101a` 这对而不是改成小写输入: 全小写过不了 Task 3 的格式契约,
+    会在裁决那一步就被拒, 测不到 confirm 的大小写不敏感查重。
+    """
+    make_space(code="L3-SHOP-101A", leasing="L101A")
+    rid = open_revision(client, admin)
+    adjudicate(client, admin, rid, [
+        {"zone_serial": "L3-ZONE-01", "outcome": "new_space",
+         "proposed_space_code": "L3-SHOP-101a", "proposed_leasing_code": "L101a"},
+        {"zone_serial": "L3-ZONE-02", "outcome": "not_on_plan"}])
+    r = confirm(client, admin, rid)
+    assert r.status_code == 409 and r.json()["code"] == "CODE_EXISTS"
+    assert r.json()["details"]["space_code"] == "L3-SHOP-101a"
+    rid2 = open_revision(client, admin, floor="L4")
+    adjudicate(client, admin, rid2, [
+        {"zone_serial": "L4-ZONE-01", "outcome": "new_space",
+         "proposed_space_code": "L4-SHOP-150", "proposed_leasing_code": "L150"},
+        {"zone_serial": "L4-ZONE-02", "outcome": "new_space",
+         "proposed_space_code": "L4-SHOP-150", "proposed_leasing_code": "L151"}])
+    r = confirm(client, admin, rid2)
+    assert r.json()["details"]["conflicting_zone_serial"] == "L4-ZONE-01"
+
+
+def test_confirm_refuses_a_claimed_shop_being_edited_by_someone_else(client, admin, rev_env):
+    uid = make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    judge(client, admin, rid)
+    held = client.post(f"/api/spaces/{uid}/lease/acquire", headers=admin,
+                       json={"edit_session_id": "someone-elses-session"})
+    assert held.status_code == 200, held.text
+    r = confirm(client, admin, rid)
+    assert r.status_code == 409 and r.json()["code"] == "LEASE_BUSY"
+    with rev_env.session() as s:
+        assert s.get(PlanRevision, rid).status == "adjudicating"     # 整单未落库
+
+
+def test_first_confirm_establishes_the_floor_baseline(client, admin, rev_env):
+    """§6: 首次建库与后续刷新是同一条路径, 首个 confirmed 自动成为基准版, 后续不改指向。"""
+    uid = make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    judge(client, admin, rid)
+    body = confirm(client, admin, rid).json()
+    assert body["baseline_established"] is True
+    with rev_env.session() as s:
+        base = s.get(FloorBaseline, (rev_env.project_id, "L3"))
+        assert base.revision_id == rid and base.confirmed_by == "admin"
+    # confirmed 仍是非终态, 按 spec §7.2 "一层只允许一个非终态 revision" 继续占住在飞锁
+    # (计划 Agent-Limitation: "confirmed 后无回退入口, 重判需先放弃本次刷新"), 故先放弃本次刷新。
+    assert client.post(f"/api/revisions/{rid}/abandon", headers=admin,
+                       json={"reason": "验证基准指向不随二次确认改变"}).status_code == 200
+    rid2 = open_revision(client, admin, floor="L3", variant=1)   # 只改 probe 字节 ⇒ 新 revision_id
+    assert rid2 != rid
+    adjudicate(client, admin, rid2, [
+        {"zone_serial": "L3-ZONE-01", "outcome": "manual_code", "space_uid": uid},
+        {"zone_serial": "L3-ZONE-02", "outcome": "not_on_plan"}])
+    assert confirm(client, admin, rid2).json()["baseline_established"] is False
+    with rev_env.session() as s:
+        assert s.get(FloorBaseline, (rev_env.project_id, "L3")).revision_id == rid
+
+
+def test_confirm_advances_data_revision_and_emits_events(client, admin, rev_env):
+    uid = make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    judge(client, admin, rid)
+    with rev_env.session() as s:
+        before = events.cursor_state(s, rev_env.project_id)
+    assert confirm(client, admin, rid).status_code == 200
+    with rev_env.session() as s:
+        after = events.cursor_state(s, rev_env.project_id)
+        kinds = set(s.scalars(select(OutboxEvent.kind).where(
+            OutboxEvent.project_id == rev_env.project_id,
+            OutboxEvent.cursor > before["cursor"])).all())
+    assert after["data_revision"] > before["data_revision"]        # 主数据变了 (spec §7.2)
+    assert {"plan_revision_confirmed", "shop_changed"} <= kinds
+
+
+def test_confirm_is_cas_protected_and_idempotent_refused(client, admin, viewer, rev_env):
+    """judge 后资源位版本必 ≥ 2 (上传 advance 一次, 裁决再 advance 一次), 所以 version-1 合法。"""
+    uid = make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    version = judge(client, admin, rid)
+    assert confirm(client, admin, rid, expected_version=version - 1).json()["code"] \
+        == "VERSION_CONFLICT"
+    ok = confirm(client, admin, rid, expected_version=version)
+    assert ok.status_code == 200 and ok.json()["status"] == "confirmed"
+    again = confirm(client, admin, rid)
+    assert again.status_code == 409 and again.json()["code"] == "INVALID_TRANSITION"
+    assert client.post(f"/api/revisions/{rid}/confirm", headers=viewer).status_code == 403
+
+
+def test_confirm_refuses_adjudication_rows_from_a_stale_serial(client, admin, rev_env):
+    """闸的靶子不是 Task 7 (它自己不会写脏行), 而是绕过 API 进来的脏数据。"""
+    from app.config import PROJECT_ID
+    uid = make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    judge(client, admin, rid)
+    with rev_env.session() as s:
+        s.add(SpaceAdjudication(project_id=PROJECT_ID, revision_id=rid,
+                                zone_serial="L3-ZONE-77", outcome="not_on_plan"))
+        s.commit()
+    r = confirm(client, admin, rid)
+    assert r.status_code == 409 and r.json()["code"] == "STALE_ADJUDICATION"
+    assert r.json()["details"]["zone_serials"] == ["L3-ZONE-77"]
+
+
+def test_confirm_reports_a_claim_that_changed_underneath_the_adjudication(client, admin, rev_env):
+    """裁决与确认之间主数据可被人改 (决策 4), confirm 必须重查认领行而不是相信快照。"""
+    uid = make_space(code="L3-SHOP-101")
+    rid = open_revision(client, admin)
+    judge(client, admin, rid)
+    with rev_env.session() as s:               # 绕过 API 直接归档 = 模拟另一个管理员的写入
+        s.execute(update(Space).where(Space.space_uid == uid).values(status="archived"))
+        s.commit()
+    r = confirm(client, admin, rid)
+    assert r.status_code == 409 and r.json()["code"] == "CLAIM_STALE"
+    assert r.json()["details"]["reason"] == "archived"
+
+
+def test_zone_view_reports_pending_spaces_after_confirm(client, admin, rev_env):
+    """§3.2 未落图队列: 库中有、图上无的铺位不得被自动归档。"""
+    make_space(code="L3-SHOP-101")
+    extra = make_space(code="L3-SHOP-188")
+    rid = open_revision(client, admin)
+    rows = [{"zone_serial": "L3-ZONE-01", "outcome": "adopted_suggestion"},
+            {"zone_serial": "L3-ZONE-02", "outcome": "not_on_plan"}]
+    adjudicate(client, admin, rid, rows)
+    body = zones(client, admin, rid)
+    assert [p["space_uid"] for p in body["pending_spaces"]] == [extra]
+    assert confirm(client, admin, rid).status_code == 200
+    with rev_env.session() as s:
+        assert s.get(Space, extra).status == "active"          # 没人点 archive 就没人能归档它

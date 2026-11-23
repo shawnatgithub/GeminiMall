@@ -17,6 +17,7 @@ from ..db import get_db
 from ..models import FloorReleasePointer, PlanRevision, SpaceAdjudication
 from ..revision_package import PackageError, load_package, peek_floor
 from ..security import ROLE_ADMIN, current_user, require_roles
+from .mapstate import bump
 
 router = APIRouter(prefix="/api/revisions", tags=["revisions"])
 
@@ -40,6 +41,10 @@ class AdjudicationRow(BaseModel):
 
 class AdjudicationBody(BaseModel):
     adjudications: list[AdjudicationRow] = Field(min_length=1, max_length=400)
+    expected_version: int | None = Field(default=None, ge=1)
+
+
+class ConfirmBody(BaseModel):
     expected_version: int | None = Field(default=None, ge=1)
 
 
@@ -185,6 +190,16 @@ def put_adjudications(revision_id: str, body: AdjudicationBody,
     out = adjudication.apply_adjudications(db, user, rev, [r.model_dump() for r in body.adjudications],
                                            expected_version=body.expected_version)
     db.commit()
+    return out
+
+
+@router.post("/{revision_id}/confirm")
+def confirm_revision(revision_id: str, body: ConfirmBody,
+                     user=Depends(require_roles(ROLE_ADMIN)), db: Session = Depends(get_db)):
+    rev = _owned(db, user.project_id, revision_id)
+    out = adjudication.confirm_revision(db, user, rev, expected_version=body.expected_version)
+    db.commit()
+    bump()          # 与上传不同: confirm 真的改了主数据, 地图缓存必须失效
     return out
 
 

@@ -147,14 +147,17 @@ class _RefreshEnv:
         from sqlalchemy import delete, select
         from app import releases
         from app.db import SessionLocal
-        from app.models import (FloorReleasePointer, PlanRevision, ProjectResource, ShopLease,
-                                ShopRevision, Space, SpaceAdjudication)
+        from app.models import (FloorBaseline, FloorReleasePointer, PlanRevision, ProjectResource,
+                                ShopLease, ShopRevision, Space, SpaceAdjudication)
         floors = self.FLOORS
         with SessionLocal() as s:
             open_revisions = select(PlanRevision.revision_id).where(PlanRevision.floor.in_(floors))
             s.execute(delete(SpaceAdjudication).where(
                 SpaceAdjudication.revision_id.in_(open_revisions)))
             s.execute(delete(FloorReleasePointer).where(FloorReleasePointer.floor.in_(floors)))
+            # Task 8 起 confirm 会写 floor_baselines (revision_id → plan_revisions 外键),
+            # 必须先于删 revision, 否则 FK 强制模式下删 PlanRevision 会被悬挂引用拦住。
+            s.execute(delete(FloorBaseline).where(FloorBaseline.floor.in_(floors)))
             s.execute(delete(PlanRevision).where(PlanRevision.floor.in_(floors)))
             # 上传现在会为改层开 ProjectResource 行锁, 一并清掉, 守住"只用 L3/L4 且收尾清干净"
             # 的隔离契约, 不把 refresh 资源行留给别的用例。
