@@ -31,9 +31,8 @@ COPY scripts/display_text.py /srv/scripts/display_text.py
 # 入口脚本（去除可能的 CRLF，赋予执行权限）
 RUN sed -i 's/\r$//' docker-entrypoint.sh && chmod +x docker-entrypoint.sh
 
-# AUTO_SEED=0：种子由入口脚本显式执行（随后构建发布 SVG，保证 uid 一致）
+# AUTO_SEED=0：种子与转录由入口脚本显式执行
 ENV CHOUKAI_DATA_DIR=/srv/app/backend/data \
-    CHOUKAI_RELEASE_DIR=/srv/app/backend/data/release \
     APP_ENV=production \
     AUTO_SEED=0 \
     SEED_DEMO=0

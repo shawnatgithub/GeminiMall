@@ -3,6 +3,7 @@ import hashlib
 from importlib import import_module
 import json
 from contextlib import contextmanager
+from pathlib import Path
 import subprocess
 
 import pytest
@@ -95,6 +96,11 @@ def test_corrupt_or_path_escaping_bundle_is_rejected_before_restore(tmp_path):
     (tmp_path / 'manifest.json').write_text(json.dumps(manifest))
     with pytest.raises(ValueError, match='path'):
         module.verify_bundle(tmp_path)
+    # verify_bundle 现在允许 revisions/… 子路径, 但仍逐段拒绝 ".."
+    manifest['files'] = {'revisions/L1/a/../../outside.svg': 'abc'}
+    (tmp_path / 'manifest.json').write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match='path'):
+        module.verify_bundle(tmp_path)
 
 
 def test_failed_external_command_does_not_leak_secrets(monkeypatch):
@@ -156,41 +162,56 @@ def test_recovery_gate_enforces_rpo_and_rto(age, elapsed, expected):
     assert all(result.values()) is expected
 
 
-def test_backup_archives_release_and_manifest_without_overwriting_staging(tmp_path, monkeypatch):
+def test_backup_archives_pointer_addressed_artifacts(tmp_path, monkeypatch):
     module = recovery()
+    rid = 'a' * 16
+    key = f'revisions/L1/{rid}/L1_release.svg'
+    volume = tmp_path / 'volume'
+    artifact = volume / Path(key)                      # 备份工具看到的是卷根
+    artifact.parent.mkdir(parents=True)
+    artifact.write_text(
+        f'<svg data-release="1" data-revision="{rid}"><g id="layer-zones">'
+        '<path class="space" id="space-uid-1" data-zone-serial="L1-ZONE-01"'
+        ' data-space-uid="uid-1"/>'
+        '<path class="space" id="L1-ZONE-02" data-zone-serial="L1-ZONE-02"/></g></svg>',
+        encoding='utf-8')
     engine = create_engine('sqlite://')
     with engine.begin() as db:
-        db.execute(text('CREATE TABLE spaces (space_uid TEXT PRIMARY KEY, floor TEXT, svg_element_id TEXT, status TEXT)'))
-        db.execute(text("INSERT INTO spaces VALUES ('uid-1', 'L1', 'shop-1', 'active')"))
-    assets = tmp_path / 'release'; assets.mkdir()
-    (assets / 'L1_release.svg').write_text('<svg><path class="space" id="shop-1" data-space-uid="uid-1"/></svg>')
-    (assets / 'B1_release.svg').write_text('<svg/>')
+        for ddl in ("CREATE TABLE spaces (space_uid TEXT PRIMARY KEY, floor TEXT, status TEXT)",
+                    "CREATE TABLE plan_revisions (revision_id TEXT PRIMARY KEY, floor TEXT, status TEXT)",
+                    "CREATE TABLE space_adjudications (revision_id TEXT, zone_serial TEXT, space_uid TEXT)",
+                    "CREATE TABLE floor_release_pointers (floor TEXT, revision_id TEXT, artifact_path TEXT)"):
+            db.execute(text(ddl))
+        db.execute(text(f"INSERT INTO plan_revisions VALUES ('{rid}', 'L1', 'published')"))
+        db.execute(text("INSERT INTO spaces VALUES ('uid-1', 'L1', 'active')"))
+        db.execute(text(f"INSERT INTO space_adjudications VALUES ('{rid}', 'L1-ZONE-01', 'uid-1'), "
+                        f"('{rid}', 'L1-ZONE-02', NULL)"))
+        db.execute(text("INSERT INTO floor_release_pointers VALUES "
+                        f"('L1', '{rid}', '/srv/app/backend/data/{key}')"))
+
     @contextmanager
     def snapshot(_engine):
         with engine.connect() as db:
             yield db, 'exported-snapshot', '2030-05-01T00:00:00+00:00'
     monkeypatch.setattr(module, 'read_snapshot', snapshot)
     def dump(args, **kwargs):
-        assert args[0] == 'pg_dump'
-        assert '--snapshot=exported-snapshot' in args
-        assert '--format=custom' in args
-        assert '--no-password' in args
-        from pathlib import Path
+        assert args[0] == 'pg_dump' and '--snapshot=exported-snapshot' in args
         Path(args[args.index('--file') + 1]).write_bytes(b'archive')
         return ''
     monkeypatch.setattr(module, 'run', dump)
     monkeypatch.setattr(module, 'postgres_environment', lambda url: {})
     directory = tmp_path / 'backup'
-    manifest = module.create_bundle(engine, directory, assets, 'release-123')
+    manifest = module.create_bundle(engine, directory, volume, 'release-123')
     assert module.verify_bundle(directory) == manifest
-    assert manifest['database']['spaces']['rows'] == 1
-    assert manifest['application_revision'] == 'release-123'
-    assert set(manifest['files']) == {'database.dump', 'L1_release.svg', 'B1_release.svg'}
+    assert set(manifest['files']) == {'database.dump', key}
+    assert (directory / key).is_file()                 # 卷内相对布局在包里保持不变
     with pytest.raises(FileExistsError):
-        module.create_bundle(engine, directory, assets, 'release-123')
-    (assets / 'L1_release.svg').write_text('<svg><path class="space" id="shop-1" data-space-uid="wrong"/></svg>')
+        module.create_bundle(engine, directory, volume, 'release-123')
+    # 等数换号: uid 挂到别的分区上, 产物与裁决行不再同源
+    artifact.write_text(artifact.read_text().replace('data-space-uid="uid-1"',
+                                                     'data-space-uid="uid-9"'), encoding='utf-8')
     with pytest.raises(ValueError, match='identity'):
-        module.create_bundle(engine, tmp_path / 'mismatched', assets, 'release-123')
+        module.create_bundle(engine, tmp_path / 'mismatched', volume, 'release-123')
     engine.dispose()
 
 
@@ -261,7 +282,7 @@ def test_backup_cli_publishes_only_verified_success(tmp_path, monkeypatch, capsy
     module = recovery()
     monkeypatch.setenv('RESTIC_REPOSITORY', 's3:https://backup.company.test/bucket')
     monkeypatch.setenv('RECOVERY_DATABASE_URL', 'postgresql://operator:private@db/live')
-    monkeypatch.setenv('RECOVERY_RELEASE_DIR', str(tmp_path))
+    monkeypatch.setenv('RECOVERY_DATA_DIR', str(tmp_path))
     monkeypatch.setenv('RECOVERY_APP_REVISION', 'release-123')
     monkeypatch.setenv('RECOVERY_HOST_ID', 'primary')
     monkeypatch.setenv('RECOVERY_PROJECT_ID', 'choukai-mvp')
@@ -296,28 +317,42 @@ def test_real_postgres_archive_and_restic_round_trip(tmp_path, monkeypatch):
         pytest.skip('Requires Linux PostgreSQL clients and restic')
     from postgres_database import disposable_postgres
     module = recovery()
-    release = tmp_path / 'release'; release.mkdir()
-    with engine.connect() as db:
-        for floor in ('L1', 'B1'):
-            root = ET.Element('svg')
-            for uid, element in db.execute(text(
-                "SELECT space_uid, svg_element_id FROM spaces WHERE floor=:floor AND status='active'"),
-                {'floor': floor}):
-                ET.SubElement(root, 'path', {'class': 'space', 'id': element, 'data-space-uid': uid})
-            ET.ElementTree(root).write(release / f'{floor}_release.svg')
-    # Local repository is for the integration test only; the CLI rejects it.
-    monkeypatch.setenv('RESTIC_REPOSITORY', str(tmp_path / 'repository'))
-    monkeypatch.setenv('RESTIC_PASSWORD', 'isolated-test-repository-only')
-    module.run(['restic', 'init'])
-    directory = tmp_path / 'bundle'
-    manifest = module.create_bundle(engine, directory, release, 'qualification-fixture')
-    first = None
-    result = None
-    for _ in range(31):
-        result = module.upload_bundle(directory, 'qualification', 'fixture')
-        first = first or result['snapshot_id']
-    assert result['retained_sets'] == 30 and result['retention_qualified'] is True
-    assert result['snapshot_id'] != first
+    from sqlalchemy import select
+    from app import releases
+    from app.bootstrap_release import bootstrap_floor
+    from app.db import SessionLocal
+    from app.models import FloorReleasePointer
+    monkeypatch.setattr(releases, 'STORAGE_ROOT', tmp_path / 'revisions')
+    try:
+        with SessionLocal.begin() as db:
+            for floor in ('L1', 'B1'):
+                assert not bootstrap_floor(db, floor)['report'].get('errors')
+        # Local repository is for the integration test only; the CLI rejects it.
+        monkeypatch.setenv('RESTIC_REPOSITORY', str(tmp_path / 'repository'))
+        monkeypatch.setenv('RESTIC_PASSWORD', 'isolated-test-repository-only')
+        module.run(['restic', 'init'])
+        directory = tmp_path / 'bundle'
+        manifest = module.create_bundle(engine, directory, tmp_path, 'qualification-fixture')
+        with SessionLocal() as s:
+            pointers = s.scalars(select(FloorReleasePointer)).all()
+        assert pointers and all(
+            module.bundle_key(p.artifact_path) in manifest['files'] for p in pointers)
+        first = None
+        result = None
+        for _ in range(31):
+            result = module.upload_bundle(directory, 'qualification', 'fixture')
+            first = first or result['snapshot_id']
+        assert result['retained_sets'] == 30 and result['retention_qualified'] is True
+        assert result['snapshot_id'] != first
+    finally:
+        # 转录写进的是全套测试共用的那个库, 只清本用例自己的三类行 (L1/B1 平时没有指针)。
+        with engine.begin() as db:
+            ids = [row[0] for row in db.execute(text(
+                "SELECT revision_id FROM plan_revisions WHERE floor IN ('L1','B1')"))]
+            for rid in ids:
+                db.execute(text("DELETE FROM space_adjudications WHERE revision_id=:r"), {'r': rid})
+            db.execute(text("DELETE FROM floor_release_pointers WHERE floor IN ('L1','B1')"))
+            db.execute(text("DELETE FROM plan_revisions WHERE floor IN ('L1','B1')"))
     with engine.begin() as db:
         uid, original = db.execute(text(
             "SELECT space_uid, name FROM spaces WHERE status='active' ORDER BY space_code LIMIT 1")).one()

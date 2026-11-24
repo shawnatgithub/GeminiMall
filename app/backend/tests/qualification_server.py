@@ -23,12 +23,14 @@ def isolated_environment(artifacts):
     business = directory / 'business.json'
     business.write_text(json.dumps({'project_name': 'Isolated browser qualification',
         'opening_date': '2030-12-01', 'milestones': {'Qualification milestone': '2030-11-01'}}), encoding='utf-8')
-    return {**os.environ, 'DATABASE_URL': f"sqlite:///{(directory / 'qualification.db').as_posix()}",
-            'CHOUKAI_DATA_DIR': str(directory), 'CHOUKAI_RELEASE_DIR': str(directory / 'release'),
+    environment = {**os.environ, 'DATABASE_URL': f"sqlite:///{(directory / 'qualification.db').as_posix()}",
+            'CHOUKAI_DATA_DIR': str(directory),
             'BUSINESS_CONFIG_FILE': str(business), 'PROJECT_ID': 'choukai-qualification',
             'APP_ENV': 'development', 'JWT_SECRET': secrets.token_urlsafe(48),
             'AUTO_SEED': '0', 'SEED_DEMO': '0', 'IMPORT_DISPATCHER': '1',
             'PYTHONDONTWRITEBYTECODE': '1'}
+    environment.pop('CHOUKAI_RELEASE_DIR', None)   # 变量已退役, 继承到就是读到业务卷旧产物
+    return environment
 
 
 def double_shops(registry, directory):
@@ -39,12 +41,13 @@ def double_shops(registry, directory):
     from sqlalchemy import select
     from app.db import SessionLocal
     from app.models import ShopLease, ShopRevision, Space
-    from scripts import build_release_svg as svg
+    from app import config
+    from app.svg_primitives import SVG_NS, path_from_poly, poly_from_path, safe_parse
 
     source = directory / 'coded'
     trees, offsets = {}, {}
     for floor in ('L1', 'B1'):
-        trees[floor] = svg.safe_parse(svg.CODED_DIR / floor / f'{floor}_base_coded.svg')
+        trees[floor] = safe_parse(config.CODED_SVG_DIR / floor / f'{floor}_base_coded.svg')
         root = trees[floor].getroot()
         x, y, width, height = map(float, root.get('viewBox').split())
         offsets[floor] = width + 20
@@ -58,19 +61,19 @@ def double_shops(registry, directory):
             values = {column.key: getattr(shop, column.key) for column in Space.__table__.columns}
             values.update(space_uid=str(uuid.uuid4()), space_code=f'{shop.floor}-SHOP-{800 + index}',
                           leasing_code=f'{shop.floor[0]}{800 + index}',
-                          svg_element_id=shop.svg_element_id + '-Q2',
+                          svg_element_id=f'{shop.floor}-ZONE-{200 + index}',
                           cx_m=float(shop.cx_m) + offsets[shop.floor])
             db.add(Space(**values))
             db.flush()
             db.add(ShopLease(project_id=shop.project_id, space_uid=values['space_uid']))
             db.add(ShopRevision(project_id=shop.project_id, space_uid=values['space_uid']))
             root = trees[shop.floor].getroot()
-            zones = root.find(f'{{{svg.SVG_NS}}}g[@id="layer-zones"]')
+            zones = root.find(f'{{{SVG_NS}}}g[@id="layer-zones"]')
             original = next(el for el in zones.iter() if el.get('id') == shop.svg_element_id)
             clone = deepcopy(original)
             clone.set('id', values['svg_element_id'])
-            polygon = svg.poly_from_path(clone.get('d')).buffer(0)
-            clone.set('d', svg.path_from_poly(translate(polygon, xoff=offsets[shop.floor])))
+            polygon = poly_from_path(clone.get('d')).buffer(0)
+            clone.set('d', path_from_poly(translate(polygon, xoff=offsets[shop.floor])))
             zones.append(clone)
             registry.append({**by_uid[shop.space_uid], **{key: values[key] for key in
                 ('space_uid', 'space_code', 'leasing_code', 'svg_element_id')}})
@@ -78,7 +81,7 @@ def double_shops(registry, directory):
         target = source / floor / f'{floor}_base_coded.svg'
         target.parent.mkdir(parents=True, exist_ok=True)
         tree.write(target, encoding='utf-8')
-    svg.CODED_DIR = source
+    return {floor: source / floor / f'{floor}_base_coded.svg' for floor in trees}
 
 
 def populate_workload():
@@ -118,11 +121,12 @@ def populate_workload():
 
 def prepare(shops=97, load_data=False):
     # Called only in this fresh process after every database/asset setting is overridden.
+    from sqlalchemy import select
     from seed.seed import seed
     from app.db import SessionLocal, engine
-    from app.models import User
+    from app.models import FloorReleasePointer, User
     from app.security import hash_password
-    from scripts import build_release_svg
+    from app.bootstrap_release import bootstrap_floor
     seed(demo=False)
     directory = Path(os.environ['CHOUKAI_DATA_DIR'])
     with SessionLocal.begin() as db:
@@ -134,19 +138,23 @@ def prepare(shops=97, load_data=False):
                         managed_layers=layers, password_hash=password, must_change_password=True,
                         project_id=os.environ['PROJECT_ID'], default_layer='leasing', default_floor='L1'))
     registry = json.loads((directory / 'space_registry.json').read_text(encoding='utf-8'))
+    coded = {}
     if shops == 194:
-        double_shops(registry, directory)
+        coded = double_shops(registry, directory)
         (directory / 'space_registry.json').write_text(json.dumps(registry), encoding='utf-8')
     if load_data:
         populate_workload()
-    build_release_svg.OUT_DIR = Path(os.environ['CHOUKAI_RELEASE_DIR'])
-    build_release_svg.REPORT_DIR = directory / 'svg-reports'
-    for floor in ('L1', 'B1'):
-        if not build_release_svg.build_floor(floor, registry)['passed']:
-            raise RuntimeError('Isolated SVG release gate failed')
+    # 上线转录 = 生产入口脚本的同一条命令。闸不过就让异常冒出去 (返回码非 0),
+    # 不在这里吞掉: 一个"起来了但产物是假的"的夹具比一个起不来的夹具危险得多。
+    with SessionLocal.begin() as db:
+        for floor in ('L1', 'B1'):
+            bootstrap_floor(db, floor, coded_svg=coded.get(floor),
+                            project_id=os.environ['PROJECT_ID'], operator='qualification')
+        revisions = {p.floor: p.artifact_path for p in db.scalars(
+            select(FloorReleasePointer).where(
+                FloorReleasePointer.project_id == os.environ['PROJECT_ID']))}
     return {'database': engine.dialect.name, 'shops': len(registry), 'data_dir': str(directory),
-            'release_dir': os.environ['CHOUKAI_RELEASE_DIR'],
-            'workload': 'populated' if load_data else 'empty'}
+            'revisions': revisions, 'workload': 'populated' if load_data else 'empty'}
 
 
 def main(argv=None):

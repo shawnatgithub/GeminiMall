@@ -59,12 +59,13 @@ docker compose logs -f api
 
 1. Run additive Alembic migrations (`python -m app.migrate`). Legacy schemas are validated before baseline stamping; no reset is performed.
 2. Seed 97 shop identities, templates, catalog/matrix and initial configuration (`python -m seed.seed --no-demo`). Production rejects demo data and requires a valid business configuration file. Existing nonempty configuration and business data are preserved.
-3. Build release SVGs from the persistent registry. `CHOUKAI_RELEASE_DIR` defaults to the API data volume in Compose; reports are stored under `release-reports`. Identity, uniqueness, geometry and size gates must pass. Geometry reconciliation uses drawn area, not an administrator's revised business area.
-4. Start one Uvicorn worker. Production startup rejects an unavailable/old database, wrong migration head, missing business dates, demo configuration, or mismatched SVG/UIDs. The proxy waits for API readiness.
+3. Transcribe the pre-launch releases into immutable revisions (`python -m app.bootstrap_release`). The command is content-addressed and idempotent: with a pointer already in place it reports `already` and writes nothing. Identity, uniqueness, geometry and size gates must pass; a failed gate leaves the pointer and the database untouched and stops startup.
+4. Start one Uvicorn worker. Production startup rejects an unavailable/old database, wrong migration head, missing business dates, demo configuration, or a release pointer whose artifact or adjudications no longer match. The proxy waits for API readiness.
 
-> **为何启动时重建发布 SVG？** `space_uid` 为随机 UUID，前端按 `data-space-uid`
-> 绑定地图图元与业务数据。种子→发布构建在同一入口内顺序执行，确保数据库 uid 与
-> SVG uid 始终一致；重启复用持久化卷时 uid 稳定，重建结果幂等。
+> **为何启动时还要跑一次转录？** 转录把「当前数据库的 uid/编号 ↔ 图上分区」写成一份不可变
+> revision 加生效指针；内容寻址保证重复执行是 no-op，已发布产物一经写入永不修改。重启只做
+> 指针自洽校验（`readiness` 比对 `floor_release_pointers` → `plan_revisions` → 产物 →
+> `space_adjudications`），不再重建任何 SVG，也不会因为多一层楼或少一个铺位拒绝启动。
 
 ### Development-only accounts (first login requires password change)
 
@@ -95,7 +96,7 @@ Production creates only `admin`, using `BOOTSTRAP_ADMIN_PASSWORD`; it does not c
 | `BUSINESS_CONFIG_PATH` | Required host file | Read-only JSON mounted as `BUSINESS_CONFIG_FILE` |
 | `BOOTSTRAP_ADMIN_PASSWORD` | Required for a new production database | At least 12 characters; ignored once users exist |
 | `SEED_DEMO` | `0` | Production forbids demo seeding; local development uses explicit `--demo` |
-| `CHOUKAI_RELEASE_DIR` | API data volume `/release` in Compose | Release assets tied to the current database registry |
+| 发布产物落盘 | `api_data` 卷 `data/revisions/{楼层}/{revision_id}/` | 不可变产物 + 生效指针；已无任何固定发布目录 |
 | `HTTP_PORT` | `8080` | 反向代理对外端口 |
 
 Business configuration JSON must contain `project_name` (nonempty string), `opening_date` (`YYYY-MM-DD`), and `milestones` (nonempty object of named `YYYY-MM-DD` dates). Business owners must supply the real values; no sample dates are production defaults. Existing configured values are not overwritten on restart. A syntactically valid file is not evidence of business approval.
@@ -110,12 +111,12 @@ Session lifetime remains 8 hours; business timezone remains `Asia/Shanghai`.
 
 - **卷**：`db_data`（PostgreSQL 数据）、`api_data`（`space_registry.json` 等）。
 - **日志**：`docker compose logs -f api|proxy|db`。
-- **重启**：`docker compose restart api`（种子幂等，发布 SVG 重建一致）。
+- **重启**：`docker compose restart api`（种子与转录都幂等；已发布产物不会被重建）。
 - Stop with `docker compose down`, which preserves volumes. Never remove production volumes or use seed reset during deployment or recovery.
 - Backup and restore acceptance remains a release gate: daily off-host backups, at least 30 retained sets, RPO ≤24 hours, and demonstrated RTO ≤4 hours.
 - Restore only into a newly created, isolated database/host. Never stream an old dump into a live business database. Verify schema, row counts, immutable UIDs, audits and release assets before a controlled cutover.
 - Rehearse application/schema compatibility on the restored copy. Preserve all writes since the recovery point; an old backup is not a safe application rollback mechanism.
-- Development experiments and restore drills use new isolated databases and separate data/release directories. Keep the business database and its volumes untouched.
+- Development experiments and restore drills use new isolated databases and separate data directories. Keep the business database and its volumes untouched.
 
 ### 导入真实数据
 
@@ -134,7 +135,7 @@ Failed or interrupted jobs are never replayed automatically: upload with a new i
 cd app/backend
 pip install -r requirements.txt
 python -m seed.seed --demo          # Explicit development demo, never production
-python scripts/build_release_svg.py # 发布版 SVG（校验闸）
+python -m app.bootstrap_release   # 上线前发布版转录（幂等，过同一道发布闸）
 python run_server.py --port 8000    # AUTO_SEED=1 时启动亦会自动种子
 
 # 前端（另开终端）
@@ -176,8 +177,8 @@ npm --prefix app/frontend run build
 
 | 现象 | 排查 |
 | --- | --- |
-| Blank map or missing colors | Inspect `docker compose logs api`; verify `/srv/app/backend/data/release/*_release.svg` in the API container matches database UIDs |
-| Release build stops startup | Inspect `/srv/app/backend/data/release-reports/*_release_report.json` in the API container; fix identity/geometry errors before restarting |
+| Blank map or missing colors | Inspect `docker compose logs api`; check `floor_release_pointers` rows and that `/srv/app/backend/data/revisions/<floor>/<revision_id>/<floor>_release.svg` exists in the API container |
+| Startup refuses to become ready | Read the `release` flag of `/api/health/ready`; a pointer whose artifact is missing, whose `data-revision` differs, or whose drawn `(serial, uid)` pairs no longer match `space_adjudications` means the data volume was truncated — republish or restore, never rewrite the file in place |
 | 502 / API 不可达 | `docker compose ps` 确认 api 健康；`depends_on` 已等待 db healthcheck |
 | 登录 401 | 会话过期（8h）或账号停用；重新登录 |
 | 上传 413 | nginx `client_max_body_size 12m`；Excel 须 ≤10MB |
@@ -218,7 +219,7 @@ The optional operations profile uses PostgreSQL 15 clients and restic. It is too
 
 The timer runs twice daily with a 10-minute jitter and catches missed runs after startup. This provides retry margin for the 24-hour RPO requirement. Systemd prevents overlapping scheduled invocations; do not run manual backups concurrently. Monitor the timer and last-success report from a separate host so a powered-off server, broken scheduler, or failed alert hook cannot silently stop protection.
 
-A backup exports one read-only repeatable-read PostgreSQL snapshot, uses it for both the custom-format dump and all-table row-count/content fingerprints, and verifies release SVG identities against the same data. This includes audit history, imports, versions, and immutable shop IDs. Secrets/business values stay in the encrypted archive, not in the status report. Plaintext staging is private container tmpfs and disappears with the one-shot container; reports alone persist. Increase the tmpfs size only after measuring the dump/repository cache requirement.
+A backup exports one read-only repeatable-read PostgreSQL snapshot, uses it for both the custom-format dump and all-table row-count/content fingerprints, and verifies each floor's published release artifact against the `floor_release_pointers` / `space_adjudications` rows read from that same snapshot. This includes audit history, imports, versions, and immutable shop IDs. Secrets/business values stay in the encrypted archive, not in the status report. Plaintext staging is private container tmpfs and disappears with the one-shot container; reports alone persist. Increase the tmpfs size only after measuring the dump/repository cache requirement.
 
 Only a successful upload and repository check can advance last-success evidence. Retention keeps the latest **30 sets per stable host/tag group**, regardless of changing staging paths; fewer than 30 sets is reported as `retention_qualified: false`, never as a passed release gate. Old snapshots are forgotten, but storage pruning is a separate operator maintenance task after repository checking and retention verification. Do not rotate host/project identifiers casually, reduce retention, or prune concurrently with backup/restore jobs.
 
@@ -287,6 +288,6 @@ app/backend/Dockerfile        # API 镜像
 app/backend/docker-entrypoint.sh
 app/frontend/Dockerfile       # 前端构建 + nginx 镜像
 app/frontend/nginx.conf       # SPA + /api 反代
-app/backend/scripts/build_release_svg.py  # 发布版 SVG 构建（校验闸）
+app/backend/app/bootstrap_release.py    # 上线前发布版转录（幂等，过发布闸）
 app/backend/seed/seed.py      # 建库种子
 ```

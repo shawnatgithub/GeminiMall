@@ -8,7 +8,7 @@ services:
     env_file:
       - ${RECOVERY_ENV_FILE:-/etc/choukai/recovery.env}
     environment:
-      RECOVERY_RELEASE_DIR: /release-volume/release
+      RECOVERY_DATA_DIR: /release-volume
       RESTIC_PASSWORD_FILE: /run/recovery/restic-password
       RESTIC_CACHE_DIR: /work/cache
     volumes:

@@ -35,7 +35,6 @@ services:
       SEED_DEMO: "0"
       IMPORT_DISPATCHER: "1"
       CHOUKAI_DATA_DIR: /srv/app/backend/data
-      CHOUKAI_RELEASE_DIR: /srv/app/backend/data/release
     volumes:
       - api_data:/srv/app/backend/data
       - type: bind

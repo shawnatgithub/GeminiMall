@@ -23,7 +23,6 @@ def test_browser_environment_never_inherits_business_database_or_assets(tmp_path
     from qualification_server import isolated_environment
     monkeypatch.setenv('DATABASE_URL', 'postgresql://private/business')
     monkeypatch.setenv('CHOUKAI_DATA_DIR', '/private/business')
-    monkeypatch.setenv('CHOUKAI_RELEASE_DIR', '/private/release')
     monkeypatch.setenv('APP_ENV', 'production')
     monkeypatch.setenv('BUSINESS_CONFIG_FILE', '/private/business.json')
     first = isolated_environment(tmp_path)
@@ -34,9 +33,10 @@ def test_browser_environment_never_inherits_business_database_or_assets(tmp_path
     assert first['AUTO_SEED'] == '0'
     assert first['IMPORT_DISPATCHER'] == '1'
     assert first['PROJECT_ID'] == 'choukai-qualification'
-    for key in ('CHOUKAI_DATA_DIR', 'CHOUKAI_RELEASE_DIR', 'BUSINESS_CONFIG_FILE'):
+    for key in ('CHOUKAI_DATA_DIR', 'BUSINESS_CONFIG_FILE'):
         from pathlib import Path
         assert Path(first[key]).is_relative_to(tmp_path)
+    assert 'CHOUKAI_RELEASE_DIR' not in first          # 变量已退役, 继承到就是 bug
     assert 'private' not in first['DATABASE_URL']
 
 
@@ -56,7 +56,8 @@ def test_browser_fixture_prepares_real_isolated_shops_assets_and_login_gating(tm
     assert report['database'] == 'sqlite' and report['shops'] == 97
     directory = Path(report['data_dir'])
     assert directory.is_relative_to(tmp_path)
-    assert all(Path(report['release_dir'], f'{floor}_release.svg').is_file() for floor in ('L1', 'B1'))
+    assert set(report['revisions']) == {'L1', 'B1'}
+    assert all(Path(path).is_file() for path in report['revisions'].values())
     engine = create_engine(f"sqlite:///{(directory / 'qualification.db').as_posix()}")
     try:
         with engine.connect() as db:
@@ -111,11 +112,15 @@ def test_load_fixture_has_four_layers_and_unique_matching_svg_identity(tmp_path,
             assert db.scalar(text('SELECT count(*) FROM shop_leases')) == shops
             assert db.scalar(text('SELECT count(*) FROM shop_revisions')) == shops
             for floor in ('L1', 'B1'):
-                svg = ET.parse(Path(report['release_dir'], f'{floor}_release.svg'))
+                svg = ET.parse(report['revisions'][floor])
                 paths = [el for el in svg.iter() if 'space' in el.get('class', '').split()]
-                expected = {(row.space_uid, row.svg_element_id) for row in rows if row.floor == floor}
-                assert len(paths) == len(expected)
-                assert {(el.get('data-space-uid'), el.get('id')) for el in paths} == expected
+                expected = {row.space_uid for row in rows if row.floor == floor}
+                drawn = {el.get('data-space-uid') for el in paths if el.get('data-space-uid')}
+                assert drawn == expected               # 转录零悬挂 (§3.2 未落图队列为空)
+                assert all(el.get('id') == f"space-{el.get('data-space-uid')}"
+                           for el in paths if el.get('data-space-uid'))
+                serials = [el.get('data-zone-serial') for el in paths]
+                assert all(serials) and len(set(serials)) == len(serials)
                 assert all(el.get('d', '').endswith(('Z', 'z')) for el in paths)
     finally:
         engine.dispose()
@@ -136,5 +141,6 @@ def test_browser_postgres_fixture_runs_migrations_seed_and_release_gate(tmp_path
     assert result.returncode == 0, result.stderr
     report = json.loads(result.stdout.strip().splitlines()[-1])
     assert report['database'] == 'postgresql' and report['shops'] == 97
-    assert all(Path(report['release_dir'], f'{floor}_release.svg').is_file() for floor in ('L1', 'B1'))
+    assert set(report['revisions']) == {'L1', 'B1'}
+    assert all(Path(path).is_file() for path in report['revisions'].values())
     assert not list(tmp_path.rglob('qualification.db'))

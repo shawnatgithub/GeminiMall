@@ -40,13 +40,6 @@ def test_rejects_hyphen_digit_and_bad_shapes():
         assert not code_contract.valid_space_code(bad), bad
 
 
-def test_release_script_pattern_matches_contract():
-    """发布构建那两份抄写的正则必须与契约同 pattern —— 漂移过一次就会静默拦合法号。"""
-    from scripts import build_release_svg as legacy
-    assert legacy.SPACE_CODE_RE.pattern == code_contract.SPACE_CODE_RE.pattern
-    assert legacy.LEASING_RE.pattern == code_contract.LEASING_RE.pattern
-
-
 def test_lowercase_suffix_survives_the_api(client, admin, db):
     body = {"space_code": "L1-SHOP-140a", "leasing_code": "L140a", "floor": "L1",
             "svg_element_id": "TEST-L1-ZONE-97"}

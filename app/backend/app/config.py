@@ -28,7 +28,6 @@ BUSINESS_TZ = "Asia/Shanghai"           # DATA-05
 
 # 资产路径（PRD 附录 A / §7.2）
 CODED_SVG_DIR = PROJECT_ROOT / "output" / "shop_codes"
-RELEASE_SVG_DIR = Path(os.environ.get("CHOUKAI_RELEASE_DIR", PROJECT_ROOT / "svg" / "release"))
 SPACES_CSV_DIR = PROJECT_ROOT / "data"
 DPGCTJ_XLSX = PROJECT_ROOT / "dont_read_this_fold" / "DPGCTJ.xlsx"
 

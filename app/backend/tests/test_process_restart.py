@@ -25,7 +25,6 @@ def _prepare(tmp_path):
     env.update({
         'DATABASE_URL': f"sqlite:///{(directory / 'qualification.db').as_posix()}",
         'CHOUKAI_DATA_DIR': str(directory),
-        'CHOUKAI_RELEASE_DIR': report['release_dir'],
         'BUSINESS_CONFIG_FILE': str(directory / 'business.json'),
         'PROJECT_ID': 'choukai-qualification',
         'APP_ENV': 'development',

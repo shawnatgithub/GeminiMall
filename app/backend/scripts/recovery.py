@@ -24,6 +24,9 @@ from sqlalchemy.engine import make_url
 
 
 SNAPSHOT_ID = re.compile(r'^[0-9a-f]{64}$')
+SAFE_NAME = re.compile(r'[A-Za-z0-9_.-]+')
+FLOOR_TOKEN = re.compile(r'[BL]\d')
+REVISION_TOKEN = re.compile(r'[0-9a-f]{16}')
 
 
 def validate_repository(repository):
@@ -130,7 +133,9 @@ def verify_bundle(directory):
     if manifest.get('format') != 1 or not manifest.get('database'):
         raise ValueError('Unsupported recovery manifest')
     for name, expected in manifest.get('files', {}).items():
-        if not re.fullmatch(r'[A-Za-z0-9_.-]+', name) or name in {'.', '..'}:
+        parts = str(name).split('/')
+        # 字符类本身匹配 "..", 所以必须逐段拒绝, 不能只判整个名字。
+        if not all(SAFE_NAME.fullmatch(part) and part not in {'.', '..'} for part in parts):
             raise ValueError('Unsafe recovery file path')
         path = directory / name
         if path.is_symlink() or not path.is_file() or file_hash(path) != expected:
@@ -186,36 +191,69 @@ def read_snapshot(engine):
             yield connection, snapshot, as_of
 
 
-def create_bundle(engine, directory, release_directory, application_revision):
+def bundle_key(recorded_path):
+    """API 侧记录的绝对产物路径 → 备份卷内相对键。
+
+    只认 revisions/{floor}/{revision_id}/{floor}_release.svg 这一种形状: 这一段字符串会变成
+    落盘路径与 manifest 键, 是本工具里唯一来自数据库的外部输入, 因此宁可拒绝也不"顺手补全"。
+    """
+    parts = [p for p in str(recorded_path).replace('\\', '/').split('/') if p]
+    if len(parts) < 4 or parts[-4] != 'revisions' or any(p in {'.', '..'} for p in parts):
+        raise ValueError('Release asset path is not revision addressable')
+    floor, revision, name = parts[-3], parts[-2], parts[-1]
+    if not FLOOR_TOKEN.fullmatch(floor) or not REVISION_TOKEN.fullmatch(revision) \
+            or name != f'{floor}_release.svg':
+        raise ValueError('Release asset path is not revision addressable')
+    return '/'.join(parts[-4:])
+
+
+def create_bundle(engine, directory, data_directory, application_revision):
+    """备份 = 快照 dump + 每层当前生效指针所指的产物, 两者按同一次快照校验。"""
     if not application_revision or not application_revision.strip():
         raise ValueError('The deployed application revision is required')
     directory = Path(directory)
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)
     with read_snapshot(engine) as (connection, snapshot, as_of):
-        expected = {tuple(row) for row in connection.execute(text(
-            "SELECT floor, svg_element_id, space_uid FROM spaces WHERE status='active'"))}
-        observed = []
-        for floor in ('L1', 'B1'):
-            name = f'{floor}_release.svg'
-            source = Path(release_directory) / name
-            if source.is_symlink() or source.stat().st_size > 2 * 1024 * 1024:
+        pointers = list(connection.execute(text(
+            "SELECT p.floor, p.revision_id, p.artifact_path FROM floor_release_pointers p "
+            "JOIN plan_revisions r ON r.revision_id = p.revision_id AND r.floor = p.floor "
+            "WHERE r.status = 'published' ORDER BY p.floor")))
+        if not pointers:
+            raise ValueError('No published release revision to back up')
+        keys = []
+        for pointer in pointers:
+            key = bundle_key(pointer.artifact_path)
+            source = Path(data_directory) / key
+            if source.is_symlink() or not source.is_file() or source.stat().st_size > 2 * 1024 * 1024:
                 raise ValueError('Invalid release asset')
             contents = source.read_bytes()
             if b'<!DOCTYPE' in contents.upper() or b'<!ENTITY' in contents.upper():
                 raise ValueError('Invalid release asset')
             root = ET.fromstring(contents)
-            observed.extend((floor, node.get('id'), node.get('data-space-uid'))
-                            for node in root.iter() if 'space' in node.get('class', '').split())
-            (directory / name).write_bytes(contents)
-        if not expected or len(observed) != len(expected) or set(observed) != expected:
-            raise ValueError('Release/database identity mismatch')
+            if root.get('data-release') != '1' or root.get('data-revision') != pointer.revision_id:
+                raise ValueError('Release asset revision stamp mismatch')
+            drawn = [node for node in root.iter() if 'space' in (node.get('class') or '').split()]
+            pairs = {(node.get('data-zone-serial') or node.get('id'), node.get('data-space-uid') or '')
+                     for node in drawn}
+            if len(drawn) != len(pairs):
+                raise ValueError('Release/database identity mismatch')   # 同一配对被画了两遍
+            claimed = {(row.zone_serial, row.space_uid or '') for row in connection.execute(
+                text("SELECT zone_serial, space_uid FROM space_adjudications WHERE revision_id = :r"),
+                {'r': pointer.revision_id}).mappings()}
+            if not pairs or pairs != claimed:
+                raise ValueError('Release/database identity mismatch')
+            target = directory / key
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(contents)
+            keys.append(key)
         fingerprint = database_fingerprint(connection)
         run(['pg_dump', '--format=custom', '--no-password', '--no-owner', '--no-privileges',
              '--snapshot=' + snapshot, '--file', str(directory / 'database.dump')],
             env=postgres_environment(engine.url))
+    files = {'database.dump': file_hash(directory / 'database.dump')}
+    files.update({key: file_hash(directory / key) for key in keys})
     manifest = {'format': 1, 'as_of': as_of, 'application_revision': application_revision,
-                'database': fingerprint, 'files': {name: file_hash(directory / name) for name in
-                ('database.dump', 'L1_release.svg', 'B1_release.svg')}}
+                'database': fingerprint, 'files': files}
     (directory / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     return manifest
 
@@ -298,7 +336,7 @@ def main(argv=None):
             url = postgres_url(os.environ['RECOVERY_DATABASE_URL'])
             engine = create_engine(url)
             try:
-                manifest = create_bundle(engine, directory, os.environ['RECOVERY_RELEASE_DIR'],
+                manifest = create_bundle(engine, directory, os.environ['RECOVERY_DATA_DIR'],
                                          os.environ['RECOVERY_APP_REVISION'])
             finally:
                 engine.dispose()
