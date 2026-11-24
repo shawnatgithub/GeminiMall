@@ -354,7 +354,7 @@ defineExpose({ fitSelection, resetView })
 <style scoped>
 .map-canvas { position: relative; width: 100%; height: 100%; overflow: hidden; background:
   radial-gradient(circle at 50% 40%, var(--md-surface-container-low) 0%, var(--md-surface) 100%); }
-.map-floors { position: absolute; top: 16px; left: 16px; display: flex; gap: 4px; padding: 4px; background: var(--md-surface-container); border-radius: var(--shape-full); box-shadow: var(--elev-2); }
+.map-floors { position: absolute; top: 16px; left: 16px; z-index: 1; display: flex; gap: 4px; padding: 4px; background: var(--md-surface-container); border-radius: var(--shape-full); box-shadow: var(--elev-2); }
 .map-floor { min-width: 48px; height: 36px; padding: 0 16px; border: none; border-radius: var(--shape-full); background: transparent; color: var(--md-on-surface-variant); font-weight: 600; font-size: .875rem; }
 .map-floor.is-active { background: var(--md-primary); color: var(--md-on-primary); }
 .map-toolbar { position: absolute; bottom: 16px; left: 16px; display: flex; flex-direction: column; gap: 2px; padding: 4px; background: var(--md-surface-container); border-radius: var(--shape-lg); box-shadow: var(--elev-2); }
