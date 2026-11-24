@@ -251,3 +251,32 @@ def test_production_does_not_start_with_unqualified_database(ready_release, monk
     with pytest.raises(RuntimeError, match='readiness'):
         with TestClient(main.app):
             pass
+
+
+def test_seed_space_count_is_not_baked_into_the_code(seed_target, monkeypatch, tmp_path):
+    """seed 的空间装载不该记住"97"：楼层集合由 SEED_SPACE_FLOORS 决定，数量只判存在与唯一。"""
+    seed, engine, _ = seed_target
+    csv_dir = tmp_path / 'spaces'
+    csv_dir.mkdir()
+    (csv_dir / 'L1_spaces.csv').write_text(
+        'space_code,leasing_code,level,category,area_m2,cx_m,cy_m,svg_zone_id,code_source\n'
+        'L1-SHOP-101,NL-101,L1,SHOP,362.10,842.49,233.46,L1-ZONE-01,CAD设计编号\n'
+        'L1-SHOP-102,NL-102A,L1,SHOP,120.50,800.00,240.00,L1-ZONE-02,CAD设计编号\n',
+        encoding='utf-8')
+    (csv_dir / 'B1_spaces.csv').write_text(
+        'space_code,leasing_code,level,category,area_m2,cx_m,cy_m,svg_zone_id,code_source\n'
+        'B1-SHOP-01,B1-01,B1,SHOP,1222.22,846.68,235.53,B1-ZONE-01,CAD设计编号\n',
+        encoding='utf-8')
+    for floor in seed.SEED_SPACE_FLOORS:
+        (csv_dir / f'{floor}_shop_mapping.csv').write_text('空间编码,CAD设计编号\n', encoding='utf-8')
+    monkeypatch.setattr(seed, 'SPACES_CSV_DIR', csv_dir)
+
+    seed.seed()
+
+    with Session(engine) as db:
+        rows = db.scalars(select(Space).order_by(Space.space_code)).all()
+    assert [s.space_code for s in rows] == ['B1-SHOP-101', 'L1-SHOP-101', 'L1-SHOP-102']
+    assert [s.leasing_code for s in rows] == ['B101', 'L101', 'L102A']
+    assert {s.floor for s in rows} == set(seed.SEED_SPACE_FLOORS)
+    # svg_element_id 是 bootstrap 唯一会抄走的东西：CSV 的分区序列号原样进库。
+    assert {s.svg_element_id for s in rows} == {'B1-ZONE-01', 'L1-ZONE-01', 'L1-ZONE-02'}

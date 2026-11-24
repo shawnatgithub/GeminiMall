@@ -3,6 +3,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { api } from '@/api/client'
 import { useUiStore } from '@/stores/ui'
+import { FLOORS } from '@/utils/states'
+import MdSelect from '@/components/md/MdSelect.vue'
 import AdminView from './AdminView.vue'
 
 let wrapper
@@ -70,4 +72,19 @@ it('sends exactly the selected recommended versions captured before confirmation
   wrapper.vm.signKeys.push('water')
   confirm(true); await saving; await flushPromises()
   expect(save).toHaveBeenCalledWith({ condition_keys: ['power'], versions: { m1: 3 }, signed_by: 'Alex', reason: null })
+})
+
+it('offers every released floor in the default-floor picker instead of a hardcoded pair', () => {
+  // 默认楼层下拉在 MdDialog 插槽里; VTU 2.6 的 shallowMount 默认不渲染子组件
+  // 的默认插槽 (renderStubDefaultSlot=false), 所以用一个会把插槽渲染出来的 MdDialog 桩单独挂载。
+  const view = shallowMount(AdminView, {
+    global: { stubs: { MdDialog: { props: ['modelValue'], template: '<div><slot /></div>' } } },
+  })
+  const picker = view.findAllComponents(MdSelect).find((c) => c.props('label') === '默认楼层')
+  expect(picker).toBeTruthy()
+  expect(picker.props('options')).toEqual([
+    { value: '', label: '自动' },
+    ...FLOORS.map((f) => ({ value: f, label: f })),
+  ])
+  view.unmount()
 })

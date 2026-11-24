@@ -93,9 +93,13 @@ def normalize_b1(leasing: str, cad_code: str) -> tuple[str, str]:
     return f"B{num}{suffix}", f"B1-SHOP-{num}{suffix}"
 
 
+# 预建铺位只覆盖已交付 CSV 的两层；其余楼层的空间由平面图刷新流程建立（工包 3/4/7）。
+SEED_SPACE_FLOORS = ("L1", "B1")
+
+
 def load_spaces() -> list[dict]:
     out = []
-    for floor in ("L1", "B1"):
+    for floor in SEED_SPACE_FLOORS:
         cad_by_code = {}
         with open(SPACES_CSV_DIR / f"{floor}_shop_mapping.csv", encoding="utf-8-sig") as f:
             for row in csv.DictReader(f):
@@ -113,6 +117,8 @@ def load_spaces() -> list[dict]:
                 out.append({
                     "space_code": code, "leasing_code": leasing, "cad_code": cad,
                     "floor": floor, "area_m2": area, "area_drawn_m2": area,
+                    # svg_element_id 冻结的是上线前那次管线的分区序列号：bootstrap（工包 7）
+                    # 首次转录时把它抄进 revision 当 data-zone-serial，此后不参与任何 join。
                     "svg_element_id": row["svg_zone_id"],
                     "svg_file": f"{floor}_release.svg",
                     "cx_m": float(row["cx_m"]), "cy_m": float(row["cy_m"]),
@@ -136,7 +142,7 @@ def seed(reset: bool = False, demo: bool = False) -> dict:
         if db.query(Space).count() == 0:
             spaces = load_spaces()
             codes = [s["space_code"] for s in spaces]
-            assert len(codes) == len(set(codes)) == 97, f"空间数/唯一性异常: {len(codes)}"
+            assert len(set(codes)) == len(codes) > 0, f"空间数/唯一性异常: {len(codes)}"
             for s in spaces:
                 db.add(Space(**s, name=s["leasing_code"], project_id=PROJECT_ID,
                              status="active", updated_by="seed"))

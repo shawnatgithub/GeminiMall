@@ -5,7 +5,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { api } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
-import { ROLE_META, LAYER_META, LAYER_ORDER, BUSINESS_FORMATS } from '@/utils/states'
+import { ROLE_META, LAYER_META, LAYER_ORDER, BUSINESS_FORMATS, FLOORS } from '@/utils/states'
 import { fmtDateTime } from '@/utils/format'
 import AppHeader from '@/components/AppHeader.vue'
 import MdIcon from '@/components/md/MdIcon.vue'
@@ -435,7 +435,7 @@ onMounted(() => loadUsers())
         </div>
         <div class="form-row">
           <MdSelect v-model="uForm.default_layer" label="默认图层" :options="[{ value: '', label: '自动' }, ...LAYER_OPTS]" />
-          <MdSelect v-model="uForm.default_floor" label="默认楼层" :options="[{ value: '', label: 'L1' }, { value: 'L1', label: 'L1' }, { value: 'B1', label: 'B1' }]" />
+          <MdSelect v-model="uForm.default_floor" label="默认楼层" :options="[{ value: '', label: '自动' }, ...FLOORS.map((f) => ({ value: f, label: f }))]" />
         </div>
         <MdTextField v-if="!editingUser" v-model="uForm.password" label="初始密码（≥8 位，首登须改）" leading-icon="key" type="password" />
         <MdTextField v-else v-model="uForm.reset_password" label="重置密码（留空不改）" leading-icon="key" type="password" />

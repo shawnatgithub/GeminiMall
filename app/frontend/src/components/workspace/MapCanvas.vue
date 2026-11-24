@@ -319,9 +319,14 @@ defineExpose({ fitSelection, resetView })
       <MdIconButton :icon="isFullscreen ? 'fullscreen_exit' : 'fullscreen'" title="全屏" @click="toggleFullscreen" />
     </div>
 
-    <!-- 加载/错误态 -->
+    <!-- 加载/待发布/错误态 -->
     <div v-if="map.svgStatus === 'loading'" class="map-overlay">
       <MdIcon name="progress" :size="40" spin />
+    </div>
+    <div v-else-if="map.svgPending" class="map-overlay">
+      <MdIcon name="layers" :size="40" />
+      <p class="type-body">该楼层尚无生效底图</p>
+      <p class="type-label-sm" style="color:var(--md-on-surface-variant);">上传新版平面图并完成编号确认后即可发布</p>
     </div>
     <div v-else-if="map.svgStatus === 'error'" class="map-overlay map-overlay--error">
       <MdIcon name="error" :size="40" />

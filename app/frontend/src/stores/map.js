@@ -62,12 +62,16 @@ export const useMapStore = defineStore('map', {
       const avg = red.length ? red.reduce((a, i) => a + i.overdue_days, 0) / red.length : 0
       return { count: sel.length, area, completion: sel.length ? done / sel.length : 0, avgOverdue: avg }
     },
+    /* 底图待发布：Task 11 起 SVG_NOT_FOUND 表示"这个楼层还没有生效版"，
+       L2–L5 首刷前是常态而不是故障，所以它有自己的展示分支而不是混进 error。 */
+    svgPending: (s) => s.svgStatus === 'error' && s.svgError?.code === 'SVG_NOT_FOUND',
   },
   actions: {
     async init(layer, floor) {
       this.layer = layer || this.layer
       this.floor = floor || this.floor
-      await Promise.all([this.loadMap(), this.loadSvg(this.floor)])
+      // 底图缺失由 svgPending 呈现，不能让它打断整层切换（调用方是模板里的 @click，没有 catch）。
+      await Promise.all([this.loadMap(), this.loadSvg(this.floor).catch(() => null)])
     },
     async setLayer(layer) {
       if (this.layer === layer) return
@@ -80,7 +84,8 @@ export const useMapStore = defineStore('map', {
       if (this.floor === floor) return
       this.floor = floor
       this.clearSelection()
-      await Promise.all([this.loadMap(), this.loadSvg(floor)])
+      // 底图缺失由 svgPending 呈现，不能让它打断楼层切换（模板 @click 无 catch）。
+      await Promise.all([this.loadMap(), this.loadSvg(floor).catch(() => null)])
     },
     async loadMap() {
       const seq = ++this._reqSeq
