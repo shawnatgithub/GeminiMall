@@ -74,7 +74,9 @@
 
 包内容沿用 `run_level.py --dry-run` 沙箱（已自包含）：`{楼层}_base.svg`、`convert_report.json`、`zones_mapping.csv`、`mapping/{楼层}_shop_mapping.csv`（含人工修改列）、`mapping/{楼层}_spaces.csv`、`mapping/{楼层}_base_coded.svg`、`mapping/shop_codes_preview.html`、`1_probe.txt … 5_drift.txt`。新增 `revision.json`：源 DXF 文件名 + sha256 + 出图日期 + 跑管线的人 + 包内各文件 hash。
 
-落盘 `DATA_DIR/revisions/{楼层}/{revision_id}/`。依据 [docker-compose.yml#L37-L40](file:///d:/Codex/ChoukaiManager/docker-compose.yml#L37-L40)，`DATA_DIR` 即 `api_data` 具名 volume，`choukai-backup.service` 已覆盖，零新增基建；`.dockerignore` 已排除 `app/backend/data`，不会被烤进镜像。
+落盘 `DATA_DIR/revisions/{楼层}/{revision_id}/`。依据 [docker-compose.yml#L37-L40](file:///d:/Codex/ChoukaiManager/docker-compose.yml#L37-L40)，`DATA_DIR` 即 `api_data` 具名 volume；`.dockerignore` 已排除 `app/backend/data`，不会被烤进镜像。
+
+> **备份覆盖修正（全分支终审）**：先前此处断言「`choukai-backup.service` 已覆盖 [整卷]，零新增基建」经代码核对为**误**。`create_bundle` 只快照 `database.dump` + 每层**当前生效指针**所指产物，`upload_bundle` restic 的是这个 bundle 目录，**不含整卷 `revisions/`**。灾后恢复因此能复原线上底图，但 `superseded` 版本（§5 取舍 2 的回滚通道，`PUBLISHABLE_STATES` 含 `superseded`）的 `package.zip`/旧产物不在快照内——发布经 `package_of` 读旧包字节，整卷丢失后回滚会撞 `PACKAGE_LOST`。把「回滚宇宙」纳入备份是 DR 工包的决策（restic 整卷 `api_data`，或把每个 `{published,superseded}` 包并入 bundle），需先定历史保留策略并做真机 restic 演练；§8 工作包 1–8 未含此工包，**列为已识别的待办缺口，不在本 Plan 里臆测实现**。
 
 **不可变产物 + 指针**：`revisions/` 下包一经上传永不修改；`floor_release_pointers(floor, revision_id, published_at)` 记录当前生效版。`/api/map/svg/{floor}` 按指针读文件，不再拼固定文件名。
 
