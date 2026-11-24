@@ -32,6 +32,7 @@ export const useMapStore = defineStore('map', {
     rightCollapsed: false,
     leftCollapsed: false,
     _reqSeq: 0,
+    _svgGen: {},             // floor -> loadSvg 代次，用于丢弃被后续加载/发布取代的过期响应
   }),
   getters: {
     formats: (s) => [...new Set(s.items.map((i) => i.business_format).filter(Boolean))].sort(),
@@ -120,22 +121,24 @@ export const useMapStore = defineStore('map', {
       this.multiUids = this.multiUids.filter(uid => uids.has(uid))
     },
     async loadSvg(floor) {
+      const isActive = () => floor === this.floor
       if (this.svgCache[floor]) {
         // 回到一个已缓存楼层时不能留着上一个楼层的 pending/error 状态，否则 overlay 会盖住有效底图。
-        this.svgStatus = 'ready'
-        this.svgError = null
+        if (isActive()) { this.svgStatus = 'ready'; this.svgError = null }
         return this.svgCache[floor]
       }
-      this.svgStatus = 'loading'
-      this.svgError = null
+      // 每次进入递增该楼层代次；已过期（被更新加载或发布取代）的响应/错误不得再改缓存与全局状态。
+      const gen = (this._svgGen[floor] = (this._svgGen[floor] || 0) + 1)
+      if (isActive()) { this.svgStatus = 'loading'; this.svgError = null }
       try {
         const text = await api.mapSvg(floor)
+        if (gen !== this._svgGen[floor]) return this.svgCache[floor]   // 过期成功：保留更新者的结果
         this.svgCache[floor] = text
-        this.svgStatus = 'ready'
+        if (isActive()) { this.svgStatus = 'ready'; this.svgError = null }
         return text
       } catch (e) {
-        this.svgError = e
-        this.svgStatus = 'error'
+        if (gen !== this._svgGen[floor]) throw e                        // 过期失败：不碰全局状态
+        if (isActive()) { this.svgError = e; this.svgStatus = 'error' }
         throw e
       }
     },
@@ -148,6 +151,8 @@ export const useMapStore = defineStore('map', {
        不丢缓存就会永远显示旧几何（Task 9 的 plan_revision_published 事件消费端）。 */
     async onReleasePublished(floor) {
       if (!floor) return
+      // 递增代次以作废该楼层所有已在途的发布前加载，再丢缓存；否则旧响应回来后会把旧几何重新写回缓存。
+      this._svgGen[floor] = (this._svgGen[floor] || 0) + 1
       delete this.svgCache[floor]
       if (floor === this.floor) await this.loadSvg(floor).catch(() => null)
     },
