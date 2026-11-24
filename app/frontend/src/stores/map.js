@@ -120,7 +120,12 @@ export const useMapStore = defineStore('map', {
       this.multiUids = this.multiUids.filter(uid => uids.has(uid))
     },
     async loadSvg(floor) {
-      if (this.svgCache[floor]) return this.svgCache[floor]
+      if (this.svgCache[floor]) {
+        // 回到一个已缓存楼层时不能留着上一个楼层的 pending/error 状态，否则 overlay 会盖住有效底图。
+        this.svgStatus = 'ready'
+        this.svgError = null
+        return this.svgCache[floor]
+      }
       this.svgStatus = 'loading'
       this.svgError = null
       try {
@@ -138,6 +143,13 @@ export const useMapStore = defineStore('map', {
     async refresh() {
       this.mapStatus = 'stale'
       await this.loadMap()
+    },
+    /* 发布新生效版后失效该楼层的 svg 缓存：缓存 key 只有楼层没有 revision，
+       不丢缓存就会永远显示旧几何（Task 9 的 plan_revision_published 事件消费端）。 */
+    async onReleasePublished(floor) {
+      if (!floor) return
+      delete this.svgCache[floor]
+      if (floor === this.floor) await this.loadSvg(floor).catch(() => null)
     },
     select(uid, { additive = false, range = false } = {}) {
       if (range && this.selectedUid) {

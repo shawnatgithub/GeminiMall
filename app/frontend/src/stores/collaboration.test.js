@@ -176,3 +176,13 @@ it('revalidates authentication and stops replay when the server requests it', as
   expect(revalidate).toHaveBeenCalledOnce()
   await vi.advanceTimersByTimeAsync(5000); expect(streams).toHaveLength(1)
 })
+
+it('reloads the map svg when a floor release is published', async () => {
+  vi.spyOn(api, 'mapSvg').mockResolvedValue('<svg data-release="1"/>')
+  sync.start(); await settle()
+  const published = vi.spyOn(map, 'onReleasePublished')
+  send(0, 'change', { cursor: 11, kind: 'plan_revision_published', payload: { floor: 'L1' } }, 11)
+  await settle()
+  expect(published).toHaveBeenCalledWith('L1')
+  expect(sync.cursor).toBe(11)
+})

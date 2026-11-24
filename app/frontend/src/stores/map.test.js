@@ -46,4 +46,45 @@ describe('map.svgPending', () => {
     await expect(map.init('tc', 'L3')).resolves.toBeUndefined()
     expect(map.mapStatus).toBe('ready')
   })
+
+  it('clears the pending state when switching back to a floor whose svg is cached', async () => {
+    // L1(ready) → L2(pending) → L1: cache hit must not leave L1 covered by L2's pending error.
+    map.svgCache.L1 = '<svg data-release="1"/>'
+    map.svgStatus = 'error'
+    map.svgError = notFound()
+    await expect(map.loadSvg('L1')).resolves.toBe('<svg data-release="1"/>')
+    expect(map.svgStatus).toBe('ready')
+    expect(map.svgPending).toBe(false)
+  })
+})
+
+describe('map.onReleasePublished', () => {
+  it('drops a published active floor\'s cached svg and refetches it', async () => {
+    map.floor = 'L1'
+    map.svgCache.L1 = '<svg data-release="1"/>'
+    const svg = vi.spyOn(api, 'mapSvg').mockResolvedValue('<svg data-release="2"/>')
+    await map.onReleasePublished('L1')
+    expect(svg).toHaveBeenCalledWith('L1')
+    expect(map.svgCache.L1).toBe('<svg data-release="2"/>')
+    expect(map.svgStatus).toBe('ready')
+  })
+
+  it('invalidates a non-active published floor without refetching', async () => {
+    map.floor = 'L1'
+    map.svgCache.L2 = '<svg/>'
+    const svg = vi.spyOn(api, 'mapSvg')
+    await map.onReleasePublished('L2')
+    expect(map.svgCache.L2).toBeUndefined()
+    expect(svg).not.toHaveBeenCalled()
+  })
+
+  it('turns a pending active floor ready once its first release lands', async () => {
+    map.floor = 'L2'
+    map.svgStatus = 'error'
+    map.svgError = notFound()
+    vi.spyOn(api, 'mapSvg').mockResolvedValue('<svg data-release="1"/>')
+    await map.onReleasePublished('L2')
+    expect(map.svgPending).toBe(false)
+    expect(map.svgStatus).toBe('ready')
+  })
 })

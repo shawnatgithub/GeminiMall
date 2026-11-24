@@ -92,6 +92,8 @@ export const useCollaborationStore = defineStore('collaboration', {
                 delete this.leases[uid]
                 this.revisions[uid] = Math.max(this.revisions[uid] || 0, event.revision || 0)
               } else this.epoch++
+              // 楼层发布事件没有 space_uid, 但必须丢掉那个楼层的 svg 缓存, 否则旧几何常驻。
+              if (event.kind === 'plan_revision_published') map.onReleasePublished(event.payload?.floor)
               refresh()
               if (event.kind === 'permissions_changed') await revalidate?.()
             }
