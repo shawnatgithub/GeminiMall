@@ -1,5 +1,6 @@
 """Database, schema, business configuration and immutable SVG identity gates."""
 import logging
+from pathlib import Path
 
 from alembic.runtime.migration import MigrationContext
 from sqlalchemy import select, text
@@ -7,36 +8,77 @@ from sqlalchemy.orm import Session
 
 from . import config
 from .business_config import validate_business_config
-from .config import PROJECT_ID, RELEASE_SVG_DIR
+from .config import PROJECT_ID
 from .db import engine
 from .migrate import HEAD
-from .models import ProjectConfig, Space
-from scripts.build_release_svg import safe_parse
+from .models import (FloorReleasePointer, PlanRevision, ProjectConfig, Space,  # noqa: F401
+                     SpaceAdjudication)
+from .svg_primitives import safe_parse
 
 log = logging.getLogger('choukai.readiness')
 
+MAX_ARTIFACT_BYTES = 2 * 1024 * 1024
 
-def release_matches(db):
-    shops = db.scalars(select(Space).where(Space.project_id == PROJECT_ID,
-                                           Space.status == 'active')).all()
-    if len(shops) != 97 or {s.floor for s in shops} != {'L1', 'B1'}:
+
+def _artifact_matches(db, revision, artifact: Path) -> bool:
+    """一个指针所指的产物, 必须与它自己那一版的裁决行完全自洽。"""
+    if not artifact.is_file() or artifact.stat().st_size > MAX_ARTIFACT_BYTES:
         return False
-    expected = {(s.floor, s.svg_element_id, s.space_uid) for s in shops}
-    observed = []
-    for floor in ('L1', 'B1'):
-        path = RELEASE_SVG_DIR / f'{floor}_release.svg'
-        if not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:
+    root = safe_parse(artifact).getroot()
+    if root.get('data-release') != '1' or root.get('data-revision') != revision.revision_id:
+        return False
+    rows = db.scalars(select(SpaceAdjudication)
+                      .where(SpaceAdjudication.revision_id == revision.revision_id)).all()
+    if not rows:                                   # 没有裁决行的"发布版"不是证据
+        return False
+    serials = {r.zone_serial for r in rows}
+    claimed = {r.zone_serial: r.space_uid for r in rows if r.space_uid}
+    drawn, uids = set(), set()
+    for element in root.iter():
+        if 'space' not in (element.get('class') or '').split():
+            continue
+        serial = element.get('data-zone-serial') or ''
+        uid = element.get('data-space-uid')
+        if serial not in serials or serial in drawn:
+            return False                            # 画了裁决表没有的分区 / 画了两遍
+        if element.get('id') != (f'space-{uid}' if uid else serial):
+            return False                            # id 必须由 uid 派生 (决策 3)
+        if uid and claimed.get(serial) != uid:
+            return False                            # 等数换号就在这一步被抓住
+        drawn.add(serial)
+        if uid:
+            uids.add(uid)
+    if drawn != serials or uids != set(claimed.values()):
+        return False
+    for uid in uids:
+        shop = db.get(Space, uid)
+        if shop is None or shop.project_id != PROJECT_ID or shop.floor != revision.floor:
+            return False                            # 被认领的铺位不能凭空消失或换层
+    return True
+
+
+def release_matches(db) -> bool:
+    """按生效指针对账, 不写死铺位数也不写死楼层集合 (spec §5 表第 1 行)。
+
+    旧实现把"active 空间 == 97"和"楼层 == {L1, B1}"当契约, 于是多一层楼或少一个
+    铺位都会拒绝起服务 —— 而那两条正是本计划要解锁的事。现在对账的是一条链:
+    指针 → published revision → 磁盘产物 → 该 revision 的裁决行。
+    "每个 active 铺位都在图上"不在这里判: 那是 Task 8 confirm 闸的职责, §3.2 允许
+    未落图队列存在, readiness 重复该判据会把一个待处理铺位升级成停机事故。
+    """
+    pointers = db.scalars(select(FloorReleasePointer)
+                          .where(FloorReleasePointer.project_id == PROJECT_ID)).all()
+    if not pointers:
+        # 生产: 一块生效版都没有 ⇒ 数据卷被截断 (新卷 / 卷名改动 / 演练后没挂回来)。
+        # 开发: 合法空库, L2–L5 首次建库前本来就没有生效版。
+        return not config.PRODUCTION
+    for pointer in pointers:
+        revision = db.get(PlanRevision, pointer.revision_id)
+        if revision is None or revision.status != 'published' or revision.floor != pointer.floor:
             return False
-        root = safe_parse(path).getroot()
-        if root.get('data-release') != '1':
+        if not _artifact_matches(db, revision, Path(pointer.artifact_path)):
             return False
-        for element in root.iter():
-            if 'space' in element.get('class', '').split():
-                observed.append((floor, element.get('id'), element.get('data-space-uid')))
-    return (len(observed) == len(expected) == len(shops)
-            and len({uid for _, _, uid in observed}) == len(observed)
-            and len({(floor, eid) for floor, eid, _ in observed}) == len(observed)
-            and set(observed) == expected)
+    return True
 
 
 def check_readiness():
@@ -65,7 +107,7 @@ def check_readiness():
                     pass
                 try:
                     checks['release'] = release_matches(db)
-                except (OSError, ValueError):
+                except (OSError, ValueError, SyntaxError):
                     pass
     except Exception:
         # Unauthenticated health responses must never disclose connection strings,

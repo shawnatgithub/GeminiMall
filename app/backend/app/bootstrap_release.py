@@ -158,12 +158,15 @@ def main(argv: list[str] | None = None) -> int:
     """每层一个事务。闸不过 ⇒ 不 commit 且返回 1 —— 入口脚本 `set -e` 会因此挡住启动,
     与今天 `build_release_svg` 闸不过就 exit 1 完全同构 (取舍 4)。"""
     ap = argparse.ArgumentParser(description="把上线前既有发布版转录为 revision + 指针 (幂等)")
-    ap.add_argument("--floor", nargs="+", default=list(FLOORS))
+    # 重复 `--floor L1 --floor B1` 必须逐次累积: nargs="+" 配默认 store 动作会让后一个
+    # --floor 覆盖前一个, 只转录最后一层。action="extend" + default=None 两种写法都吃:
+    # `--floor A B` 与 `--floor A --floor B`; 都不给时回退 FLOORS。
+    ap.add_argument("--floor", nargs="+", action="extend", default=None)
     ap.add_argument("--operator", default="bootstrap")
     args = ap.parse_args(argv)
     from .db import SessionLocal
     ok = True
-    for floor in args.floor:
+    for floor in (args.floor or list(FLOORS)):
         with SessionLocal() as db:
             try:
                 out = bootstrap_floor(db, floor, operator=args.operator)

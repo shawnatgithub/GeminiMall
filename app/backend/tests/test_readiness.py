@@ -1,6 +1,7 @@
 """Fail-closed deployment checks using disposable data and release assets."""
 from importlib import import_module
 import json
+from pathlib import Path
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -9,7 +10,10 @@ from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app import config, main
-from app.models import NodeInstance, ProjectConfig, Space
+from app.models import FloorReleasePointer, NodeInstance, PlanRevision, ProjectConfig, Space
+from app.svg_primitives import SVG_NS
+
+ET.register_namespace('', SVG_NS)
 
 
 @pytest.fixture
@@ -117,7 +121,13 @@ def test_auto_seed_failure_prevents_application_startup(monkeypatch):
 
 @pytest.fixture
 def ready_release(seed_target, monkeypatch):
-    from app import readiness
+    """真跑一次上线转录得到指针 + 真产物: 夹具不再手捏"看着像"的 SVG。
+
+    返回的第三个值是 {floor: 产物绝对路径}, 故障用例要改写的就是这些文件;
+    readiness 只读指针里记录的路径, 所以夹具不需要再 patch 任何目录常量。
+    """
+    from app import readiness, releases
+    from app.bootstrap_release import bootstrap_floor
     seed, engine, directory = seed_target
     seed.seed(demo=False)
     with Session(engine) as db:
@@ -125,16 +135,19 @@ def ready_release(seed_target, monkeypatch):
                            'project_name': 'Test Project'}.items():
             db.get(ProjectConfig, (config.PROJECT_ID, key)).value = value
         db.commit()
+    monkeypatch.setattr(releases, 'STORAGE_ROOT', directory / 'revisions')
+    with Session(engine) as db:
         for floor in ('L1', 'B1'):
-            root = ET.Element('svg', {'data-release': '1'})
-            zones = ET.SubElement(root, 'g', {'id': 'layer-zones'})
-            for shop in db.scalars(select(Space).where(Space.floor == floor)):
-                ET.SubElement(zones, 'path', {'class': 'space', 'id': shop.svg_element_id,
-                                            'data-space-uid': shop.space_uid})
-            ET.ElementTree(root).write(directory / f'{floor}_release.svg', encoding='utf-8')
+            out = bootstrap_floor(db, floor)
+            # 上线输入必须零悬挂: 图上每个分区都有铺位, 每个铺位都在图上 (§3.2)
+            assert out['claimed'] == out['zone_count'] > 0, out
+            assert out['not_on_plan'] == 0 and out['unplaced_spaces'] == 0, out
+        db.commit()
+        paths = {p.floor: Path(p.artifact_path)
+                 for p in db.scalars(select(FloorReleasePointer))}
     monkeypatch.setattr(readiness, 'engine', engine)
-    monkeypatch.setattr(readiness, 'RELEASE_SVG_DIR', directory)
-    return readiness, engine, directory
+    assert set(paths) == {'L1', 'B1'}
+    return readiness, engine, paths
 
 
 def test_readiness_accepts_consistent_release_and_keeps_liveness_separate(ready_release):
@@ -150,21 +163,30 @@ def test_readiness_accepts_consistent_release_and_keeps_liveness_separate(ready_
         assert client.get('/api/health/ready').status_code == 503
 
 
-@pytest.mark.parametrize('fault', ['uid', 'duplicate', 'missing', 'migration', 'business', 'database'])
+@pytest.mark.parametrize('fault', ['uid', 'duplicate', 'deleted_zone', 'missing_file',
+                                   'revision_attr', 'status', 'migration', 'business', 'database'])
 def test_readiness_rejects_corruption_without_leaking_details(ready_release, fault):
-    readiness, engine, directory = ready_release
-    if fault in ('uid', 'duplicate', 'missing'):
-        path = directory / 'L1_release.svg'
-        if fault == 'missing':
-            path.rename(directory / 'withheld.svg')
-        else:
-            tree = ET.parse(path)
-            zones = tree.getroot().find('g')
-            if fault == 'uid':
-                zones[0].set('data-space-uid', 'mismatched-secret-uid')
-            else:
-                zones.append(ET.fromstring(ET.tostring(zones[0])))
-            tree.write(path, encoding='utf-8')
+    readiness, engine, paths = ready_release
+    if fault in ('uid', 'duplicate', 'deleted_zone', 'revision_attr'):
+        path = paths['L1']
+        root = ET.parse(path).getroot()
+        zones = root.find(f'{{{SVG_NS}}}g[@id="layer-zones"]')
+        if fault == 'uid':                      # 等数换号: uid 挂到了别的分区上
+            zones[0].set('data-space-uid', 'mismatched-secret-uid')
+        elif fault == 'duplicate':              # 同一个分区被画了两遍
+            zones.append(ET.fromstring(ET.tostring(zones[0])))
+        elif fault == 'deleted_zone':           # 图上少一个分区, 裁决行还挂着
+            zones.remove(zones[0])
+        else:                                   # 产物自称是另一个 revision
+            root.set('data-revision', 'f' * 16)
+        ET.ElementTree(root).write(path, encoding='utf-8')
+    elif fault == 'missing_file':
+        paths['L1'].rename(paths['L1'].with_name('withheld.svg'))
+    elif fault == 'status':                     # 指针回滚到一个非 published 的版本
+        with Session(engine) as db:
+            rid = db.get(FloorReleasePointer, (config.PROJECT_ID, 'L1')).revision_id
+            db.get(PlanRevision, rid).status = 'confirmed'
+            db.commit()
     elif fault == 'migration':
         with engine.begin() as conn:
             conn.execute(text("UPDATE alembic_version SET version_num='0001'"))
@@ -181,38 +203,47 @@ def test_readiness_rejects_corruption_without_leaking_details(ready_release, fau
         assert client.get('/api/health/live').status_code == 200
         response = client.get('/api/health/ready')
         assert response.status_code == 503, response.text
-        assert 'secret' not in response.text
-        expected = {'uid': 'release', 'duplicate': 'release', 'missing': 'release',
-                    'migration': 'migrations', 'business': 'business_config', 'database': 'database'}[fault]
+        assert 'secret' not in response.text and 'withheld' not in response.text
+        expected = {'uid': 'release', 'duplicate': 'release', 'deleted_zone': 'release',
+                    'missing_file': 'release', 'revision_attr': 'release', 'status': 'release',
+                    'migration': 'migrations', 'business': 'business_config',
+                    'database': 'database'}[fault]
         assert response.json()['checks'][expected] is False
 
 
-def test_release_build_uses_isolated_registry_and_drawn_area(seed_target):
+def test_bootstrap_command_publishes_the_shipped_inputs(seed_target):
+    """入口脚本第 2 步的真产物: 仓库里的 CSV + coded SVG 必须过闸, 且让 readiness 变绿。"""
     import os
     import subprocess
     import sys
     from pathlib import Path
+    from app import readiness
     seed, engine, directory = seed_target
-    seed.seed()
+    seed.seed(demo=False)
+    environment = {**os.environ, 'DATABASE_URL': f"sqlite:///{(directory / 'readiness.db').as_posix()}",
+                   'CHOUKAI_DATA_DIR': str(directory), 'AUTO_SEED': '0', 'SEED_DEMO': '0',
+                   'APP_ENV': 'development', 'PYTHONDONTWRITEBYTECODE': '1'}
+    argv = [sys.executable, '-B', '-m', 'app.bootstrap_release', '--floor', 'L1', '--floor', 'B1']
+
+    def run_bootstrap():
+        return subprocess.run(argv, cwd=str(Path(__file__).resolve().parents[1]),
+                              env=environment, capture_output=True, text=True, timeout=180)
+
+    first = run_bootstrap()
+    assert first.returncode == 0, first.stdout + first.stderr
+    rows = [json.loads(line) for line in first.stdout.splitlines() if line.startswith('{')]
+    assert [row['floor'] for row in rows] == ['L1', 'B1']
+    assert all(row['already'] is False and row['not_on_plan'] == 0
+               and row['unplaced_spaces'] == 0 and row['claimed'] == row['zone_count'] > 0
+               for row in rows), rows
     with Session(engine) as db:
-        shop = db.scalar(select(Space))
-        shop.area_m2 = 90000
-        db.commit()
-    seed.seed()
-    environment = {**os.environ, 'CHOUKAI_DATA_DIR': str(directory),
-                   'CHOUKAI_RELEASE_DIR': str(directory / 'release')}
-    script = Path(__file__).resolve().parents[1] / 'scripts' / 'build_release_svg.py'
-    result = subprocess.run([sys.executable, '-B', str(script), '--report-dir', str(directory / 'reports')],
-                            env=environment, capture_output=True, text=True, timeout=30)
-    assert result.returncode == 0, result.stdout + result.stderr
+        assert readiness.release_matches(db) is True
+    second = run_bootstrap()
+    assert second.returncode == 0, second.stdout + second.stderr
+    assert all(json.loads(line)['already'] for line in second.stdout.splitlines()
+               if line.startswith('{'))
     with Session(engine) as db:
-        expected = {s.space_uid for s in db.scalars(select(Space))}
-    found = set()
-    for floor in ('L1', 'B1'):
-        root = ET.parse(directory / 'release' / f'{floor}_release.svg').getroot()
-        found.update(el.get('data-space-uid') for el in root.iter() if el.get('data-space-uid'))
-        assert json.loads((directory / 'reports' / f'{floor}_release_report.json').read_text())['passed']
-    assert found == expected and len(found) == 97
+        assert len(db.scalars(select(PlanRevision)).all()) == 2   # 内容寻址 ⇒ 重跑不增行
 
 
 def test_production_does_not_start_with_unqualified_database(ready_release, monkeypatch):

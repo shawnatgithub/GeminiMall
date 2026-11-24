@@ -835,3 +835,20 @@ def test_missing_ledger_area_publishes_as_unverified(client, admin, rev_env):
     r = publish(client, admin, rid)
     assert r.status_code == 200, r.text
     assert r.json()["report"]["area_unverified"] == 1 and r.json()["report"]["errors"] == []
+
+
+def test_map_svg_is_served_from_the_pointer(client, admin, rev_env):
+    """Task 11: 同一个 URL 现在按指针读文件, 不再拼固定文件名。"""
+    rid, uid = confirmed_revision(client, admin)
+    assert publish(client, admin, rid).status_code == 200
+    served = client.get('/api/map/svg/L3', headers=admin)
+    assert served.status_code == 200, served.text
+    assert served.headers['content-type'].startswith('image/svg+xml')
+    assert f'id="space-{uid}"' in served.text and f'data-revision="{rid}"' in served.text
+
+    absent = client.get('/api/map/svg/L4', headers=admin)
+    assert absent.status_code == 404 and absent.json()['code'] == 'SVG_NOT_FOUND'
+    # 指针还在、文件已丢 ⇒ 同一个 404, 绝不回退到某个固定目录里的旧产物
+    releases.artifact_file('L3', rid).unlink()
+    dropped = client.get('/api/map/svg/L3', headers=admin)
+    assert dropped.status_code == 404 and dropped.json()['code'] == 'SVG_NOT_FOUND'

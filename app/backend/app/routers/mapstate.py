@@ -11,10 +11,10 @@ from fastapi.responses import Response
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from .. import state as st
+from .. import releases, state as st
 from ..common import space_dict
 from ..collaboration import lock_project_resource, publish_event
-from ..config import BUSINESS_TZ, PROJECT_ID, RELEASE_SVG_DIR
+from ..config import BUSINESS_TZ, PROJECT_ID
 from ..db import SessionLocal, get_db
 from ..models import (CheckpointRule, EventCursor, Layer, NodeInstance, NodeTemplate,
                       ProjectConfig, ProjectResource, RectificationIssue, Space, SpaceCondition)
@@ -100,11 +100,16 @@ def map_state(layer: str = Query(...), floor: str | None = Query(None),
 
 
 @router.get("/map/svg/{floor}")
-def map_svg(floor: str, user=Depends(current_user)):
-    path = RELEASE_SVG_DIR / f"{floor}_release.svg"
-    if floor not in ("L1", "B1") or not path.exists():
+def map_svg(floor: str, user=Depends(current_user), db: Session = Depends(get_db)):
+    """按当前生效指针分发 (spec §2): 没有生效版 ⇒ 404 SVG_NOT_FOUND。
+
+    路径不是拼出来的: `floor` 只用来查指针行, 真正读的是指针里记录的那个绝对路径,
+    所以这里不需要旧的 `floor not in ("L1","B1")` 白名单, 用户输入也进不了文件系统。
+    """
+    path = releases.current_artifact(db, user.project_id, floor)
+    if path is None:
         raise HTTPException(404, detail={"code": "SVG_NOT_FOUND",
-                                         "message": "发布版 SVG 不存在，请先执行发布构建"})
+                                         "message": "该楼层尚无生效发布版，请先完成刷新确认与发布"})
     return Response(path.read_text(encoding="utf-8"), media_type="image/svg+xml",
                     headers={"Cache-Control": "no-cache"})
 
