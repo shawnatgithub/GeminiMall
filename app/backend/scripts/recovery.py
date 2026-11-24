@@ -126,6 +126,7 @@ def file_hash(path):
 
 def verify_bundle(directory):
     directory = Path(directory)
+    root = directory.resolve()
     manifest_path = directory / 'manifest.json'
     if manifest_path.is_symlink():
         raise ValueError('Invalid manifest path')
@@ -138,7 +139,13 @@ def verify_bundle(directory):
         if not all(SAFE_NAME.fullmatch(part) and part not in {'.', '..'} for part in parts):
             raise ValueError('Unsafe recovery file path')
         path = directory / name
-        if path.is_symlink() or not path.is_file() or file_hash(path) != expected:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('Recovery file checksum mismatch')
+        # 扁平名改嵌套后新引入的缝: 只判叶子会漏过被链接/挂载到卷外的
+        # 祖先目录 (叶子仍是普通文件), resolve 兜底保证它仍在包根之内。
+        if not path.resolve().is_relative_to(root):
+            raise ValueError('Unsafe recovery file path')
+        if file_hash(path) != expected:
             raise ValueError('Recovery file checksum mismatch')
     if 'database.dump' not in manifest.get('files', {}):
         raise ValueError('Recovery archive is missing')
@@ -212,6 +219,7 @@ def create_bundle(engine, directory, data_directory, application_revision):
     if not application_revision or not application_revision.strip():
         raise ValueError('The deployed application revision is required')
     directory = Path(directory)
+    data_root = Path(data_directory).resolve()
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)
     with read_snapshot(engine) as (connection, snapshot, as_of):
         pointers = list(connection.execute(text(
@@ -224,7 +232,10 @@ def create_bundle(engine, directory, data_directory, application_revision):
         for pointer in pointers:
             key = bundle_key(pointer.artifact_path)
             source = Path(data_directory) / key
-            if source.is_symlink() or not source.is_file() or source.stat().st_size > 2 * 1024 * 1024:
+            # 同 verify_bundle: 只判叶子会被一个链接到卷外的祖先目录绕过, resolve 兜底。
+            if source.is_symlink() or not source.is_file() \
+                    or not source.resolve().is_relative_to(data_root) \
+                    or source.stat().st_size > 2 * 1024 * 1024:
                 raise ValueError('Invalid release asset')
             contents = source.read_bytes()
             if b'<!DOCTYPE' in contents.upper() or b'<!ENTITY' in contents.upper():

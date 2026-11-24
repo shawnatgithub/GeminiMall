@@ -103,6 +103,44 @@ def test_corrupt_or_path_escaping_bundle_is_rejected_before_restore(tmp_path):
         module.verify_bundle(tmp_path)
 
 
+def _make_dir_link(link, target):
+    """建一个目录链接: resolve() 会跳出 bundle, 但叶子文件本身不是 symlink。
+    posix 用 symlink, windows 用无需管理员权限的 junction, 都不行则 skip。"""
+    import os
+    try:
+        os.symlink(str(target), str(link), target_is_directory=True)
+        return
+    except (OSError, NotImplementedError):
+        pass
+    if os.name == 'nt':
+        made = subprocess.run(['cmd', '/c', 'mklink', '/J', str(link), str(target)],
+                              capture_output=True)
+        if made.returncode == 0:
+            return
+    pytest.skip('platform cannot create an unprivileged directory link')
+
+
+def test_verify_bundle_rejects_directory_link_escaping_the_bundle(tmp_path):
+    # 扁平名改嵌套后新引入的缝: 祖先目录被链接到卷外, 叶子是合法文件,
+    # 旧代码只判叶子 is_symlink → 会把 bundle 外的字节当成已校验的产物。
+    module = recovery()
+    outside = tmp_path / 'outside'
+    (outside / 'L1').mkdir(parents=True)
+    payload = b'<svg data-release="1"/>'
+    (outside / 'L1' / 'L1_release.svg').write_bytes(payload)
+    bundle = tmp_path / 'bundle'
+    bundle.mkdir()
+    (bundle / 'database.dump').write_bytes(b'dump')
+    _make_dir_link(bundle / 'revisions', outside)
+    manifest = {'format': 1, 'as_of': '2030-05-01T00:00:00+00:00',
+        'application_revision': 'release-123', 'database': {'facts': {'rows': 1, 'sha256': 'abc'}},
+        'files': {'database.dump': hashlib.sha256(b'dump').hexdigest(),
+                  'revisions/L1/L1_release.svg': hashlib.sha256(payload).hexdigest()}}
+    (bundle / 'manifest.json').write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match='path'):
+        module.verify_bundle(bundle)
+
+
 def test_failed_external_command_does_not_leak_secrets(monkeypatch):
     module = recovery()
     def failed(*args, **kwargs):
