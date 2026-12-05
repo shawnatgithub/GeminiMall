@@ -1,0 +1,14 @@
+
+=== 与现有 L1 成果逐字节比对 ===
+[一致] L1_base.svg  <->  output/AX-QL-1F-t3/L1_base.svg   870174 / 870174 bytes
+[一致] L1_base.svg  <->  L1_base.svg   870174 / 870174 bytes
+[一致] zones_mapping.csv  <->  output/AX-QL-1F-t3/zones_mapping.csv   2005 / 2005 bytes
+[一致] convert_report.json  <->  output/AX-QL-1F-t3/convert_report.json   8345 / 8345 bytes
+[一致] mapping/L1_shop_mapping.csv  <->  data/L1_shop_mapping.csv   4017 / 4017 bytes
+[一致] mapping/L1_spaces.csv  <->  data/L1_spaces.csv   3175 / 3175 bytes
+[一致] mapping/L1_base_coded.svg  <->  output/shop_codes/L1_base_coded.svg   871410 / 871410 bytes
+[一致] mapping/L1_base_coded.svg  <->  output/shop_codes/L1/L1_base_coded.svg   871410 / 871410 bytes
+[一致] mapping/shop_codes_preview.html  <->  output/shop_codes/shop_codes_preview.html   869689 / 869689 bytes
+[一致] mapping/shop_codes_preview.html  <->  output/shop_codes/L1/shop_codes_preview.html   869689 / 869689 bytes
+
+回归结论: 全部一致 PASS

@@ -1,8 +1,8 @@
 [
  {
   "space_uid": "6682b4a1-0c9b-4b11-ac94-88a1dd593f0a",
-  "space_code": "L1-SHOP-101A",
-  "leasing_code": "L101A",
+  "space_code": "L1-SHOP-101a",
+  "leasing_code": "L101a",
   "cad_code": "NL101a",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-01",
@@ -11,8 +11,8 @@
  },
  {
   "space_uid": "5d68f740-e07c-4bd8-9329-5c3c8252af23",
-  "space_code": "L1-SHOP-101B",
-  "leasing_code": "L101B",
+  "space_code": "L1-SHOP-101b",
+  "leasing_code": "L101b",
   "cad_code": "NL101b",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-03",
@@ -341,8 +341,8 @@
  },
  {
   "space_uid": "d815c9f2-ed78-437c-b0ab-a2d4d6a0801e",
-  "space_code": "L1-SHOP-134A",
-  "leasing_code": "L134A",
+  "space_code": "L1-SHOP-134a",
+  "leasing_code": "L134a",
   "cad_code": "NL134a",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-17",
@@ -351,8 +351,8 @@
  },
  {
   "space_uid": "c0cf5732-25d1-4bba-9b3c-b95aec340ecd",
-  "space_code": "L1-SHOP-134B",
-  "leasing_code": "L134B",
+  "space_code": "L1-SHOP-134b",
+  "leasing_code": "L134b",
   "cad_code": "NL134b",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-15",
