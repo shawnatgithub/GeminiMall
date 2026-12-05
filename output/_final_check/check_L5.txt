@@ -1,4 +1,4 @@
-=== L5 产物验收 ===  店铺图层 '店铺分区'  编号规则 NL
+=== L5 产物验收 ===  店铺图层 '店铺分区'  编号规则 L
     源头 DXF: CADFiles\GLA面积线20260713(更新版)\DXFfromT3Sliced\AX-QL-5F-area_t3.dxf
   [OK ] base_svg: D:\Codex\ChoukaiManager\L5_base.svg
   [OK ] coded_svg: D:\Codex\ChoukaiManager\output\shop_codes\L5\L5_base_coded.svg
@@ -13,7 +13,7 @@
   [OK ] 每个编号文字正好落在 1 个分区: 6/6
   [INFO] 分区内编号文字数分布: 1 个文字→6 区
   [INFO] 编号文字所在图层: AX-QL-N-ZTS-5F$0$A-ANNO-TEXT 6
-  [OK ] 编号文字均符合 NL-数字+可选字母, 如 NL-101A (不规范: 无)
+  [OK ] 编号文字均符合 L+3 位序号+可选小写字母, 如 L401a (图纸旧写法 NL 同样接受) (不规范: 无)
   [OK ] 含 NL 但被编号过滤器漏掉的文字: 无
   [OK ] 落在零编号分区内且位数/首位与编号一致的疑似漏号: 无
   [INFO] 已拒且形似编号但不属店铺区的文字 (门窗表/尺寸等, 不计漏号): 80 条; 含 NL 但中文丢成 '?' 的注释 (不计漏号): 0 条
@@ -56,6 +56,7 @@
   [OK ] spaces.csv level/category 正确
   [OK ] spaces.csv 空间编码格式 {楼层}-SHOP-{编号} (6 行)
   [OK ] spaces.csv 空间编码唯一
+  [OK ] spaces.csv 空间编码大小写不敏感唯一
   [OK ] spaces.csv 与 SVG data-space-code 完全一致
   [OK ] 核对页无残留占位符 (残留: 无)
   [OK ] 核对页色块 22 个 = 分区数 22
