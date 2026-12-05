@@ -301,6 +301,43 @@ def test_new_space_stores_proposed_codes_and_no_uid(client, admin, rev_env):
         assert r.status_code == 422 and r.json()["code"] == code, code
 
 
+def test_new_space_intake_folds_uppercase_proposal(client, admin, rev_env):
+    """待决定 2: 裁决录入也是写入边界 —— 提 L3-SHOP-140A, 暂存行得是 L3-SHOP-140a。"""
+    rid = open_revision(client, admin)
+    r = adjudicate(client, admin, rid, [{"zone_serial": "L3-ZONE-02", "outcome": "new_space",
+                                         "proposed_space_code": "L3-SHOP-140A",
+                                         "proposed_leasing_code": "L140A"}])
+    assert r.status_code == 200, r.text
+    with rev_env.session() as s:
+        adj = s.scalar(select(SpaceAdjudication).where(SpaceAdjudication.zone_serial == "L3-ZONE-02"))
+        assert (adj.proposed_space_code, adj.proposed_leasing_code) == ("L3-SHOP-140a", "L140a")
+
+
+def test_confirm_refolds_legacy_uppercase_adjudication(client, admin, rev_env):
+    """口径切换前落库的裁决行是大写: confirm 读时必须重折叠。
+
+    否则大写会被原样带进新建 Space 与发布版 SVG 的 data-leasing-code ——
+    那道属性是前端直接拿去显示的，入库后再没机会修正。
+    """
+    rid = open_revision(client, admin)
+    adjudicate(client, admin, rid, [
+        {"zone_serial": "L3-ZONE-01", "outcome": "new_space",
+         "proposed_space_code": "L3-SHOP-140a", "proposed_leasing_code": "L140a"},
+        {"zone_serial": "L3-ZONE-02", "outcome": "new_space",
+         "proposed_space_code": "L3-SHOP-140b", "proposed_leasing_code": "L140b"}])
+    with rev_env.session() as s:
+        s.execute(update(SpaceAdjudication).values(
+            proposed_space_code=func.upper(SpaceAdjudication.proposed_space_code),
+            proposed_leasing_code=func.upper(SpaceAdjudication.proposed_leasing_code)))
+        s.commit()
+    r = confirm(client, admin, rid)
+    assert r.status_code == 200 and r.json()["created"] == 2, r.text
+    with rev_env.session() as s:
+        rows = s.scalars(select(Space).where(Space.floor == "L3")).all()
+        assert sorted(sp.space_code for sp in rows) == ["L3-SHOP-140a", "L3-SHOP-140b"]
+        assert sorted(sp.leasing_code for sp in rows) == ["L140a", "L140b"]
+
+
 def test_one_uid_cannot_be_claimed_by_two_serials(client, admin, rev_env):
     """等数换号的静默错配就靠这条挡住 (spec §5 闸 2), 它与 DB 的 uq_adj_uid 互为备份。"""
     uid = make_space(code="L3-SHOP-101")

@@ -96,6 +96,26 @@ def test_row_error_bad_format_enum(client, admin):
     assert r.json()["stats"]["errors"] >= 1
 
 
+def test_import_join_ignores_suffix_case(client, admin):
+    """库里存的是折叠后的小写后缀 (L1-SHOP-146a)，管理员手工表里往往还写大写。
+
+    space_code 是导入唯一的 join 键，而它从来不在可写字段清单里。大小写敏感的
+    字典查找不会抛错，只会把整行静默判成“空间编码不存在”——所以预检和执行
+    两段都要过，否则会出现预检通过、执行时反而丢行。
+    """
+    created = client.post("/api/spaces", headers=admin, json={
+        "space_code": "L1-SHOP-146A", "leasing_code": "L146A", "floor": "L1",
+        "svg_element_id": f"L1-ZONE-TEST-{uuid.uuid4().hex[:4]}"}).json()
+    assert created["space_code"] == "L1-SHOP-146a"
+    legacy_row = ["L1-SHOP-146A", "", "大小写不敏感回填", "", "", ""]
+    batch = _precheck(client, admin, _wb({"空间业务属性": [legacy_row]}), uuid.uuid4().hex).json()
+    assert batch["stats"]["errors"] == 0, batch
+    _confirm(client, admin, batch["batch_id"])
+    got = client.get(f"/api/spaces/{created['space_uid']}", headers=admin).json()
+    assert got["name"] == "大小写不敏感回填"
+    assert got["space_code"] == "L1-SHOP-146a"      # 导入不得把老写法回写
+
+
 # ---------------------------------------------------------------- 幂等
 def test_idempotent_replay(client, admin):
     sp = _space(client, admin)

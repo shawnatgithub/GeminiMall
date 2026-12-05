@@ -271,7 +271,7 @@ watch(() => editOpen.value || codeOpen.value, open => { if (!open) lease.cancel(
       <div class="edit-form">
         <LeaseNotice :lease="lease" />
         <p class="type-label-sm" style="margin:0;color:var(--md-on-surface-variant);">
-          SVG 元素 ID 永不变更；改号须审批原因并写审计。格式：空间 L1-SHOP-001 / 招商 L001。
+          SVG 元素 ID 永不变更；改号须审批原因并写审计。格式：空间 L1-SHOP-401a / 招商 L401a（拆铺后缀用小写，输成大写会在保存时自动折叠）。
         </p>
         <MdTextField v-model="codeForm.space_code" label="空间编码" leading-icon="label" />
         <MdTextField v-model="codeForm.leasing_code" label="招商编号" leading-icon="label" />

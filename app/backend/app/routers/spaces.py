@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..audit import snapshot, write_audit
-from ..code_contract import valid_leasing_code, valid_space_code
+from ..code_contract import norm_code, valid_leasing_code, valid_space_code
 from ..common import bump_version, check_version, get_space_or_404, space_dict
 from ..conditions import generate_conditions
 from ..collaboration import (begin_ui_mutation, finish_shop_mutations, initialize_shop,
@@ -91,23 +91,27 @@ def get_space(space_uid: str, user=Depends(current_user), db: Session = Depends(
 @router.post("")
 def create_space(body: SpaceCreate, user=Depends(require_roles(ROLE_ADMIN)),
                  db: Session = Depends(get_db)):
-    if not valid_space_code(body.space_code) or not valid_leasing_code(body.leasing_code):
+    # 入库前把拆铺字母折叠为小写 (2026-12-06 口径): 输入大小写都收, 存储只留一种写法。
+    space_code = norm_code(body.space_code)
+    leasing_code = norm_code(body.leasing_code)
+    if not valid_space_code(space_code) or not valid_leasing_code(leasing_code):
         raise HTTPException(422, detail={"code": "BAD_CODE", "message": "编码不符合 §6.3 格式契约"})
     if body.floor not in ("L1", "B1", "L2", "L3", "L4", "L5", "B2", "B3"):
         raise HTTPException(422, detail={"code": "BAD_FLOOR", "message": "楼层枚举非法"})
     lock_project_resource(db, user.project_id, "shop_structure")
-    # 大小写不敏感查重: 后缀两种写法都合法且不改写存储值, 因此 L140a 与 L140A
-    # 必须在库里互为冲突, 否则同一铺位会有两份 active 记录 (spec §1.2)。
+    # 大小写不敏感查重必须留着: 新写入虽然恒为小写, 但库里可能有折叠口径之前
+    # 存入的历史大写值, 只按精确串会让 L140a 与历史 L140A 成为同一铺位的双份 active。
+    # 注意左侧 func.lower 不能省: 已折叠的 L1-SHOP-140a 仍有大写的 L 前缀。
     dup = db.scalar(select(Space).where(Space.project_id == user.project_id,
-                                        func.lower(Space.space_code) == body.space_code.lower(),
+                                        func.lower(Space.space_code) == space_code.lower(),
                                         Space.status == "active"))
     if dup:
         raise HTTPException(409, detail={"code": "CODE_EXISTS", "message": "空间编码已存在"})
     parents = reserve_shops(db, user, body.parent_space_uids)
-    sp = Space(project_id=user.project_id, space_code=body.space_code, leasing_code=body.leasing_code, floor=body.floor,
+    sp = Space(project_id=user.project_id, space_code=space_code, leasing_code=leasing_code, floor=body.floor,
                svg_element_id=body.svg_element_id, svg_file=f"{body.floor}_release.svg",
                area_m2=body.area_m2, area_drawn_m2=body.area_m2,
-               business_format=body.business_format, name=body.name or body.leasing_code,
+               business_format=body.business_format, name=body.name or leasing_code,
                updated_by=user.username)
     db.add(sp)
     db.flush()
@@ -172,18 +176,21 @@ def code_change(space_uid: str, body: CodeChange, request: Request, user=Depends
     check_version(sp, body.version, SPACE_FIELDS)
     if not body.reason:
         raise HTTPException(422, detail={"code": "REASON_REQUIRED", "message": "编号变更必须填写原因"})
-    if not valid_space_code(body.space_code) or not valid_leasing_code(body.leasing_code):
+    # 同 create_space: 先折叠再校验, 使查重、入库、审计看到的都是同一份写法。
+    space_code = norm_code(body.space_code)
+    leasing_code = norm_code(body.leasing_code)
+    if not valid_space_code(space_code) or not valid_leasing_code(leasing_code):
         raise HTTPException(422, detail={"code": "BAD_CODE", "message": "编码不符合 §6.3 格式契约"})
     dup = db.scalar(select(Space).where(Space.project_id == user.project_id,
-                                        func.lower(Space.space_code) == body.space_code.lower(),
+                                        func.lower(Space.space_code) == space_code.lower(),
                                         Space.status == "active", Space.space_uid != space_uid))
     if dup:
         raise HTTPException(409, detail={"code": "CODE_EXISTS", "message": "空间编码已存在"})
     before = snapshot(sp, SPACE_FIELDS)
     assert_master_data_write(user, {"space_code", "leasing_code"})
     begin_ui_mutation(db, user, space_uid, request)
-    sp.space_code = body.space_code
-    sp.leasing_code = body.leasing_code
+    sp.space_code = space_code
+    sp.leasing_code = leasing_code
     bump_version(sp, user.username)
     write_audit(db, object_type="space", object_id=sp.space_uid, action="code_change",
                 operator=user.username, before=before, after=snapshot(sp, SPACE_FIELDS),

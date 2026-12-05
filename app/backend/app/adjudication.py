@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 
 from . import releases
 from .audit import snapshot, write_audit
-from .code_contract import valid_leasing_code, valid_space_code
+from .code_contract import norm_code, valid_leasing_code, valid_space_code
 from .collaboration import (advance_project_resource, finish_shop_mutations, initialize_shop,
                            lock_project_resource, publish_event, publish_shop_change,
                            reserve_shops, resource_version)
@@ -240,8 +240,9 @@ def _bind(db: Session, user, rev: PlanRevision, sug: dict, codes: dict[str, str]
         if raw.get("space_uid"):
             _err(422, "NEW_SPACE_TAKES_NO_UID", "新建铺位的 uid 由 confirm 生成",
                  zone_serial=serial)
-        psc = (raw.get("proposed_space_code") or "").strip()
-        plc = (raw.get("proposed_leasing_code") or "").strip()
+        # 先 strip 再 norm_code: 末位字母后若还跟着空格, _SUFFIX_RE 就捕不到而要漏折叠。
+        psc = norm_code((raw.get("proposed_space_code") or "").strip())
+        plc = norm_code((raw.get("proposed_leasing_code") or "").strip())
         if not psc or not plc:
             _err(422, "PROPOSED_CODE_REQUIRED", "新建铺位须同时给出 space_code 与 leasing_code",
                  zone_serial=serial)
@@ -383,7 +384,10 @@ def confirm_revision(db: Session, user, rev: PlanRevision, *,
                      zone_serial=claimed_by[adj.space_uid], conflicting_zone_serial=serial)
             claimed_by[adj.space_uid] = serial
         if adj.outcome == "new_space":
-            proposals[serial] = ((adj.proposed_space_code or ""), (adj.proposed_leasing_code or ""))
+            # 重折叠一次: 口径切换前落库的裁决行里可能存的是大写编号,
+            # 不折叠就会把大写直接带进下面的 Space 写入与发布版 SVG 属性。
+            proposals[serial] = (norm_code(adj.proposed_space_code or ""),
+                                 norm_code(adj.proposed_leasing_code or ""))
     holders: dict[str, str] = {}
     for serial, (psc, plc) in proposals.items():
         if not valid_space_code(psc) or not valid_leasing_code(plc):

@@ -116,7 +116,10 @@ def precheck(db: Session, sheets: dict, user) -> dict:
     diffs: list[dict] = []
     payload: dict[str, list] = {}
     snapshot_versions: dict = {}
-    spaces = {s.space_code: s for s in db.scalars(select(Space).where(
+    # space_code 是导入的唯一 join 键。库里现在存的是小写后缀 (L1-SHOP-134a),
+    # 而管理员在表里很可能还是按老写法大写填 (L1-SHOP-134A): 大小写敏感的字典
+    # 查找会让整行静默判为"空间编码不存在"。两侧都折小写，历史表与新建表都能对上。
+    spaces = {s.space_code.lower(): s for s in db.scalars(select(Space).where(
         Space.status == "active", Space.project_id == user.project_id)).all()}
     from .import_state import matrix_state, shop_states
     initial_shops = shop_states(db, user.project_id, [s.space_uid for s in spaces.values()])
@@ -130,7 +133,7 @@ def precheck(db: Session, sheets: dict, user) -> dict:
                        "reason": reason, "raw": raw or row})
 
     def space_of(sheet, row):
-        sp = spaces.get(row["space_code"])
+        sp = spaces.get((row["space_code"] or "").lower())
         if sp is None:
             err(sheet, row, "space_code", f"空间编码不存在：{row['space_code']}")
         else:
@@ -359,7 +362,8 @@ def apply_batch(db: Session, batch: ImportBatch, operator: str) -> dict:
     payload = batch.payload or {}
     errors: list[dict] = []
     applied = 0
-    spaces = {s.space_code: s for s in db.scalars(select(Space).where(
+    # 与预检侧同步大小写不敏感查找, 否则预检过了、执行时反而匹配不上而整行丢弃。
+    spaces = {s.space_code.lower(): s for s in db.scalars(select(Space).where(
         Space.status == "active", Space.project_id == batch.project_id)).all()}
     tpls = {(t.layer_id, t.node_key): t for t in db.scalars(select(NodeTemplate)).all()}
 
@@ -421,7 +425,7 @@ def apply_batch(db: Session, batch: ImportBatch, operator: str) -> dict:
 
     # 空间业务属性
     for row in payload.get("空间业务属性", []):
-        sp = spaces.get(row["space_code"])
+        sp = spaces.get((row["space_code"] or "").lower())
         if sp is None:
             continue
         before = record_state(sp)
@@ -435,7 +439,7 @@ def apply_batch(db: Session, batch: ImportBatch, operator: str) -> dict:
 
     # 节点数据
     for row in payload.get("节点数据", []):
-        sp = spaces.get(row["space_code"])
+        sp = spaces.get((row["space_code"] or "").lower())
         if sp is None:
             continue
         inst = db.scalar(select(NodeInstance).where(NodeInstance.space_uid == sp.space_uid,
@@ -462,7 +466,7 @@ def apply_batch(db: Session, batch: ImportBatch, operator: str) -> dict:
 
     # 整改事项
     for row in payload.get("整改事项", []):
-        sp = spaces.get(row["space_code"])
+        sp = spaces.get((row["space_code"] or "").lower())
         if sp is None:
             continue
         issue = db.scalar(select(RectificationIssue).where(
@@ -494,7 +498,7 @@ def apply_batch(db: Session, batch: ImportBatch, operator: str) -> dict:
 
     # 交付条件
     for row in payload.get("交付条件", []):
-        sp = spaces.get(row["space_code"])
+        sp = spaces.get((row["space_code"] or "").lower())
         if sp is None:
             continue
         cond = db.scalar(select(SpaceCondition).where(SpaceCondition.space_uid == sp.space_uid,
