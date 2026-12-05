@@ -276,7 +276,9 @@ def test_seed_space_count_is_not_baked_into_the_code(seed_target, monkeypatch, t
     with Session(engine) as db:
         rows = db.scalars(select(Space).order_by(Space.space_code)).all()
     assert [s.space_code for s in rows] == ['B1-SHOP-101', 'L1-SHOP-101', 'L1-SHOP-102']
-    assert [s.leasing_code for s in rows] == ['B101', 'L101', 'L102A']
+    # fixture 的输入保留大写 NL-102A（CAD 就是大小写混写），这样能同时验证归一方向:
+    # 2026-12-05 口径把拆铺后缀一律折叠到小写 (PRD §6.3 / 决策 9)。
+    assert [s.leasing_code for s in rows] == ['B101', 'L101', 'L102a']
     assert {s.floor for s in rows} == set(seed.SEED_SPACE_FLOORS)
     # svg_element_id 是 bootstrap 唯一会抄走的东西：CSV 的分区序列号原样进库。
     assert {s.svg_element_id for s in rows} == {'B1-ZONE-01', 'L1-ZONE-01', 'L1-ZONE-02'}

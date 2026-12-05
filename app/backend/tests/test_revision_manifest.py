@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import pytest                           # noqa: E402
+import level_config                     # noqa: E402
 import revision_manifest as rm          # noqa: E402
 
 
@@ -89,8 +90,13 @@ def test_report_source_separators_are_normalized(sandbox):
 def test_build_manifest_records_the_effective_code_rule(sandbox):
     """--code-rule 只改本次运行; 清单记成登记默认值就会误报包内建议的生成口径."""
     d, dxf = sandbox
-    assert rm.build_manifest("L4", d, dxf=dxf)["code_rule"] == "NL"      # level_config 登记值
-    assert rm.build_manifest("L4", d, dxf=dxf, code_rule="L")["code_rule"] == "L"
+    # 默认值回 LEVELS 取, 不写死字面量: L1~L5 已于 2026-12 口径切到 "L",
+    # 这里再钉一个 "NL" 只会让改登记时漏掉本测试 (上一版就是这么坏的)。
+    registered = level_config.LEVELS["L4"]["code_rule"]
+    assert rm.build_manifest("L4", d, dxf=dxf)["code_rule"] == registered
+    # 覆盖值必须与登记值不同, 否则本测试的两条断言等价于没断
+    override = "NL" if registered == "L" else "L"
+    assert rm.build_manifest("L4", d, dxf=dxf, code_rule=override)["code_rule"] == override
 
 
 def test_cli_accepts_an_output_outside_the_repo(sandbox, capsys):

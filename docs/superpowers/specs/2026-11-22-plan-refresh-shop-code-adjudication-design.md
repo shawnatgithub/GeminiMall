@@ -70,6 +70,16 @@
 
 本设计的取舍：以业务实际写法为准——**放宽平台侧两条正则（`routers/spaces.py` 与发布构建那份）为同时接受大小写字母后缀**，输入按原样存储、不做大小写折叠；为防 `L140a` 与历史值 `L140A` 变成同一铺位两条 active 记录，**`space_code` 唯一性改为大小写不敏感比对**。管线侧 `norm_code` 的大写折叠**不改**：自决策 1 与决策 3 起，包内编号文字只是 `cad_code` 留痕，编号与身份一律来自裁决表，管线产出的 code 不再进任何 join。PRD §6.3「拆铺子序号不采纳」需同步改写为「采纳字母后缀形态（大小写均合法），不采纳 `-1` 数字后缀」。已有大写后缀历史值（如 `L101A`）继续合法且不批量改写。内部 `space_code`（`L1-SHOP-01A`）的 `[A-Z]?` 也要一并放宽为 `[A-Za-z]?`，否则小写后缀铺位的内部编码过不了发布闸。
 
+### 1.3 后缀大小写口径修订（2026-12-05 用户裁定，覆盖本文 §1.2 的两条取舍）
+
+§1.2 当时签的是「管线侧 `norm_code` 的大写折叠不改」与「已有大写后缀历史值（如 `L101A`）继续合法且不批量改写」。2026-12-05 业务重申拆铺写法为 `LXXXa/b/c` 后，用户裁定**贯彻小写**，本文那两句作废：
+
+- `scripts/shop_codes.py::norm_code` 的 `.upper()` 改为 `.lower()`。注意不是改成"按原样保留"—— CAD 文字同层大小写混用（`NL101a` 与 `NL-101A` 并存），保留原样会让 `shop_codes.py` 第 316 行按精确字符串计数的 `Counter(r["final"])` 重复号检查失明；折叠到小写同时满足业务写法与查重成立。
+- 同步改为小写折叠的还有：`scripts/build_space_registry.py` 自备的 `norm_code`、`app/backend/seed/seed.py::normalize_l1` / `normalize_b1`。后者还必须把解析侧从 `^NL-?` 放宽为 `^(?:NL|L)-?`，否则 L1 切 "L" 规则后 `data/L1_spaces.csv` 里就是 `L101a`，`normalize_l1` 当场 ValueError，连 conftest 建库都跑不起来（半迁移 round-trip 坑）。
+- 格式闸同步：`scripts/check_level_output.py` 的 `{level}-SHOP-\d+[A-Z]?` 放宽为 `[A-Za-z]?`（与 `code_contract.SPACE_CODE_RE` 同 pattern），并补一条大小写不敏感唯一性检查；`test_code_rules.py` 的全规则 round-trip 总查从 `^\d+[A-Z]?$` **收紧**为 `^\d+[a-z]?$`，让闸本身保证小写。
+- **存量迁移**：L1 的 4 条 `L101A/L101B/L134A/L134B` 连同 `space_code` 一并转小写，`app/backend/data/space_registry.json` 同步。业务状态挂在 `space_uid` 上，不靠 code  Join，因此迁移不断链。
+- **仍然不变**：平台输入边界按原样存储、大小写都收、`space_code` 查重大小写不敏感（`code_contract.py` 与 `routers/spaces.py` 未改）。即管理员手输 `L401A` 不会被改写，但管线与种子产出的均为小写。
+
 ## 2. 刷新包与 revision 生命周期
 
 包内容沿用 `run_level.py --dry-run` 沙箱（已自包含）：`{楼层}_base.svg`、`convert_report.json`、`zones_mapping.csv`、`mapping/{楼层}_shop_mapping.csv`（含人工修改列）、`mapping/{楼层}_spaces.csv`、`mapping/{楼层}_base_coded.svg`、`mapping/shop_codes_preview.html`、`1_probe.txt … 5_drift.txt`。新增 `revision.json`：源 DXF 文件名 + sha256 + 出图日期 + 跑管线的人 + 包内各文件 hash。

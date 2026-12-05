@@ -1,4 +1,4 @@
-"""编号归一与格式契约（§6.3，DEC-SHOP-06，RULE-CODE-01）。"""
+"""编号归一与格式契约（§6.3，DEC-SHOP-06，RULE-CODE-01，2026-12-05 小写口径）。"""
 import pytest
 
 from app.code_contract import LEASING_RE, SPACE_CODE_RE
@@ -6,9 +6,19 @@ from seed.seed import normalize_b1, normalize_l1
 
 
 def test_l1_normalization():
-    assert normalize_l1("NL-101A") == "L101A"
+    assert normalize_l1("NL-101A") == "L101a"
     assert normalize_l1("NL-101") == "L101"
-    assert normalize_l1("nl-134b") == "L134B"
+    assert normalize_l1("nl-134b") == "L134b"
+
+
+def test_l1_normalization_accepts_new_scheme_input():
+    """管线切 "L" 规则后 spaces.csv 里就是 L101a, 归一函数必须能回吞自己的输出。
+
+    只认 NL- 前缀时 L101a 会 raise ValueError, 直接打破 conftest 建库。
+    """
+    assert normalize_l1("L101a") == "L101a"
+    assert normalize_l1("L101A") == "L101a"
+    assert normalize_l1("L-134b") == "L134b"
 
 
 def test_l1_bad_code_raises():
@@ -26,8 +36,8 @@ def test_b1_normalization_fallback_leasing():
     assert normalize_b1("B1-07", "") == ("B107", "B1-SHOP-107")
 
 
-def test_b1_suffix_preserved():
-    assert normalize_b1("B1-12A", "B112A") == ("B112A", "B1-SHOP-112A")
+def test_b1_suffix_folded_lowercase():
+    assert normalize_b1("B1-12A", "B112A") == ("B112a", "B1-SHOP-112a")
 
 
 def test_space_code_contract():

@@ -1,8 +1,9 @@
 """首次建库种子（FLOW-01 / §7.4）：空间注册 + 编号归一 + 图层/模板/检查点/目录/矩阵 + 账号。
 
-编号归一（DEC-SHOP-06）：
-- L1：leasing NL-101A → L101A；space_code 不变。
+编号归一（DEC-SHOP-06 + 2026-12-05 小写口径）：
+- L1：leasing NL-101A → L101a；space_code 后缀随之小写。
 - B1：leasing B1-01 → B101（CAD 文字 B101 为准）；space_code B1-SHOP-01 → B1-SHOP-101。
+- 拆铺字母后缀一律折叠为小写（PRD §6.3 / 决策 9），与 scripts/shop_codes.norm_code 同口径。
 - cad_code 只读留痕；svg_element_id 冻结。
 
 用法：python -m seed.seed [--reset] [--no-demo]
@@ -73,23 +74,27 @@ USERS = [
 
 
 def normalize_l1(leasing: str) -> str:
-    """NL-101A → L101A（rename_rule("L", ("NL",), digits=3) 口径）。"""
-    m = re.match(r"^NL-?(\d{3})([A-Z]?)$", leasing.strip(), re.I)
+    """NL-101A / L101a → L101a（rename_rule("L", ("NL",), digits=3) 口径，后缀折叠小写）。
+
+    新旧两种写法都吃：管线切到 "L" 规则后 spaces.csv 里直接就是 L101a，只认 NL- 前缀
+    会让重新建库当场 ValueError（半迁移 round-trip 坑：输出不能被自己的解析器回吞）。
+    """
+    m = re.match(r"^(?:NL|L)-?(\d{3})([A-Za-z]?)$", leasing.strip(), re.I)
     if not m:
         raise ValueError(f"L1 招商编号无法归一: {leasing}")
-    return f"L{m.group(1)}{m.group(2).upper()}"
+    return f"L{m.group(1)}{m.group(2).lower()}"
 
 
 def normalize_b1(leasing: str, cad_code: str) -> tuple[str, str]:
-    """B1-01 → (leasing B101, space B1-SHOP-101)；以 CAD 文字 B101 为准。"""
-    m = re.match(r"^B(\d{3})([A-Z]?)$", cad_code.strip(), re.I)
+    """B1-01 → (leasing B101, space B1-SHOP-101)；以 CAD 文字 B101 为准；后缀折叠小写。"""
+    m = re.match(r"^B(\d{3})([A-Za-z]?)$", cad_code.strip(), re.I)
     if not m:
-        m2 = re.match(r"^B1-?(\d{1,3})([A-Z]?)$", leasing.strip(), re.I)
+        m2 = re.match(r"^B1-?(\d{1,3})([A-Za-z]?)$", leasing.strip(), re.I)
         if not m2:
             raise ValueError(f"B1 编号无法归一: leasing={leasing} cad={cad_code}")
-        num, suffix = "1" + m2.group(1).zfill(2), m2.group(2).upper()  # B1 层：1 + 铺位号
+        num, suffix = "1" + m2.group(1).zfill(2), m2.group(2).lower()  # B1 层：1 + 铺位号
     else:
-        num, suffix = m.group(1), m.group(2).upper()
+        num, suffix = m.group(1), m.group(2).lower()
     return f"B{num}{suffix}", f"B1-SHOP-{num}{suffix}"
 
 

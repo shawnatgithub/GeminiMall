@@ -9,8 +9,8 @@
   data/L1_spaces.csv                        正式店铺登记表 (业务数据只关联 space_code)
 
 编码规则:
-  leasing_code = 招商编号, 统一为 "NL-" + 数字 + 可选大写后缀  (NL102 → NL-102, NL101a → NL-101A)
-  space_code   = 楼层-类别-编号, 如 L1-SHOP-101A, 由 leasing_code 派生, 一经发布不随图纸变动
+  leasing_code = 招商编号, 统一为 "NL-" + 数字 + 可选小写后缀  (NL102 → NL-102, NL101A → NL-101a)
+  space_code   = 楼层-类别-编号, 如 L1-SHOP-101a, 由 leasing_code 派生, 一经发布不随图纸变动
 
 人工编码以"坐标锚点"匹配, 而不是 L1-ZONE-xx 序号 —— 序号由脚本按位置排序生成, 图纸一改就会变。
 
@@ -30,7 +30,8 @@ ANCHOR_TOL_M = 3.0     # 人工锚点与分区质心的最大允许偏差
 
 def norm_code(raw: str) -> str:
     m = re.fullmatch(r"\s*NL-?(\d+)([A-Za-z]?)\s*", raw or "")
-    return f"NL-{m.group(1)}{m.group(2).upper()}" if m else ""
+    # 折叠到小写, 与 shop_codes.norm_code 同口径 (拆铺后缀业务写法是小写字母)
+    return f"NL-{m.group(1)}{m.group(2).lower()}" if m else ""
 
 
 def main():

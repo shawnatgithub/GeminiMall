@@ -12,10 +12,10 @@
     python scripts/run_level.py --level L4 --dxf <新.dxf> --publish    # 确认无误后落成果, 含覆盖项目根 {楼层}_base.svg
   --dry-run 不会碰 data/ 与项目根, 人工改过的映射表会先复制进漂移目录继续沿用, 对比完再决定是否 --publish。
 
-招商编号改口径 (NLxxx → Lxxx, 写法 L401A: 前缀 + 三位序号 + 大写字母, 不写连字符) 时先试跑再定:
+招商编号改口径 (NLxxx → Lxxx, 写法 L401a: 前缀 + 三位序号 + 小写拆铺字母, 不写连字符) 时先试跑再定:
     python scripts/run_level.py --level L4 --code-rule L --dry-run      # 图纸未改, 只改输出口径
     python scripts/run_level.py --level L4 --code-rule Lcad --dry-run   # 图纸也改成了 Lxxx (两种写法都吃)
-  规则由 shop_codes.rename_rule() 按参数生成; 以后换成 SL401A 也是一行, 不必手写正则。
+  规则由 shop_codes.rename_rule() 按参数生成; 以后换成 SL401a 也是一行, 不必手写正则。
   --code-rule 只影响本次运行; 正式切换要把值写回 level_config.LEVELS["code_rule"], 否则下次又跳回旧口径。
 
 证据目录 output/_pipeline/{楼层}/:

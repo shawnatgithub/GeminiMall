@@ -265,9 +265,13 @@ def main():
         else:
             chk(False, "spaces.csv 无数据行 (本层无编号文字, 待设计方补号)")
     chk(all(r["level"] == level and r["category"] == "SHOP" for r in sp), "spaces.csv level/category 正确")
-    chk(all(re.fullmatch(rf"{level}-SHOP-\d+[A-Z]?", r["space_code"]) for r in sp),
+    # 后缀允许大小写: 管线输出已折叠为小写 (决策 9 / PRD §6.3), 但这里故意与平台契约
+    # app/backend/app/code_contract.py::SPACE_CODE_RE 取同一 pattern, 不把历史大写值判死。
+    chk(all(re.fullmatch(rf"{level}-SHOP-\d+[A-Za-z]?", r["space_code"]) for r in sp),
         f"spaces.csv 空间编码格式 {{楼层}}-SHOP-{{编号}} ({len(sp)} 行)")
     chk(len({r["space_code"] for r in sp}) == len(sp), "spaces.csv 空间编码唯一")
+    # 小写口径下精确串查重已等价于大小写不敏感; 仍显式查一遍, 防历史大写值回流时同一铺位两个写法
+    chk(len({r["space_code"].lower() for r in sp}) == len(sp), "spaces.csv 空间编码大小写不敏感唯一")
     chk(sorted(r["space_code"] for r in sp) == sorted(filled), "spaces.csv 与 SVG data-space-code 完全一致")
 
     # ---- 核对页 ----
