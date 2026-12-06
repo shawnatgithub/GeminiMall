@@ -114,10 +114,19 @@ describe('splitPair / validatePair', () => {
       // 用户口径（2026-12-06）：招商编号首位数字就是楼层号。
       expect(leasing.slice(0, 2)).toBe(space.slice(0, 2))
     }
-    // 楼层集合只在后端: B4 不是本项目的层。splitPair 只做形状切分，
-    // 既不判合法也不修复（字母 + `-SHOP-` 右侧尾巴），楼层合法性由契约拦。
-    expect(splitPair('B4-SHOP-112')).toBe('B112')
+    // 楼层集合只在后端: B4 不是本项目的层, 合法性由契约拦而不是这里重述。
+    expect(splitPair('B4-SHOP-112')).toBe('')
     expect(validatePair(c, 'B4-SHOP-112', 'B112')).toMatch('空间编码')
+  })
+
+  it('refuses to invent a cross-floor leasing code', () => {
+    // 全部映射表里 194 对 (空间编码, 招商编号) 实例中“招商编号首位数字 == 楼层号”
+    // 零例外。所以不自洽的输入必须拒绝, 不能悄悄改写成另一层的编号：
+    // L4-SHOP-205a 若派生成 L205a, 两条正则都会放过而身份已经跳到 L2。
+    expect(splitPair('L4-SHOP-205a')).toBe('')
+    expect(splitPair('B1-SHOP-212a')).toBe('')
+    expect(splitPair('L4-SHOP-405a')).toBe('L405a')
+    expect(splitPair('L1-SHOP-140')).toBe('L140')
   })
 
   it('reports which of the two codes is wrong, in Chinese', async () => {
@@ -135,6 +144,14 @@ describe('cadTokens — spec §3「从原文选一个」', () => {
     expect(cadTokens({ cad_text: 'L405a、L405b;L405c' })).toEqual(['L405a', 'L405b', 'L405c'])
     expect(cadTokens({ cad_text: '' })).toEqual([])
     expect(cadTokens({})).toEqual([])
+  })
+
+  it('splits the plus form that the pipeline really writes', () => {
+    // data/L2_shop_mapping.csv 第 2 行的 CAD设计编号就是 "NL221+NL222",
+    // 同行的检查提示称「分区内有多个编号文字…请人工指定」。拆不开就没有候选可选。
+    expect(cadTokens({ cad_text: 'NL221+NL222' })).toEqual(['NL221', 'NL222'])
+    expect(cadTokens({ cad_text: 'L221+L222' })).toEqual(['L221', 'L222'])
+    expect(cadTokens({ cad_text: ' NL219+NL218 ' })).toEqual(['NL219', 'NL218'])
   })
 
   it('never invents a code: an NL token stays unfillable, an L token fills', () => {

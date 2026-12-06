@@ -57,14 +57,17 @@ export function defaultOutcome(item) {
 }
 
 /* 只做形状切分, 不复述楼层集合: 后端 SPACE_CODE_RE 管的是 (B[1-3]|L[1-5]),
-   这里写死 [1-5] 就会多出一个第二真源 (拆铺字母与楼层集合都改过口径), 且已经把
-   不存在的 B4 认成合法层。楼层合法性唯一由 validatePair 用下发契约判。 */
+   这里写死 [1-5] 就会多出一个第二真源 (拆铺字母与楼层集合都改过口径)。楼层合法性
+   唯一由 validatePair 用下发契约判。 */
 const SEAM = /^([BL])(\d)-SHOP-(\d{3}[A-Za-z]?)$/
 
-/** L4-SHOP-405a → L405a。楼层号即招商编号首位数字, 所以丢掉 `-SHOP-` 右侧的楼层 token。 */
+/** L4-SHOP-405a → L405a。楼层号即招商编号首位数字, 所以丢掉 `-SHOP-` 右侧的楼层 token。
+   不自洽就返回空: 全部映射表 194 对真实 (空间编码, 招商编号) 里“首位数字 == 楼层号”
+   零例外, 而 L4-SHOP-205a → L205a 这种派生两边正则都会放过 —— 它不是格式错误而是
+   把身份悄悄改到另一层, 比留空让管理员重填更坏。 */
 export function splitPair(spaceCode) {
   const m = SEAM.exec((spaceCode || '').trim())
-  return m ? m[1] + m[3] : ''
+  return m && m[2] === m[3][0] ? m[1] + m[3] : ''
 }
 
 export function validatePair(c, spaceCode, leasingCode) {
@@ -103,7 +106,9 @@ export function buildRow(serial, outcome, form = {}) {
     splitPair() 判定 —— 它背后就是后端下发的那条契约。 */
 export function cadTokens(item) {
   const seen = new Set()
-  for (const t of (item.cad_text || '').split(/[/、,;；\s]+/)) {
+  // `+` 是管线写“一个分区多个编号”的真实分隔符 (data/L2_shop_mapping.csv 的
+  // NL221+NL222), 漏了它就把两个可填候选压成一个填不了的串, 恰好废掉本函数的目的。
+  for (const t of (item.cad_text || '').split(/[+/、,;；\s]+/)) {
     if (t.trim()) seen.add(t.trim())
   }
   return [...seen]
