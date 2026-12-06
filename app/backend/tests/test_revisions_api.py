@@ -889,3 +889,31 @@ def test_map_svg_is_served_from_the_pointer(client, admin, rev_env):
     releases.artifact_file('L3', rid).unlink()
     dropped = client.get('/api/map/svg/L3', headers=admin)
     assert dropped.status_code == 404 and dropped.json()['code'] == 'SVG_NOT_FOUND'
+
+
+def test_base_svg_serves_the_candidate_from_the_package(client, admin, rev_env):
+    """裁决期磁盘上没有底图文件, 只能从不可变包里读 (Plan 3 Task 2)。
+
+    断言点选所需的分区 id 在 body 里 —— 前端按 id="L3-ZONE-NN" 绑点击,
+    这个属性缺失会让整页可看不可选, 属于必须钉住的接口契约。
+    """
+    rid = upload(client, admin, make_package(floor="L3")).json()["revision_id"]
+    r = client.get(f"/api/revisions/{rid}/base-svg", headers=admin)
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"].startswith("image/svg+xml")
+    assert r.headers["cache-control"] == "no-cache"
+    body = r.text
+    assert 'id="L3-ZONE-01"' in body and 'id="L3-ZONE-02"' in body
+    # 候选底图还没发布: 分区 id 仍是管线流水号, 不是发布版的 id="space-{uid}"
+    # (夹具里带 data-space-code, 所以不能只比 "space-")
+    assert 'id="space-' not in body
+
+
+def test_base_svg_unknown_revision(client, admin):
+    """查不存在的包走 _owned 的 404; 错误体是顶层信封, 不是 detail 嵌套。"""
+    r = client.get("/api/revisions/0000000000000000/base-svg", headers=admin)
+    assert r.status_code == 404 and r.json()["code"] == "REVISION_NOT_FOUND"
+
+
+def test_base_svg_needs_login(client):
+    assert client.get("/api/revisions/x/base-svg").status_code == 401

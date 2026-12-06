@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -239,3 +239,20 @@ def abandon_revision(revision_id: str, body: AbandonBody,
                       data_changed=False)
         db.commit()
     return _dict(db, rev)
+
+
+@router.get("/{revision_id}/base-svg")
+def get_base_svg(revision_id: str, user=Depends(current_user), db: Session = Depends(get_db)):
+    """候选底图: 从不可变包内读, 不依赖磁盘上是否已落过底图文件。
+
+    底图在 publish 之前不会离开 zip (releases.write_base_svg 只被发布路径调用),
+    而裁决页从 uploaded 那一刻起就要看图。`package_of` 已经复核过
+    “同字节必同 revision_id”, 所以这里读到的图与 revision_id 是绑死的。
+    分区 id 此刻仍是管线流水号 (如 L3-ZONE-07); 发布构建才把它换成
+    space-{uid} —— 前端据此绑定点选, 不能复用工作台的 uid 选择器。
+    鉴权取 `current_user` 与 `/zones` 同级: 裁决包是进行中的草稿、不是发布物,
+    现场工程师也要能看图核对。
+    """
+    rev = _owned(db, user.project_id, revision_id)
+    svg = adjudication.package_of(rev).text(f"{rev.floor}_base.svg")
+    return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "no-cache"})
