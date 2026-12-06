@@ -137,6 +137,24 @@ export const api = {
   createIssue: (uid, body, lease) => request('POST', `/spaces/${uid}/issues`, { body, lease }),
   patchIssue: (uid, id, body, lease) => request('PATCH', `/spaces/${uid}/issues/${id}`, { body, lease }),
 
+  // 底图刷新与编号裁决 (spec §2/§3)
+  codeContract: () => get('/code-contract'),
+  revisions: (query) => get('/revisions', query),
+  revision: (id) => get(`/revisions/${id}`),
+  revisionZones: (id) => get(`/revisions/${id}/zones`),
+  // raw: true —— 底图是 SVG 文本不是 JSON, 走 safeJson 会静默变 null 而画不出图
+  revisionBaseSvg: (id) => request('GET', `/revisions/${id}/base-svg`, { raw: true })
+    .then((res) => res.text()),
+  uploadRevisionPackage: (file) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return request('POST', '/revisions/packages', { formData: fd })
+  },
+  putAdjudications: (id, body) => put(`/revisions/${id}/adjudications`, body),
+  confirmRevision: (id, body) => post(`/revisions/${id}/confirm`, body),
+  publishRevision: (id, body) => post(`/revisions/${id}/publish`, body),
+  abandonRevision: (id, body) => post(`/revisions/${id}/abandon`, body),
+
   // 导入导出
   precheck: (file, idempotencyKey) => {
     const fd = new FormData()
