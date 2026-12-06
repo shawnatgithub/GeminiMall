@@ -137,3 +137,20 @@ def test_duplicate_ignores_case(client, admin, db):
         assert r.json()["code"] == "CODE_EXISTS"
     finally:
         _drop_spaces(db, ["L1-SHOP-141A", "L1-SHOP-141a"])
+
+
+def test_endpoint_serves_the_same_pattern_as_the_single_definition(client, admin):
+    """前端照此构造校验器: 端点与 code_contract 字面量必须逐字相等, 否则两套口径。
+
+    这里刻意不断言具体正则文本 —— 改口径时只有 code_contract.py 需要动,
+    本测试仍绿; 若把 pattern 抄进断言, 就又造了一处需要同步的副本。
+    """
+    got = client.get("/api/code-contract", headers=admin).json()
+    assert got["space_code"] == code_contract.SPACE_CODE_RE.pattern
+    assert got["leasing_code"] == code_contract.LEASING_RE.pattern
+    assert got["suffix_case"] == "lower"          # 2026-12-06 口径: 拆铺字母小写
+
+
+def test_code_contract_endpoint_requires_login(client):
+    """契约端点也要登录: 编号规则是本项目的业务口径, 不对外公开。"""
+    assert client.get("/api/code-contract").status_code == 401
