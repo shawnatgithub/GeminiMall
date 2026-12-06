@@ -5,6 +5,7 @@ import { api } from '@/api/client'
 import { useUiStore } from '@/stores/ui'
 import { FLOORS } from '@/utils/states'
 import MdSelect from '@/components/md/MdSelect.vue'
+import MdTabs from '@/components/md/MdTabs.vue'
 import AdminView from './AdminView.vue'
 
 let wrapper
@@ -12,7 +13,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   vi.spyOn(api, 'users').mockResolvedValue({ users: [] })
   vi.spyOn(useUiStore(), 'ask').mockResolvedValue(true)
-  wrapper = shallowMount(AdminView)
+  wrapper = shallowMount(AdminView, { global: { stubs: { KeepAlive: false } } })
 })
 afterEach(() => wrapper.unmount())
 
@@ -87,4 +88,14 @@ it('offers every released floor in the default-floor picker instead of a hardcod
     ...FLOORS.map((f) => ({ value: f, label: f })),
   ])
   view.unmount()
+})
+
+it('offers the sixth base-map refresh tab and renders its pane on selection', async () => {
+  const tabs = wrapper.getComponent(MdTabs)
+  expect(tabs.props('tabs')).toHaveLength(6)
+  expect(tabs.props('tabs').find(t => t.value === 'refresh')).toEqual({ value: 'refresh', label: '底图刷新', icon: 'map' })
+  tabs.vm.$emit('update:modelValue', 'refresh')
+  await flushPromises()
+  expect(wrapper.findComponent({ name: 'RefreshPanel' }).exists()).toBe(true)
+  expect(wrapper.find('.catalog-grid').exists()).toBe(false)
 })

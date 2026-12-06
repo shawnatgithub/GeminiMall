@@ -18,6 +18,7 @@ import MdSwitch from '@/components/md/MdSwitch.vue'
 import MdCheckbox from '@/components/md/MdCheckbox.vue'
 import MdDialog from '@/components/md/MdDialog.vue'
 import StatePlaceholder from '@/components/workspace/StatePlaceholder.vue'
+import RefreshPanel from '@/components/admin/RefreshPanel.vue'
 
 const auth = useAuthStore()
 const ui = useUiStore()
@@ -28,6 +29,7 @@ const tabs = [
   { value: 'visibility', label: '字段可见性', icon: 'visibility' },
   { value: 'signoff', label: '推荐值转签', icon: 'gavel' },
   { value: 'catalog', label: '条件 / 矩阵', icon: 'database' },
+  { value: 'refresh', label: '底图刷新', icon: 'map' },
 ]
 const ROLES = Object.keys(ROLE_META).map((r) => ({ value: r, label: ROLE_META[r].name }))
 const LAYER_OPTS = LAYER_ORDER.map((l) => ({ value: l, label: LAYER_META[l].name }))
@@ -376,7 +378,7 @@ onMounted(() => loadUsers())
         </div>
 
         <!-- ============ 目录 / 矩阵 ============ -->
-        <div v-else class="section anim-fade">
+        <div v-else-if="tab === 'catalog'" class="section anim-fade">
           <div class="catalog-grid">
             <div class="catalog-col">
               <div class="block-head type-label-lg"><MdIcon name="database" :size="18" /> 条件目录（{{ catalog.length }}）</div>
@@ -418,6 +420,10 @@ onMounted(() => loadUsers())
             </div>
           </div>
         </div>
+        <!-- Load on first entry and retain unstaged row edits across admin tabs. -->
+        <KeepAlive>
+          <RefreshPanel v-if="tab === 'refresh'" />
+        </KeepAlive>
       </div>
     </div>
 
