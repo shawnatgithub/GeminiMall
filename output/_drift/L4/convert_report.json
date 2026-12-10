@@ -1,5 +1,5 @@
 {
-  "source": "CADFiles\\GLA面积线20260713(更新版)\\DXFfromT3Sliced\\AX-QL-4F-area_t3.dxf",
+  "source": "AX-QL-4F-area_t3.dxf",
   "dxf_version": "AC1032",
   "units": "mm(INSUNITS=4) → SVG m",
   "crop_bbox_mm": [
@@ -9,20 +9,24 @@
     257032.74981367716
   ],
   "svg_size_m": [
-    176.8,
-    281.3
+    150.8,
+    255.3
   ],
-  "svg_bytes": 614145,
+  "render_mode": "shops-only",
+  "svg_viewbox_m": [
+    13.0,
+    13.0,
+    150.765,
+    255.308
+  ],
+  "view_margin_m": 2.0,
+  "svg_bytes": 14883,
+  "labels_outside_shops_dropped": 0,
+  "labels_display_allowed": 0,
   "kept_entities": {
-    "cores": 2879,
-    "labels": 56,
-    "voids": 48,
-    "facade": 1460,
-    "walls": 4591,
-    "columns": 162,
     "zones": 27
   },
-  "out_of_crop": 12,
+  "out_of_crop": 0,
   "dropped_top": [
     [
       "AX-QL-4F-S-plan$0$XRF-AR-P-L4-N$0$Ax-C2-QL-5F-Plan$0$Ax-C2-QL-5F-Plan$0$Ax-C2-QL-5F-Plan$0$苏宁-多层商业$0$CINEMA-影厅座椅",
