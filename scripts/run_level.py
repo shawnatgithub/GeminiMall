@@ -86,6 +86,8 @@ def main() -> int:
                     help="新版 DXF (图纸重新导出后换源头重跑); 一次只能指定一个楼层")
     ap.add_argument("--dry-run", dest="dry_run", action="store_true",
                     help="全部产物写到 output/_drift/{楼层}/, 不碰 data/ 与项目根, 末尾自动出漂移校对")
+    ap.add_argument("--shops-only", action="store_true",
+                    help="Shops-only pilot; requires --dry-run and never publishes")
     ap.add_argument("--publish", action="store_true",
                     help="允许用新结果覆盖项目根的 {楼层}_base.svg 交付物 (即 dxf_to_svg --force-root)")
     ap.add_argument("--code-rule", default=None, choices=sorted(CODE_RULES),
@@ -95,6 +97,8 @@ def main() -> int:
     ap.add_argument("-o", "--out", type=Path, default=ROOT / "output" / "_pipeline")
     ns = ap.parse_args()
 
+    if ns.shops_only and not ns.dry_run:
+        ap.error("--shops-only requires --dry-run for the isolated pilot")
     if ns.dry_run and ns.publish:
         raise SystemExit("--dry-run 不写成果, 与 --publish 互斥; 先 --dry-run 看漂移, 再 --publish")
     if (ns.dxf or ns.dry_run) and len(ns.level) > 1:
@@ -140,6 +144,8 @@ def main() -> int:
             args = [script, "--level", lvl]
             if ns.dxf:
                 args += ["--dxf", str(cfg["dxf"])]
+            if ns.shops_only and step in ("convert", "check"):
+                args += ["--shops-only"]
             if ns.code_rule and step in ("codes", "check"):
                 # 映射与自检必须用同一个规则, 否则自检会按旧口径报“格式不规范”
                 args += ["--code-rule", ns.code_rule]
@@ -148,7 +154,7 @@ def main() -> int:
                 args += ["--code-rx", rule["family"]]
             elif step == "convert":
                 if ns.dry_run:
-                    args += ["--out", str(drift)]
+                    args += ["--out", str(drift), "--no-root"]
                 elif ns.publish:
                     args += ["--force-root"]
             elif step == "codes" and ns.dry_run:

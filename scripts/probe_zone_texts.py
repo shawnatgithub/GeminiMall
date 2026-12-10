@@ -106,7 +106,7 @@ def main():
     rx = re.compile(ns.code_rx) if ns.code_rx else NLISH
     if ns.code_rx:
         globals()["NLISH"] = rx
-    cfg = config(ns.level, shop_layer=ns.shop_layer)
+    cfg = config(ns.level, dxf=ns.dxf, shop_layer=ns.shop_layer)
     fp = open(ns.log, "w", encoding="utf-8") if ns.log else None
 
     def p(*a):
