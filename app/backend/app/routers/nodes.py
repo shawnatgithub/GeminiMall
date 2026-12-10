@@ -4,7 +4,7 @@
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from ..audit import snapshot, write_audit
 from ..common import bump_version, check_version, get_space_or_404, parse_date
 from ..db import get_db
+from ..collaboration import begin_ui_mutation, finish_shop_mutations
 from ..models import Layer, NodeInstance, NodeTemplate
 from ..security import (ROLE_ADMIN, ROLE_BIZ, ROLE_PATROL, assert_layer_write,
                         current_user)
@@ -20,7 +21,7 @@ from .mapstate import bump
 
 router = APIRouter(prefix="/api/spaces", tags=["nodes"])
 
-NODE_FIELDS = ["planned_date", "actual_date", "status", "owner", "remark"]
+NODE_FIELDS = [c.name for c in NodeInstance.__table__.columns if c.name not in {"created_at", "updated_at"}]
 PATROL_FIELDS = {"status", "actual_date", "remark"}
 
 
@@ -38,12 +39,14 @@ class NodeCreate(BaseModel):
     layer_id: str
     node_key: str
     planned_date: str | None = None
+    actual_date: str | None = None
+    status: str = "not_started"
     owner: str | None = None
     remark: str | None = None
 
 
 def _node_dict(i: NodeInstance, tpl: NodeTemplate | None) -> dict:
-    return {"id": i.id, "node_key": i.node_key, "layer_id": i.layer_id,
+    return {"id": i.id, "exists": True, "node_key": i.node_key, "layer_id": i.layer_id,
             "node_name": tpl.node_name if tpl else i.node_key,
             "abbr": tpl.abbr if tpl else "", "seq": tpl.seq if tpl else 0,
             "is_checkpoint": bool(tpl.is_checkpoint) if tpl else False,
@@ -69,14 +72,24 @@ def list_nodes(space_uid: str, layer: str, user=Depends(current_user), db: Sessi
                                         "is_checkpoint": t.is_checkpoint, "status": "not_started",
                                         "planned_date": None, "actual_date": None,
                                         "owner": None, "remark": None, "version": None}
+        if i is None:
+            d.update({"id": None, "exists": False, "layer_id": layer})
         d["is_applicable"] = applicable
         out.append(d)
     return {"layer": layer, "nodes": out}
 
 
 @router.patch("/{space_uid}/nodes/{node_key}")
-def patch_node(space_uid: str, node_key: str, body: NodePatch,
+def patch_node(space_uid: str, node_key: str, body: NodePatch, request: Request,
                user=Depends(current_user), db: Session = Depends(get_db)):
+    result = mutate_node(space_uid, node_key, body, request, user, db)
+    finish_shop_mutations(db, user, [space_uid])
+    db.commit()
+    bump()
+    return result
+
+
+def mutate_node(space_uid, node_key, body, request, user, db):
     sp = get_space_or_404(db, space_uid)
     inst = db.scalar(select(NodeInstance).where(NodeInstance.space_uid == space_uid,
                                                 NodeInstance.node_key == node_key))
@@ -99,6 +112,7 @@ def patch_node(space_uid: str, node_key: str, body: NodePatch,
             and not body.reason:
         raise HTTPException(422, detail={"code": "REASON_REQUIRED", "message": "重开节点必须填写原因"})
 
+    begin_ui_mutation(db, user, space_uid, request)
     before = snapshot(inst, NODE_FIELDS)
     if "planned_date" in changes:
         inst.planned_date = parse_date(changes["planned_date"], "planned_date")
@@ -118,15 +132,21 @@ def patch_node(space_uid: str, node_key: str, body: NodePatch,
     write_audit(db, object_type="node", object_id=inst.id, action="update",
                 operator=user.username, before=before, after=snapshot(inst, NODE_FIELDS),
                 reason=body.reason)
-    db.commit()
-    bump()
     return _node_dict(inst, db.scalar(select(NodeTemplate).where(
         NodeTemplate.layer_id == inst.layer_id, NodeTemplate.node_key == node_key)))
 
 
 @router.post("/{space_uid}/nodes")
-def create_node(space_uid: str, body: NodeCreate, user=Depends(current_user),
+def create_node(space_uid: str, body: NodeCreate, request: Request, user=Depends(current_user),
                 db: Session = Depends(get_db)):
+    result = insert_node(space_uid, body, request, user, db)
+    finish_shop_mutations(db, user, [space_uid])
+    db.commit()
+    bump()
+    return result
+
+
+def insert_node(space_uid, body, request, user, db):
     if user.role not in (ROLE_ADMIN, ROLE_BIZ):
         raise HTTPException(403, detail={"code": "FORBIDDEN", "message": "仅管理员可增删节点"})
     get_space_or_404(db, space_uid)
@@ -135,27 +155,42 @@ def create_node(space_uid: str, body: NodeCreate, user=Depends(current_user),
                                                NodeTemplate.node_key == body.node_key))
     if tpl is None:
         raise HTTPException(422, detail={"code": "BAD_NODE_KEY", "message": "节点不在模板内"})
+    begin_ui_mutation(db, user, space_uid, request)
     exists = db.scalar(select(NodeInstance).where(NodeInstance.space_uid == space_uid,
                                                   NodeInstance.layer_id == body.layer_id,
                                                   NodeInstance.node_key == body.node_key))
     if exists:
         raise HTTPException(409, detail={"code": "NODE_EXISTS", "message": "节点实例已存在"})
+    if body.status not in ("not_started", "in_progress", "completed"):
+        raise HTTPException(422, detail={"code": "BAD_STATUS", "message": "Invalid node status"})
+    actual_date = parse_date(body.actual_date, "actual_date")
+    if body.status == "completed" and actual_date is None:
+        actual_date = today()
+    if body.status == "not_started":
+        actual_date = None
     inst = NodeInstance(space_uid=space_uid, layer_id=body.layer_id, node_key=body.node_key,
                         template_version=tpl.template_version,
                         planned_date=parse_date(body.planned_date, "planned_date"),
+                        actual_date=actual_date, status=body.status,
                         owner=body.owner, remark=body.remark, updated_by=user.username)
     db.add(inst)
     db.flush()
     write_audit(db, object_type="node", object_id=inst.id, action="create",
                 operator=user.username, after=snapshot(inst, NODE_FIELDS))
-    db.commit()
-    bump()
     return _node_dict(inst, tpl)
 
 
 @router.delete("/{space_uid}/nodes/{node_key}")
-def delete_node(space_uid: str, node_key: str, version: int, layer: str,
+def delete_node(space_uid: str, node_key: str, version: int, layer: str, request: Request,
                 user=Depends(current_user), db: Session = Depends(get_db)):
+    result = remove_node(space_uid, node_key, version, layer, request, user, db)
+    finish_shop_mutations(db, user, [space_uid])
+    db.commit()
+    bump()
+    return result
+
+
+def remove_node(space_uid, node_key, version, layer, request, user, db):
     if user.role not in (ROLE_ADMIN, ROLE_BIZ):
         raise HTTPException(403, detail={"code": "FORBIDDEN", "message": "仅管理员可增删节点"})
     assert_layer_write(user, layer)
@@ -165,9 +200,8 @@ def delete_node(space_uid: str, node_key: str, version: int, layer: str,
     if inst is None:
         raise HTTPException(404, detail={"code": "NODE_NOT_FOUND", "message": "节点实例不存在"})
     check_version(inst, version, NODE_FIELDS)
+    begin_ui_mutation(db, user, space_uid, request)
     write_audit(db, object_type="node", object_id=inst.id, action="delete",
                 operator=user.username, before=snapshot(inst, NODE_FIELDS))
     db.delete(inst)
-    db.commit()
-    bump()
     return {"ok": True}

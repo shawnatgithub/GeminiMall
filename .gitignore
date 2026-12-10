@@ -3,9 +3,46 @@ CADFiles/
 dont_read_this_fold/
 
 # 依赖与缓存
+.venv/
+venv/
+env/
 node_modules/
 __pycache__/
 *.pyc
+.pytest_cache/
+.qualification/
+playwright-report/
+test-results/
 
 # 环境变量
 .env
+
+# 运行时数据库（SQLite 部署产物；生产用 Postgres）
+app/backend/data/*.db
+app/backend/data/*.db-journal
+app/backend/data/*.sqlite
+
+# 刷新包与发布产物（内容寻址，随数据库卷走，不入库）
+app/backend/data/revisions/
+
+# 运行时请求遥测（observability 轮转写入，monitor.py 消费）
+app/backend/data/operations/
+
+# 本地服务日志（backend uvicorn / frontend vite）
+app/backend/server.log
+app/backend/server.*.log
+app/backend/data/server.log
+app/backend/data/server.*.log
+app/backend/data/srv.*.log
+app/frontend/vite.log
+app/frontend/vite.*.log
+
+# 前端构建产物（Docker 镜像内重新生成，不入库）
+app/frontend/dist/
+app/frontend/dist-review/
+
+# Qoder / IDE
+.qoder/
+
+# 刷新包产物（上传平台的中间件，不入版本库；包内各件已由 output/_drift 现有快照覆盖）
+output/_drift/*_refresh.zip

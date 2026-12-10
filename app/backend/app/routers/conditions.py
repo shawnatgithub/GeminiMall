@@ -4,7 +4,7 @@
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,14 +13,14 @@ from ..audit import snapshot, write_audit
 from ..common import bump_version, check_version, get_space_or_404, parse_date
 from ..conditions import evaluate, generate_conditions, refresh_condition_status
 from ..db import get_db
+from ..collaboration import begin_ui_mutation, finish_shop_mutations
 from ..models import ConditionCatalog, SpaceCondition
 from ..security import ROLE_ADMIN, ROLE_BIZ, ROLE_PATROL, assert_layer_write, current_user
 from .mapstate import bump
 
 router = APIRouter(prefix="/api/spaces", tags=["conditions"])
 
-COND_FIELDS = ["required", "standard_value", "actual_value", "planned_date", "ready_at",
-               "status", "remark"]
+COND_FIELDS = [c.name for c in SpaceCondition.__table__.columns if c.name not in {"created_at", "updated_at"}]
 PATROL_COND_FIELDS = {"actual_value", "ready_at", "remark"}
 
 
@@ -68,8 +68,16 @@ def list_conditions(space_uid: str, user=Depends(current_user), db: Session = De
 
 
 @router.post("/{space_uid}/conditions")
-def create_condition(space_uid: str, body: CondCreate, user=Depends(current_user),
+def create_condition(space_uid: str, body: CondCreate, request: Request, user=Depends(current_user),
                      db: Session = Depends(get_db)):
+    result = insert_condition(space_uid, body, request, user, db)
+    finish_shop_mutations(db, user, [space_uid])
+    db.commit()
+    bump()
+    return result
+
+
+def insert_condition(space_uid, body, request, user, db):
     # §9：追加特定条件 = 管理员（Admin / 管辖 conditions 的业务管理员）
     if user.role not in (ROLE_ADMIN, ROLE_BIZ):
         raise HTTPException(403, detail={"code": "FORBIDDEN", "message": "仅管理员可追加特定条件"})
@@ -81,6 +89,7 @@ def create_condition(space_uid: str, body: CondCreate, user=Depends(current_user
     cat = db.get(ConditionCatalog, body.condition_key)
     if cat is None:
         raise HTTPException(422, detail={"code": "BAD_CONDITION_KEY", "message": "条件不在目录内"})
+    begin_ui_mutation(db, user, space_uid, request)
     exists = db.scalar(select(SpaceCondition).where(SpaceCondition.space_uid == space_uid,
                                                     SpaceCondition.condition_key == body.condition_key))
     if exists:
@@ -94,14 +103,20 @@ def create_condition(space_uid: str, body: CondCreate, user=Depends(current_user
     db.flush()
     write_audit(db, object_type="condition", object_id=c.id, action="create",
                 operator=user.username, after=snapshot(c, COND_FIELDS))
-    db.commit()
-    bump()
     return _cond_dict(c, cat)
 
 
 @router.patch("/{space_uid}/conditions/{condition_key}")
-def patch_condition(space_uid: str, condition_key: str, body: CondPatch,
+def patch_condition(space_uid: str, condition_key: str, body: CondPatch, request: Request,
                     user=Depends(current_user), db: Session = Depends(get_db)):
+    result = mutate_condition(space_uid, condition_key, body, request, user, db)
+    finish_shop_mutations(db, user, [space_uid])
+    db.commit()
+    bump()
+    return result
+
+
+def mutate_condition(space_uid, condition_key, body, request, user, db):
     get_space_or_404(db, space_uid)
     assert_layer_write(user, "conditions")
     c = db.scalar(select(SpaceCondition).where(SpaceCondition.space_uid == space_uid,
@@ -116,6 +131,7 @@ def patch_condition(space_uid: str, condition_key: str, body: CondPatch,
             raise HTTPException(403, detail={"code": "FIELD_FORBIDDEN",
                                              "message": "巡场仅可更新实测值/就绪日/备注",
                                              "details": sorted(forbidden)})
+    begin_ui_mutation(db, user, space_uid, request)
     before = snapshot(c, COND_FIELDS)
     if "actual_value" in changes:
         c.actual_value = changes["actual_value"]
@@ -133,6 +149,4 @@ def patch_condition(space_uid: str, condition_key: str, body: CondPatch,
     bump_version(c, user.username)
     write_audit(db, object_type="condition", object_id=c.id, action="update",
                 operator=user.username, before=before, after=snapshot(c, COND_FIELDS))
-    db.commit()
-    bump()
     return _cond_dict(c, db.get(ConditionCatalog, c.condition_key))

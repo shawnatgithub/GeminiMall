@@ -12,6 +12,7 @@ export const useMapStore = defineStore('map', {
     openingDate: null,
     daysToOpening: null,
     asOf: null,
+    dataRevision: 0,
     mapStatus: 'idle',       // idle | loading | ready | error | stale
     mapError: null,
     svgCache: {},            // floor -> svg text
@@ -31,6 +32,7 @@ export const useMapStore = defineStore('map', {
     rightCollapsed: false,
     leftCollapsed: false,
     _reqSeq: 0,
+    _svgGen: {},             // floor -> loadSvg 代次，用于丢弃被后续加载/发布取代的过期响应
   }),
   getters: {
     formats: (s) => [...new Set(s.items.map((i) => i.business_format).filter(Boolean))].sort(),
@@ -61,12 +63,16 @@ export const useMapStore = defineStore('map', {
       const avg = red.length ? red.reduce((a, i) => a + i.overdue_days, 0) / red.length : 0
       return { count: sel.length, area, completion: sel.length ? done / sel.length : 0, avgOverdue: avg }
     },
+    /* 底图待发布：Task 11 起 SVG_NOT_FOUND 表示"这个楼层还没有生效版"，
+       L2–L5 首刷前是常态而不是故障，所以它有自己的展示分支而不是混进 error。 */
+    svgPending: (s) => s.svgStatus === 'error' && s.svgError?.code === 'SVG_NOT_FOUND',
   },
   actions: {
     async init(layer, floor) {
       this.layer = layer || this.layer
       this.floor = floor || this.floor
-      await Promise.all([this.loadMap(), this.loadSvg(this.floor)])
+      // 底图缺失由 svgPending 呈现，不能让它打断整层切换（调用方是模板里的 @click，没有 catch）。
+      await Promise.all([this.loadMap(), this.loadSvg(this.floor).catch(() => null)])
     },
     async setLayer(layer) {
       if (this.layer === layer) return
@@ -79,7 +85,8 @@ export const useMapStore = defineStore('map', {
       if (this.floor === floor) return
       this.floor = floor
       this.clearSelection()
-      await Promise.all([this.loadMap(), this.loadSvg(floor)])
+      // 底图缺失由 svgPending 呈现，不能让它打断楼层切换（模板 @click 无 catch）。
+      await Promise.all([this.loadMap(), this.loadSvg(floor).catch(() => null)])
     },
     async loadMap() {
       const seq = ++this._reqSeq
@@ -88,34 +95,50 @@ export const useMapStore = defineStore('map', {
       try {
         const res = await api.mapState(this.layer, this.floor)
         if (seq !== this._reqSeq) return  // 丢弃过期响应
-        this.items = res.items
-        this.summary = res.summary
-        this.openingDate = res.opening_date
-        this.daysToOpening = res.days_to_opening
-        this.asOf = res.as_of
-        this.mapStatus = 'ready'
+        this.applyState(res)
         // 清理已不存在的选择
-        const uids = new Set(this.items.map((i) => i.space_uid))
-        if (this.selectedUid && !uids.has(this.selectedUid)) this.selectedUid = null
-        this.multiUids = this.multiUids.filter((u) => uids.has(u))
+        this.pruneSelection()
       } catch (e) {
         if (seq !== this._reqSeq) return
         this.mapError = e
         this.mapStatus = this.items.length ? 'stale' : 'error'
       }
     },
+    applyState(res) {
+      this.items = res.items
+      this.summary = res.summary
+      this.openingDate = res.opening_date
+      this.daysToOpening = res.days_to_opening
+      this.asOf = res.as_of
+      this.dataRevision = res.data_revision || 0
+      this.mapStatus = 'ready'
+      this.mapError = null
+      this.pruneSelection()
+    },
+    pruneSelection() {
+      const uids = new Set(this.items.map(i => i.space_uid))
+      if (this.selectedUid && !uids.has(this.selectedUid)) this.selectedUid = null
+      this.multiUids = this.multiUids.filter(uid => uids.has(uid))
+    },
     async loadSvg(floor) {
-      if (this.svgCache[floor]) return this.svgCache[floor]
-      this.svgStatus = 'loading'
-      this.svgError = null
+      const isActive = () => floor === this.floor
+      if (this.svgCache[floor]) {
+        // 回到一个已缓存楼层时不能留着上一个楼层的 pending/error 状态，否则 overlay 会盖住有效底图。
+        if (isActive()) { this.svgStatus = 'ready'; this.svgError = null }
+        return this.svgCache[floor]
+      }
+      // 每次进入递增该楼层代次；已过期（被更新加载或发布取代）的响应/错误不得再改缓存与全局状态。
+      const gen = (this._svgGen[floor] = (this._svgGen[floor] || 0) + 1)
+      if (isActive()) { this.svgStatus = 'loading'; this.svgError = null }
       try {
         const text = await api.mapSvg(floor)
+        if (gen !== this._svgGen[floor]) return this.svgCache[floor]   // 过期成功：保留更新者的结果
         this.svgCache[floor] = text
-        this.svgStatus = 'ready'
+        if (isActive()) { this.svgStatus = 'ready'; this.svgError = null }
         return text
       } catch (e) {
-        this.svgError = e
-        this.svgStatus = 'error'
+        if (gen !== this._svgGen[floor]) throw e                        // 过期失败：不碰全局状态
+        if (isActive()) { this.svgError = e; this.svgStatus = 'error' }
         throw e
       }
     },
@@ -123,6 +146,15 @@ export const useMapStore = defineStore('map', {
     async refresh() {
       this.mapStatus = 'stale'
       await this.loadMap()
+    },
+    /* 发布新生效版后失效该楼层的 svg 缓存：缓存 key 只有楼层没有 revision，
+       不丢缓存就会永远显示旧几何（Task 9 的 plan_revision_published 事件消费端）。 */
+    async onReleasePublished(floor) {
+      if (!floor) return
+      // 递增代次以作废该楼层所有已在途的发布前加载，再丢缓存；否则旧响应回来后会把旧几何重新写回缓存。
+      this._svgGen[floor] = (this._svgGen[floor] || 0) + 1
+      delete this.svgCache[floor]
+      if (floor === this.floor) await this.loadSvg(floor).catch(() => null)
     },
     select(uid, { additive = false, range = false } = {}) {
       if (range && this.selectedUid) {

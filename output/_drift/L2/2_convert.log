@@ -1,0 +1,5 @@
+SVG: D:\Codex\ChoukaiManager\output\_drift\L2\L2_base.svg (790 KB), 画布 142.7×257.7 m
+保留实体: {'zones': 37, 'cores': 3995, 'walls': 4613, 'facade': 2085, 'labels': 348, 'voids': 82, 'columns': 483}
+分区: 37 个, 总面积 6331.42 ㎡
+对账表: D:\Codex\ChoukaiManager\output\_drift\L2\zones_mapping.csv
+报告: D:\Codex\ChoukaiManager\output\_drift\L2\convert_report.json

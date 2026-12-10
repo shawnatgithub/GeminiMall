@@ -1,0 +1,69 @@
+# Optional operations profile; combine with the root docker-compose.yml.
+services:
+  recovery:
+    profiles: [operations]
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.recovery
+    env_file:
+      - ${RECOVERY_ENV_FILE:-/etc/choukai/recovery.env}
+    environment:
+      RECOVERY_DATA_DIR: /release-volume
+      RESTIC_PASSWORD_FILE: /run/recovery/restic-password
+      RESTIC_CACHE_DIR: /work/cache
+    volumes:
+      - api_data:/release-volume:ro
+      - type: bind
+        source: ${RECOVERY_SECRET_DIR:-/etc/choukai/recovery-secrets}
+        target: /run/recovery
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${RECOVERY_EVIDENCE_DIR:-/var/lib/choukai/recovery}
+        target: /evidence
+        bind:
+          create_host_path: false
+    # Only reports persist during scheduled backup. Dumps never enter a host
+    # backup directory or a writable application volume.
+    tmpfs:
+      - /work:size=1073741824,mode=0700
+      - /tmp:size=268435456,mode=0700
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command: [backup, --work-dir, /work, --report, /evidence/latest-backup.json]
+
+  monitor:
+    profiles: [operations]
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.recovery
+    entrypoint: [python, -m, scripts.monitor]
+    env_file:
+      - ${MONITOR_ENV_FILE:-/etc/choukai/monitor.env}
+    environment:
+      MONITOR_READINESS_URL: http://proxy/api/health/ready
+      MONITOR_REQUEST_DIR: /api-volume/operations
+      MONITOR_DISK_PATHS: '["/api-volume", "/database-volume", "/evidence"]'
+      MONITOR_BACKUP_REPORT: /backups/latest-backup.json
+    volumes:
+      - api_data:/api-volume:ro
+      - db_data:/database-volume:ro
+      - type: bind
+        source: ${RECOVERY_EVIDENCE_DIR:-/var/lib/choukai/recovery}
+        target: /backups
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MONITOR_EVIDENCE_DIR:-/var/lib/choukai/monitor}
+        target: /evidence
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /tmp:size=16777216,mode=0700
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command: [--report, /evidence/latest-monitor.json]

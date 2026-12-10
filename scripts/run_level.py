@@ -12,10 +12,10 @@
     python scripts/run_level.py --level L4 --dxf <新.dxf> --publish    # 确认无误后落成果, 含覆盖项目根 {楼层}_base.svg
   --dry-run 不会碰 data/ 与项目根, 人工改过的映射表会先复制进漂移目录继续沿用, 对比完再决定是否 --publish。
 
-招商编号改口径 (NLxxx → Lxxx, 写法 L401A: 前缀 + 三位序号 + 大写字母, 不写连字符) 时先试跑再定:
+招商编号改口径 (NLxxx → Lxxx, 写法 L401a: 前缀 + 三位序号 + 小写拆铺字母, 不写连字符) 时先试跑再定:
     python scripts/run_level.py --level L4 --code-rule L --dry-run      # 图纸未改, 只改输出口径
     python scripts/run_level.py --level L4 --code-rule Lcad --dry-run   # 图纸也改成了 Lxxx (两种写法都吃)
-  规则由 shop_codes.rename_rule() 按参数生成; 以后换成 SL401A 也是一行, 不必手写正则。
+  规则由 shop_codes.rename_rule() 按参数生成; 以后换成 SL401a 也是一行, 不必手写正则。
   --code-rule 只影响本次运行; 正式切换要把值写回 level_config.LEVELS["code_rule"], 否则下次又跳回旧口径。
 
 证据目录 output/_pipeline/{楼层}/:
@@ -29,6 +29,7 @@
 from __future__ import annotations
 
 import argparse
+import getpass
 import os
 import shutil
 import subprocess
@@ -37,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from level_config import ROOT, config                    # noqa: E402
+from revision_manifest import should_package             # noqa: E402
 from shop_codes import CODE_RULES                        # noqa: E402
 
 # 步骤 → (脚本, 附加参数)。stdout/stderr 一律由本脚本以 UTF-8 落盘, 避开 PowerShell 管道转码乱码
@@ -131,7 +133,7 @@ def main() -> int:
             if cfg["mapping_csv"].exists() and not dmap.exists():
                 shutil.copy2(cfg["mapping_csv"], dmap)
                 print(f"  [试跑] 已复制现有映射表 (含人工修改) → {dmap.relative_to(ROOT)}")
-        codes = {}
+        codes, sandbox_ok = {}, True
         for i, (step, script) in enumerate(STEPS):
             if i < start or (only_probe and step != "probe"):
                 continue
@@ -157,6 +159,7 @@ def main() -> int:
             if codes[step] and step not in SOFT_FAIL:
                 print(f"  [中断] {lvl} 在 {step} 步失败, 后续步骤不执行")
                 hard_fail = True
+                sandbox_ok = False
                 break
             if only_probe:
                 break
@@ -179,6 +182,22 @@ def main() -> int:
             for line in (ev / LOG_NAME["drift"]).read_text(encoding="utf-8").splitlines():
                 if line.startswith("分区/行数") or line.startswith("小结"):
                     print(f"  {line.strip()}")
+        if should_package(dry_run=ns.dry_run, probe_only=only_probe, sandbox_ok=sandbox_ok):
+            # 出刷新包: 上传平台的唯一入口 (spec 决策 2 —— 平台不装 ezdxf, DXF 不上传)
+            # 判据住在 revision_manifest.should_package, 那里是后端测试能导入的一侧
+            # 沙箱缺件 (前置步未跑完) 也只报跳过, 不拿异常顶掉管线汇总
+            import revision_manifest
+            try:
+                man = revision_manifest.build_manifest(lvl, drift, dxf=cfg["dxf"],
+                                                       packaged_by=getpass.getuser(),
+                                                       code_rule=cfg["code_rule"])
+            except ValueError as exc:
+                print(f"  [刷新包] 跳过: {exc}")
+            else:
+                pkg = revision_manifest.write_package(
+                    lvl, drift, man, ROOT / "output" / "_drift" / f"{lvl}_refresh.zip")
+                print(f"  [刷新包] {pkg.relative_to(ROOT)}  {man['zone_count']} 分区  "
+                      f"{len(man['files'])} 件  源图 {man['source_dxf']}")
         table.append((lvl, codes))
 
     print("\n===== 管线汇总 =====")

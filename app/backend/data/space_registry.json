@@ -1,21 +1,23 @@
 [
  {
   "space_uid": "6682b4a1-0c9b-4b11-ac94-88a1dd593f0a",
-  "space_code": "L1-SHOP-101A",
-  "leasing_code": "L101A",
+  "space_code": "L1-SHOP-101a",
+  "leasing_code": "L101a",
   "cad_code": "NL101a",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-01",
-  "area_m2": 362.1
+  "area_m2": 362.1,
+  "area_drawn_m2": 362.1
  },
  {
   "space_uid": "5d68f740-e07c-4bd8-9329-5c3c8252af23",
-  "space_code": "L1-SHOP-101B",
-  "leasing_code": "L101B",
+  "space_code": "L1-SHOP-101b",
+  "leasing_code": "L101b",
   "cad_code": "NL101b",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-03",
-  "area_m2": 87.39
+  "area_m2": 87.39,
+  "area_drawn_m2": 87.39
  },
  {
   "space_uid": "5f984879-5ae2-49c6-8df2-d8567de3f3b8",
@@ -24,7 +26,8 @@
   "cad_code": "NL102",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-02",
-  "area_m2": 148.28
+  "area_m2": 148.28,
+  "area_drawn_m2": 148.28
  },
  {
   "space_uid": "40784676-84e6-4163-8a13-83732a7f0a45",
@@ -33,7 +36,8 @@
   "cad_code": "NL103",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-05",
-  "area_m2": 85.71
+  "area_m2": 85.71,
+  "area_drawn_m2": 85.71
  },
  {
   "space_uid": "ac256ccc-b442-4a9c-9ba2-309c219e2703",
@@ -42,7 +46,8 @@
   "cad_code": "NL104",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-06",
-  "area_m2": 101.12
+  "area_m2": 101.12,
+  "area_drawn_m2": 101.12
  },
  {
   "space_uid": "e3c8d5e4-9965-42f4-8ebf-05452d01f69d",
@@ -51,7 +56,8 @@
   "cad_code": "NL105",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-09",
-  "area_m2": 136.4
+  "area_m2": 136.4,
+  "area_drawn_m2": 136.4
  },
  {
   "space_uid": "e8a8682d-3500-40c3-b1cc-806b55062b0b",
@@ -60,7 +66,8 @@
   "cad_code": "NL106",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-10",
-  "area_m2": 154.75
+  "area_m2": 154.75,
+  "area_drawn_m2": 154.75
  },
  {
   "space_uid": "9fcc5e09-ac2a-4d62-bacb-fe6cc8bfa2ba",
@@ -69,7 +76,8 @@
   "cad_code": "NL107",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-13",
-  "area_m2": 81.0
+  "area_m2": 81.0,
+  "area_drawn_m2": 81.0
  },
  {
   "space_uid": "79b0aa71-6b42-4269-a6ec-2ce9a706b1ca",
@@ -78,7 +86,8 @@
   "cad_code": "NL108",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-16",
-  "area_m2": 175.28
+  "area_m2": 175.28,
+  "area_drawn_m2": 175.28
  },
  {
   "space_uid": "e5ffd800-284a-409b-874f-c71d44f2c204",
@@ -87,7 +96,8 @@
   "cad_code": "NL109",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-18",
-  "area_m2": 154.48
+  "area_m2": 154.48,
+  "area_drawn_m2": 154.48
  },
  {
   "space_uid": "72b04f57-3506-4596-9626-1afa05106a8c",
@@ -96,7 +106,8 @@
   "cad_code": "NL110",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-20",
-  "area_m2": 114.68
+  "area_m2": 114.68,
+  "area_drawn_m2": 114.68
  },
  {
   "space_uid": "4dcb0786-5bba-481d-a253-f15168b31857",
@@ -105,7 +116,8 @@
   "cad_code": "NL111",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-23",
-  "area_m2": 162.74
+  "area_m2": 162.74,
+  "area_drawn_m2": 162.74
  },
  {
   "space_uid": "a4774072-ec64-40ab-a2df-c0c57609ba9e",
@@ -114,7 +126,8 @@
   "cad_code": "NL112",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-26",
-  "area_m2": 229.17
+  "area_m2": 229.17,
+  "area_drawn_m2": 229.17
  },
  {
   "space_uid": "e45d9493-098b-41c2-ae02-45ebd0c97ef5",
@@ -123,7 +136,8 @@
   "cad_code": "NL113",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-28",
-  "area_m2": 188.7
+  "area_m2": 188.7,
+  "area_drawn_m2": 188.7
  },
  {
   "space_uid": "bd2f4834-6a41-4850-9168-22c040f0cd83",
@@ -132,7 +146,8 @@
   "cad_code": "NL114",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-29",
-  "area_m2": 112.49
+  "area_m2": 112.49,
+  "area_drawn_m2": 112.49
  },
  {
   "space_uid": "bca663e9-2a8e-4c16-8117-5a5883fcdfeb",
@@ -141,7 +156,8 @@
   "cad_code": "NL115",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-32",
-  "area_m2": 153.85
+  "area_m2": 153.85,
+  "area_drawn_m2": 153.85
  },
  {
   "space_uid": "ca779008-6663-40aa-ba9a-ba8beb58fecc",
@@ -150,7 +166,8 @@
   "cad_code": "NL116",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-36",
-  "area_m2": 48.76
+  "area_m2": 48.76,
+  "area_drawn_m2": 48.76
  },
  {
   "space_uid": "d489bd4d-5f33-4caa-b566-e787ba33f911",
@@ -159,7 +176,8 @@
   "cad_code": "NL117",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-35",
-  "area_m2": 84.17
+  "area_m2": 84.17,
+  "area_drawn_m2": 84.17
  },
  {
   "space_uid": "ee6c92de-efc8-4d29-8195-5a2e6ed80a99",
@@ -168,7 +186,8 @@
   "cad_code": "NL118",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-42",
-  "area_m2": 1475.37
+  "area_m2": 1475.37,
+  "area_drawn_m2": 1475.37
  },
  {
   "space_uid": "7ff014cb-500c-4a16-8ba1-4e107a11428b",
@@ -177,7 +196,8 @@
   "cad_code": "NL119",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-40",
-  "area_m2": 144.19
+  "area_m2": 144.19,
+  "area_drawn_m2": 144.19
  },
  {
   "space_uid": "c35ea772-6d79-481f-a04a-ac80073fbd6e",
@@ -186,7 +206,8 @@
   "cad_code": "NL120",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-41",
-  "area_m2": 163.86
+  "area_m2": 163.86,
+  "area_drawn_m2": 163.86
  },
  {
   "space_uid": "5d9ae366-d515-43f4-8bc2-6a326980bf5e",
@@ -195,7 +216,8 @@
   "cad_code": "NL121",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-39",
-  "area_m2": 138.88
+  "area_m2": 138.88,
+  "area_drawn_m2": 138.88
  },
  {
   "space_uid": "fa982dcb-e11d-43bf-9743-4a0a820615ec",
@@ -204,7 +226,8 @@
   "cad_code": "NL122",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-37",
-  "area_m2": 93.36
+  "area_m2": 93.36,
+  "area_drawn_m2": 93.36
  },
  {
   "space_uid": "38156543-7597-4c40-a106-adee8e497fe3",
@@ -213,7 +236,8 @@
   "cad_code": "NL123",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-38",
-  "area_m2": 116.53
+  "area_m2": 116.53,
+  "area_drawn_m2": 116.53
  },
  {
   "space_uid": "0d465ee7-2e63-4955-b9d2-753bce7dbd33",
@@ -222,7 +246,8 @@
   "cad_code": "NL124",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-33",
-  "area_m2": 99.13
+  "area_m2": 99.13,
+  "area_drawn_m2": 99.13
  },
  {
   "space_uid": "9dd3cea9-e18b-4d6d-8252-9834c7db31c0",
@@ -231,7 +256,8 @@
   "cad_code": "NL125",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-34",
-  "area_m2": 119.37
+  "area_m2": 119.37,
+  "area_drawn_m2": 119.37
  },
  {
   "space_uid": "1c065cac-8055-4a68-9868-02b2122600d8",
@@ -240,7 +266,8 @@
   "cad_code": "NL126",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-30",
-  "area_m2": 163.75
+  "area_m2": 163.75,
+  "area_drawn_m2": 163.75
  },
  {
   "space_uid": "677ea828-c4b8-48fe-83a1-1c033d1369dd",
@@ -249,7 +276,8 @@
   "cad_code": "NL127",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-31",
-  "area_m2": 224.37
+  "area_m2": 224.37,
+  "area_drawn_m2": 224.37
  },
  {
   "space_uid": "0386df5e-a6f3-4c5c-bef6-407afe0d0354",
@@ -258,7 +286,8 @@
   "cad_code": "NL128",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-27",
-  "area_m2": 147.98
+  "area_m2": 147.98,
+  "area_drawn_m2": 147.98
  },
  {
   "space_uid": "9391af2b-bbf6-4f87-8637-6138969aaec6",
@@ -267,7 +296,8 @@
   "cad_code": "NL129",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-25",
-  "area_m2": 106.79
+  "area_m2": 106.79,
+  "area_drawn_m2": 106.79
  },
  {
   "space_uid": "562bad69-fc69-423a-91de-e70201a7a049",
@@ -276,7 +306,8 @@
   "cad_code": "NL130",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-24",
-  "area_m2": 70.25
+  "area_m2": 70.25,
+  "area_drawn_m2": 70.25
  },
  {
   "space_uid": "6f9fde35-9080-4918-ab3b-12b29760d077",
@@ -285,7 +316,8 @@
   "cad_code": "NL131",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-22",
-  "area_m2": 92.48
+  "area_m2": 92.48,
+  "area_drawn_m2": 92.48
  },
  {
   "space_uid": "92b47d8d-fc18-454a-959b-28fda0ab634a",
@@ -294,7 +326,8 @@
   "cad_code": "NL132",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-21",
-  "area_m2": 88.93
+  "area_m2": 88.93,
+  "area_drawn_m2": 88.93
  },
  {
   "space_uid": "28d0d3e3-a170-4799-b3cd-aacb5edb9bd7",
@@ -303,25 +336,28 @@
   "cad_code": "NL133",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-19",
-  "area_m2": 104.39
+  "area_m2": 104.39,
+  "area_drawn_m2": 104.39
  },
  {
   "space_uid": "d815c9f2-ed78-437c-b0ab-a2d4d6a0801e",
-  "space_code": "L1-SHOP-134A",
-  "leasing_code": "L134A",
+  "space_code": "L1-SHOP-134a",
+  "leasing_code": "L134a",
   "cad_code": "NL134a",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-17",
-  "area_m2": 89.08
+  "area_m2": 89.08,
+  "area_drawn_m2": 89.08
  },
  {
   "space_uid": "c0cf5732-25d1-4bba-9b3c-b95aec340ecd",
-  "space_code": "L1-SHOP-134B",
-  "leasing_code": "L134B",
+  "space_code": "L1-SHOP-134b",
+  "leasing_code": "L134b",
   "cad_code": "NL134b",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-15",
-  "area_m2": 68.74
+  "area_m2": 68.74,
+  "area_drawn_m2": 68.74
  },
  {
   "space_uid": "3acba994-c394-4ae6-a517-00b070f383dc",
@@ -330,7 +366,8 @@
   "cad_code": "NL135",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-14",
-  "area_m2": 196.19
+  "area_m2": 196.19,
+  "area_drawn_m2": 196.19
  },
  {
   "space_uid": "25fafe57-9d4e-4d69-8065-4b1b6063ac5f",
@@ -339,7 +376,8 @@
   "cad_code": "NL136",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-12",
-  "area_m2": 163.4
+  "area_m2": 163.4,
+  "area_drawn_m2": 163.4
  },
  {
   "space_uid": "84f049c7-65f5-4426-834d-c873b24f70c9",
@@ -348,7 +386,8 @@
   "cad_code": "NL137",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-11",
-  "area_m2": 140.5
+  "area_m2": 140.5,
+  "area_drawn_m2": 140.5
  },
  {
   "space_uid": "1d5e2d47-e17d-4d85-ad3b-aa0651309320",
@@ -357,7 +396,8 @@
   "cad_code": "NL138",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-08",
-  "area_m2": 119.19
+  "area_m2": 119.19,
+  "area_drawn_m2": 119.19
  },
  {
   "space_uid": "4c82c99a-8a74-4ebe-b043-7c99cb15f41a",
@@ -366,7 +406,8 @@
   "cad_code": "NL139",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-07",
-  "area_m2": 103.45
+  "area_m2": 103.45,
+  "area_drawn_m2": 103.45
  },
  {
   "space_uid": "f1804dbe-804d-4166-a4c9-2388254d68e3",
@@ -375,7 +416,8 @@
   "cad_code": "NL140",
   "floor": "L1",
   "svg_element_id": "L1-ZONE-04",
-  "area_m2": 279.71
+  "area_m2": 279.71,
+  "area_drawn_m2": 279.71
  },
  {
   "space_uid": "2ab6379d-7999-4ae4-9d00-8f6005fefd3a",
@@ -384,7 +426,8 @@
   "cad_code": "B101",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-01",
-  "area_m2": 1222.22
+  "area_m2": 1222.22,
+  "area_drawn_m2": 1222.22
  },
  {
   "space_uid": "c410c31e-cca0-4ec5-a3d7-41af12ec0533",
@@ -393,7 +436,8 @@
   "cad_code": "B102",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-02",
-  "area_m2": 140.26
+  "area_m2": 140.26,
+  "area_drawn_m2": 140.26
  },
  {
   "space_uid": "ac5eabf1-9980-42d9-8480-08d8e350cbea",
@@ -402,7 +446,8 @@
   "cad_code": "B103",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-03",
-  "area_m2": 315.82
+  "area_m2": 315.82,
+  "area_drawn_m2": 315.82
  },
  {
   "space_uid": "a4160093-323a-4f62-9279-f6014407389a",
@@ -411,7 +456,8 @@
   "cad_code": "B104",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-08",
-  "area_m2": 80.06
+  "area_m2": 80.06,
+  "area_drawn_m2": 80.06
  },
  {
   "space_uid": "ccd96fb9-9a4f-45e7-b410-db9501e14beb",
@@ -420,7 +466,8 @@
   "cad_code": "B105",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-10",
-  "area_m2": 142.42
+  "area_m2": 142.42,
+  "area_drawn_m2": 142.42
  },
  {
   "space_uid": "366ae7af-4de0-40a7-8294-45a37a5c735e",
@@ -429,7 +476,8 @@
   "cad_code": "B106",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-11",
-  "area_m2": 206.84
+  "area_m2": 206.84,
+  "area_drawn_m2": 206.84
  },
  {
   "space_uid": "4d743445-e33f-4eb1-969e-fb0407e0fb94",
@@ -438,7 +486,8 @@
   "cad_code": "B107",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-14",
-  "area_m2": 165.09
+  "area_m2": 165.09,
+  "area_drawn_m2": 165.09
  },
  {
   "space_uid": "e623f734-59af-4dc0-84af-94bddb5b4e97",
@@ -447,7 +496,8 @@
   "cad_code": "B108",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-16",
-  "area_m2": 241.24
+  "area_m2": 241.24,
+  "area_drawn_m2": 241.24
  },
  {
   "space_uid": "65c0ab52-f474-46f4-acee-48504c9bf18f",
@@ -456,7 +506,8 @@
   "cad_code": "B109",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-18",
-  "area_m2": 102.92
+  "area_m2": 102.92,
+  "area_drawn_m2": 102.92
  },
  {
   "space_uid": "e4a37629-9ce6-467b-afc7-033fc6450587",
@@ -465,7 +516,8 @@
   "cad_code": "B110",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-19",
-  "area_m2": 48.81
+  "area_m2": 48.81,
+  "area_drawn_m2": 48.81
  },
  {
   "space_uid": "a9166f77-e04a-40e5-a73f-e69eb9edb03a",
@@ -474,7 +526,8 @@
   "cad_code": "B111",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-22",
-  "area_m2": 43.28
+  "area_m2": 43.28,
+  "area_drawn_m2": 43.28
  },
  {
   "space_uid": "3bf8b2a2-b605-4a65-913b-8ec4cb0386c0",
@@ -483,7 +536,8 @@
   "cad_code": "B112",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-24",
-  "area_m2": 506.23
+  "area_m2": 506.23,
+  "area_drawn_m2": 506.23
  },
  {
   "space_uid": "ea2cbd5a-2b49-43cd-9ff3-d8da969857df",
@@ -492,7 +546,8 @@
   "cad_code": "B113",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-32",
-  "area_m2": 133.32
+  "area_m2": 133.32,
+  "area_drawn_m2": 133.32
  },
  {
   "space_uid": "cd5c27c5-0e94-4e28-89b2-9fad814f079b",
@@ -501,7 +556,8 @@
   "cad_code": "B114",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-31",
-  "area_m2": 62.06
+  "area_m2": 62.06,
+  "area_drawn_m2": 62.06
  },
  {
   "space_uid": "f2d6f24b-9ccc-419b-b15b-378157941997",
@@ -510,7 +566,8 @@
   "cad_code": "B115",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-34",
-  "area_m2": 43.04
+  "area_m2": 43.04,
+  "area_drawn_m2": 43.04
  },
  {
   "space_uid": "7c961ead-1e6e-44ff-b99f-d5f2fecebedd",
@@ -519,7 +576,8 @@
   "cad_code": "B116",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-39",
-  "area_m2": 37.0
+  "area_m2": 37.0,
+  "area_drawn_m2": 37.0
  },
  {
   "space_uid": "a57042ac-d7d4-4712-b62b-d8a10b152c72",
@@ -528,7 +586,8 @@
   "cad_code": "B117",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-38",
-  "area_m2": 62.41
+  "area_m2": 62.41,
+  "area_drawn_m2": 62.41
  },
  {
   "space_uid": "6cbf53c6-ff1f-4f0a-8918-5cff60b58fd9",
@@ -537,7 +596,8 @@
   "cad_code": "B118",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-46",
-  "area_m2": 62.54
+  "area_m2": 62.54,
+  "area_drawn_m2": 62.54
  },
  {
   "space_uid": "b99bc425-021b-4208-9107-fefb49e7ad73",
@@ -546,7 +606,8 @@
   "cad_code": "B119",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-45",
-  "area_m2": 36.66
+  "area_m2": 36.66,
+  "area_drawn_m2": 36.66
  },
  {
   "space_uid": "016159a2-7d37-4a24-964d-e1971c6a481b",
@@ -555,7 +616,8 @@
   "cad_code": "B120",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-49",
-  "area_m2": 93.99
+  "area_m2": 93.99,
+  "area_drawn_m2": 93.99
  },
  {
   "space_uid": "99cdcad4-5055-487c-bebb-9ddfca21d00b",
@@ -564,7 +626,8 @@
   "cad_code": "B121",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-55",
-  "area_m2": 4397.31
+  "area_m2": 4397.31,
+  "area_drawn_m2": 4397.31
  },
  {
   "space_uid": "4c50e5bd-b1ef-4e0e-ae5f-72f23fd1b749",
@@ -573,7 +636,8 @@
   "cad_code": "B122",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-53",
-  "area_m2": 142.49
+  "area_m2": 142.49,
+  "area_drawn_m2": 142.49
  },
  {
   "space_uid": "3a1fbb26-b8ca-44a3-8fc1-2e32f106ec9d",
@@ -582,7 +646,8 @@
   "cad_code": "B123",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-54",
-  "area_m2": 71.79
+  "area_m2": 71.79,
+  "area_drawn_m2": 71.79
  },
  {
   "space_uid": "58ce0569-8698-4570-9d51-5b56d1886c65",
@@ -591,7 +656,8 @@
   "cad_code": "B124",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-51",
-  "area_m2": 98.76
+  "area_m2": 98.76,
+  "area_drawn_m2": 98.76
  },
  {
   "space_uid": "bc3901b0-865f-406c-959b-9a54efaf58bd",
@@ -600,7 +666,8 @@
   "cad_code": "B125",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-52",
-  "area_m2": 135.87
+  "area_m2": 135.87,
+  "area_drawn_m2": 135.87
  },
  {
   "space_uid": "3bc3be46-5d65-45d5-9078-6b8e2aa92597",
@@ -609,7 +676,8 @@
   "cad_code": "B126",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-50",
-  "area_m2": 50.83
+  "area_m2": 50.83,
+  "area_drawn_m2": 50.83
  },
  {
   "space_uid": "def99a07-6b9c-4d47-9a72-cab14403373d",
@@ -618,7 +686,8 @@
   "cad_code": "B127",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-47",
-  "area_m2": 55.79
+  "area_m2": 55.79,
+  "area_drawn_m2": 55.79
  },
  {
   "space_uid": "810bdbac-4436-48e5-9820-36981220cbd8",
@@ -627,7 +696,8 @@
   "cad_code": "B128",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-48",
-  "area_m2": 69.75
+  "area_m2": 69.75,
+  "area_drawn_m2": 69.75
  },
  {
   "space_uid": "3a6871e6-d0f0-4341-9df1-ae34e96dfc53",
@@ -636,7 +706,8 @@
   "cad_code": "B129",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-40",
-  "area_m2": 64.14
+  "area_m2": 64.14,
+  "area_drawn_m2": 64.14
  },
  {
   "space_uid": "da36a316-abb7-4a1d-b5dc-ec8f3068a5ec",
@@ -645,7 +716,8 @@
   "cad_code": "B130",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-35",
-  "area_m2": 29.41
+  "area_m2": 29.41,
+  "area_drawn_m2": 29.41
  },
  {
   "space_uid": "c756d275-31c0-413b-b98c-56988ef8e2bd",
@@ -654,7 +726,8 @@
   "cad_code": "B131",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-41",
-  "area_m2": 34.35
+  "area_m2": 34.35,
+  "area_drawn_m2": 34.35
  },
  {
   "space_uid": "fd397e9e-383b-48cc-b1fa-b7e90d424b7d",
@@ -663,7 +736,8 @@
   "cad_code": "B132",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-42",
-  "area_m2": 57.9
+  "area_m2": 57.9,
+  "area_drawn_m2": 57.9
  },
  {
   "space_uid": "e3a8888a-04fc-45a0-b170-3e5d484880c8",
@@ -672,7 +746,8 @@
   "cad_code": "B133",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-43",
-  "area_m2": 46.9
+  "area_m2": 46.9,
+  "area_drawn_m2": 46.9
  },
  {
   "space_uid": "5d145b6b-8553-4cd0-8244-1ed43df89583",
@@ -681,7 +756,8 @@
   "cad_code": "B134",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-44",
-  "area_m2": 138.01
+  "area_m2": 138.01,
+  "area_drawn_m2": 138.01
  },
  {
   "space_uid": "cd152788-b3c5-4931-a6c9-1f10ab1a615a",
@@ -690,7 +766,8 @@
   "cad_code": "B135",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-36",
-  "area_m2": 42.3
+  "area_m2": 42.3,
+  "area_drawn_m2": 42.3
  },
  {
   "space_uid": "4fe3081a-a444-46aa-9c67-7bcc31908184",
@@ -699,7 +776,8 @@
   "cad_code": "B136",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-37",
-  "area_m2": 20.37
+  "area_m2": 20.37,
+  "area_drawn_m2": 20.37
  },
  {
   "space_uid": "35cf7271-04a7-4666-bc16-008677684bf0",
@@ -708,7 +786,8 @@
   "cad_code": "B137",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-33",
-  "area_m2": 40.95
+  "area_m2": 40.95,
+  "area_drawn_m2": 40.95
  },
  {
   "space_uid": "6430f06e-f14a-4053-ae3a-80ca32ec6953",
@@ -717,7 +796,8 @@
   "cad_code": "B138",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-30",
-  "area_m2": 60.99
+  "area_m2": 60.99,
+  "area_drawn_m2": 60.99
  },
  {
   "space_uid": "2690cb6d-3514-4234-af13-3f9dc1ba88bf",
@@ -726,7 +806,8 @@
   "cad_code": "B139",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-26",
-  "area_m2": 35.18
+  "area_m2": 35.18,
+  "area_drawn_m2": 35.18
  },
  {
   "space_uid": "5eb67ce4-4edb-423b-af63-0af94465bf45",
@@ -735,7 +816,8 @@
   "cad_code": "B140",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-29",
-  "area_m2": 43.62
+  "area_m2": 43.62,
+  "area_drawn_m2": 43.62
  },
  {
   "space_uid": "5ffb4f70-8557-4103-9c6d-c361e67df677",
@@ -744,7 +826,8 @@
   "cad_code": "B141",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-28",
-  "area_m2": 35.89
+  "area_m2": 35.89,
+  "area_drawn_m2": 35.89
  },
  {
   "space_uid": "ce1c1bd9-d218-4ea0-9dc5-4f6eec9a26e6",
@@ -753,7 +836,8 @@
   "cad_code": "B142",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-27",
-  "area_m2": 96.16
+  "area_m2": 96.16,
+  "area_drawn_m2": 96.16
  },
  {
   "space_uid": "dafd5bd2-21ed-44ce-8b99-c063911b30c5",
@@ -762,7 +846,8 @@
   "cad_code": "B143",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-25",
-  "area_m2": 79.16
+  "area_m2": 79.16,
+  "area_drawn_m2": 79.16
  },
  {
   "space_uid": "d3bac069-705c-4a15-9007-12a278c3c885",
@@ -771,7 +856,8 @@
   "cad_code": "B144",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-23",
-  "area_m2": 58.43
+  "area_m2": 58.43,
+  "area_drawn_m2": 58.43
  },
  {
   "space_uid": "bbafd7af-fc20-4535-acd3-34ddbf611657",
@@ -780,7 +866,8 @@
   "cad_code": "B145",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-21",
-  "area_m2": 42.08
+  "area_m2": 42.08,
+  "area_drawn_m2": 42.08
  },
  {
   "space_uid": "010cd767-d2b3-4bc0-9ebb-a2c75e16249e",
@@ -789,7 +876,8 @@
   "cad_code": "B146",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-20",
-  "area_m2": 74.24
+  "area_m2": 74.24,
+  "area_drawn_m2": 74.24
  },
  {
   "space_uid": "2f1ed02c-f567-4a2f-8f3a-a32f1d792800",
@@ -798,7 +886,8 @@
   "cad_code": "B147",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-17",
-  "area_m2": 58.52
+  "area_m2": 58.52,
+  "area_drawn_m2": 58.52
  },
  {
   "space_uid": "bc46753b-fa6c-4af7-af4c-e6eca1951d92",
@@ -807,7 +896,8 @@
   "cad_code": "B148",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-15",
-  "area_m2": 399.03
+  "area_m2": 399.03,
+  "area_drawn_m2": 399.03
  },
  {
   "space_uid": "b57f153c-9a5d-4cc8-a8c1-8515a4236366",
@@ -816,7 +906,8 @@
   "cad_code": "B149",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-13",
-  "area_m2": 159.62
+  "area_m2": 159.62,
+  "area_drawn_m2": 159.62
  },
  {
   "space_uid": "5040c360-3aab-49f2-b3a2-24002c2a4b02",
@@ -825,7 +916,8 @@
   "cad_code": "B150",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-12",
-  "area_m2": 99.16
+  "area_m2": 99.16,
+  "area_drawn_m2": 99.16
  },
  {
   "space_uid": "5cf8854f-09ed-4feb-a77b-154d78c550c0",
@@ -834,7 +926,8 @@
   "cad_code": "B151",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-09",
-  "area_m2": 84.92
+  "area_m2": 84.92,
+  "area_drawn_m2": 84.92
  },
  {
   "space_uid": "1a81bb57-7726-4ee1-859d-c50ec30fb97b",
@@ -843,7 +936,8 @@
   "cad_code": "B152",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-05",
-  "area_m2": 47.67
+  "area_m2": 47.67,
+  "area_drawn_m2": 47.67
  },
  {
   "space_uid": "0875c6f4-3ad8-4fc8-b74f-c77eebe0994a",
@@ -852,7 +946,8 @@
   "cad_code": "B153",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-06",
-  "area_m2": 51.65
+  "area_m2": 51.65,
+  "area_drawn_m2": 51.65
  },
  {
   "space_uid": "a75b80ae-b412-48df-beb6-a92f527ba67d",
@@ -861,7 +956,8 @@
   "cad_code": "B154",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-04",
-  "area_m2": 85.03
+  "area_m2": 85.03,
+  "area_drawn_m2": 85.03
  },
  {
   "space_uid": "9bf90e71-bb7d-4383-ae5c-4a55b30d0ac9",
@@ -870,6 +966,7 @@
   "cad_code": "B155",
   "floor": "B1",
   "svg_element_id": "B1-ZONE-07",
-  "area_m2": 55.72
+  "area_m2": 55.72,
+  "area_drawn_m2": 55.72
  }
 ]

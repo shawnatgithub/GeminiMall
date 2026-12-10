@@ -11,8 +11,14 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+      '/api': { target: process.env.CHOUKAI_API_TARGET || 'http://127.0.0.1:8000', changeOrigin: true },
     },
   },
   build: { outDir: 'dist', chunkSizeWarningLimit: 1200 },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.js', 'e2e/*.test.js'],
+    restoreMocks: true,
+    unstubGlobals: true,
+  },
 })

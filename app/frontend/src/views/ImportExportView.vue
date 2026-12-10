@@ -35,16 +35,20 @@ const diffs = ref([])
 const confirming = ref(false)
 const pollTimer = ref(null)
 const importError = ref('')
+let importGeneration = 0, pollGeneration = 0
+const pending = status => ['queued', 'running'].includes(status)
 
 const step = computed(() => {
   if (!batch.value) return 1
   if (batch.value.status === 'prechecked') return 2
-  if (batch.value.status === 'running') return 3
+  if (pending(batch.value.status)) return 3
   return 4
 })
 const STATUS_META = {
   prechecked: { label: '已预检', icon: 'assignment', cls: 'is-info' },
+  queued: { label: 'Queued', icon: 'progress', cls: 'is-progress' },
   running: { label: '执行中', icon: 'progress', cls: 'is-progress' },
+  interrupted: { label: 'Interrupted', icon: 'error', cls: 'is-failed' },
   done: { label: '已完成', icon: 'check_circle', cls: 'is-done' },
   failed: { label: '失败', icon: 'error', cls: 'is-failed' },
   rolled_back: { label: '已回滚', icon: 'restart', cls: 'is-rolled' },
@@ -58,7 +62,10 @@ function pickFile(e) {
 function setFile(f) {
   if (!f.name.toLowerCase().endsWith('.xlsx')) { ui.error('仅支持 .xlsx 文件'); return }
   if (f.size > 10 * 1024 * 1024) { ui.error('文件超过 10MB 上限'); return }
+  importGeneration++; stopPoll()
   file.value = f
+  prechecking.value = false; confirming.value = false
+  errors.value = []; errTotal.value = 0; errPage.value = 1
   batch.value = null; diffs.value = []; importError.value = ''
   if (!idemKey.value) idemKey.value = genUid()
 }
@@ -69,42 +76,60 @@ function onDrop(e) {
 }
 async function doPrecheck() {
   if (!file.value) return
+  const generation = ++importGeneration
   prechecking.value = true; importError.value = ''
   try {
     const res = await api.precheck(file.value, idemKey.value || undefined)
+    if (generation !== importGeneration) return
     batch.value = res
     diffs.value = res.diffs || []
     if (res.idempotent_replay) ui.snack('幂等回放：该文件已预检过，直接复用批次', { type: 'info' })
-    if (res.status === 'running') startPoll()
-  } catch (e) { importError.value = e.message }
-  finally { prechecking.value = false }
+    if (pending(res.status)) startPoll()
+    if (res.error_count) await loadErrors()
+  } catch (e) { if (generation === importGeneration) importError.value = e.message }
+  finally { if (generation === importGeneration) prechecking.value = false }
 }
 async function doConfirm() {
+  if (!batch.value || confirming.value) return
+  const generation = importGeneration, id = batch.value.batch_id
   confirming.value = true; importError.value = ''
   try {
-    const res = await api.confirmImport(batch.value.batch_id)
+    const res = await api.confirmImport(id)
+    if (generation !== importGeneration || batch.value?.batch_id !== id) return
     batch.value = { ...batch.value, ...res }
-    startPoll()
-  } catch (e) { importError.value = e.message }
-  finally { confirming.value = false }
+    if (pending(res.status)) startPoll()
+    else if (res.error_count) await loadErrors()
+  } catch (e) { if (generation === importGeneration) importError.value = e.message }
+  finally { if (generation === importGeneration) confirming.value = false }
 }
 function startPoll() {
   stopPoll()
+  const id = batch.value?.batch_id, generation = pollGeneration
+  let reading = false
   pollTimer.value = setInterval(async () => {
+    if (reading || !id) return
+    reading = true
     try {
-      const res = await api.importTask(batch.value.batch_id)
+      const res = await api.importTask(id)
+      if (generation !== pollGeneration || batch.value?.batch_id !== id) return
       batch.value = { ...batch.value, ...res }
-      if (res.status === 'done' || res.status === 'failed') {
+      if (!pending(res.status)) {
         stopPoll()
         loadErrors()
         if (res.status === 'done') ui.success('导入完成')
-        else ui.error('导入失败，请查看错误日志')
+        else ui.error('Import stopped. Review the errors and run a new precheck before retrying.')
       }
     } catch { /* 轮询容错 */ }
+    finally { reading = false }
   }, 1500)
 }
-function stopPoll() { if (pollTimer.value) { clearInterval(pollTimer.value); pollTimer.value = null } }
-function resetImport() { stopPoll(); file.value = null; batch.value = null; diffs.value = []; importError.value = ''; idemKey.value = '' }
+function stopPoll() { pollGeneration++; if (pollTimer.value) { clearInterval(pollTimer.value); pollTimer.value = null } }
+function resetImport() {
+  importGeneration++; stopPoll()
+  file.value = null; batch.value = null; diffs.value = []; importError.value = ''; idemKey.value = ''
+  prechecking.value = false; confirming.value = false
+  errors.value = []; errTotal.value = 0; errPage.value = 1
+}
 
 /* 错误日志 */
 const errors = ref([])
@@ -113,11 +138,13 @@ const errPage = ref(1)
 const errLoading = ref(false)
 async function loadErrors() {
   if (!batch.value) return
+  const id = batch.value.batch_id, generation = importGeneration, page = errPage.value
   errLoading.value = true
   try {
-    const res = await api.importErrors(batch.value.batch_id, { page: errPage.value, page_size: 50 })
+    const res = await api.importErrors(id, { page, page_size: 50 })
+    if (generation !== importGeneration || batch.value?.batch_id !== id || page !== errPage.value) return
     errors.value = res.items; errTotal.value = res.total
-  } catch { /* 忽略 */ } finally { errLoading.value = false }
+  } catch { /* 忽略 */ } finally { if (generation === importGeneration) errLoading.value = false }
 }
 const errPages = computed(() => Math.max(1, Math.ceil(errTotal.value / 50)))
 
@@ -163,7 +190,7 @@ async function doExport() {
 
 watch(tab, (t) => { if (t === 'batches') loadBatches() })
 onMounted(() => { loadBatches() })
-onBeforeUnmount(() => stopPoll())
+onBeforeUnmount(() => { importGeneration++; stopPoll() })
 </script>
 
 <template>
@@ -215,7 +242,7 @@ onBeforeUnmount(() => stopPoll())
           <div v-else class="result-card">
             <div class="result-head">
               <span :class="['status-chip', statusMeta(batch.status).cls]">
-                <MdIcon :name="statusMeta(batch.status).icon" :size="16" :spin="batch.status === 'running'" />
+                <MdIcon :name="statusMeta(batch.status).icon" :size="16" :spin="pending(batch.status)" />
                 {{ statusMeta(batch.status).label }}
               </span>
               <span class="type-label-sm" style="color:var(--md-on-surface-variant);">批次 {{ batch.batch_id.slice(0, 8) }} · {{ batch.operator }}</span>
@@ -237,7 +264,7 @@ onBeforeUnmount(() => stopPoll())
             </div>
 
             <!-- 执行中进度 -->
-            <div v-if="batch.status === 'running'" class="running-box">
+            <div v-if="pending(batch.status)" class="running-box">
               <MdProgress :value="null" />
               <span class="type-label-sm" style="color:var(--md-on-surface-variant);">后台执行中，自动刷新状态…</span>
             </div>
@@ -270,7 +297,7 @@ onBeforeUnmount(() => stopPoll())
             </div>
 
             <!-- 错误日志 -->
-            <div v-if="(batch.status === 'done' || batch.status === 'failed') && (batch.error_count ?? 0) > 0" class="err-block">
+            <div v-if="(batch.error_count ?? 0) > 0" class="err-block">
               <div class="block-head type-label-lg"><MdIcon name="error" :size="18" /> 错误日志（{{ errTotal }}）</div>
               <StatePlaceholder v-if="errLoading" state="loading" compact />
               <div v-else class="err-table-wrap">
@@ -292,6 +319,9 @@ onBeforeUnmount(() => stopPoll())
             <div v-if="batch.status === 'done' && !(batch.error_count ?? 0)" class="done-note type-body">
               <MdIcon name="check_circle" :size="20" /> 导入成功，无错误行。地图状态已触发重算。
             </div>
+            <p v-if="['failed', 'interrupted'].includes(batch.status)" class="form-error type-body">
+              No business changes were committed. Start a new import with a new precheck and confirmation; failed work is never replayed automatically.
+            </p>
             <p v-if="importError" class="form-error type-body">{{ importError }}</p>
           </div>
         </div>
@@ -314,7 +344,7 @@ onBeforeUnmount(() => stopPoll())
                   <td class="type-label-sm">{{ fmtDateTime(b.created_at) }}</td>
                   <td class="type-label-sm mono">{{ b.stats?.rows ?? 0 }} / {{ b.stats?.changes ?? 0 }} / {{ b.error_count ?? 0 }}</td>
                   <td v-if="auth.isAdmin">
-                    <MdButton v-if="b.status === 'done' || b.status === 'failed'" variant="text" small icon="restart" danger @click="openRollback(b)">回滚</MdButton>
+                    <MdButton v-if="b.status === 'done' && b.rollback_available" variant="text" small icon="restart" danger @click="openRollback(b)">回滚</MdButton>
                     <span v-else class="type-label-sm" style="color:var(--md-on-surface-variant);">—</span>
                   </td>
                 </tr>
@@ -352,7 +382,7 @@ onBeforeUnmount(() => stopPoll())
     <MdDialog v-model="rollbackOpen" title="回滚批次" icon="restart" :loading="rollbackSaving" max-width="440px">
       <div class="edit-form">
         <p class="type-body" style="margin:0;color:var(--md-on-surface);">
-          按审计 before 值逆序还原该批次写入；无审计的创建行将被删除。此操作不可撤销并写审计。
+          Rollback restores this batch only if every affected shop and record still matches its committed state. Later edits or active ownership reject the entire rollback. Restored records receive new versions and audit entries.
         </p>
         <MdTextField v-model="rollbackReason" label="回滚原因" leading-icon="warning" multiline :rows="2" />
       </div>

@@ -6,7 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:list": "playwright test --list",
+    "test:load": "playwright test --config playwright.load.config.js",
+    "serve:qualification": "vite build --outDir .qualification/load-build && vite preview --outDir .qualification/load-build --host 127.0.0.1 --port 5181 --strictPort"
   },
   "dependencies": {
     "@mdi/js": "^7.4.47",
@@ -15,9 +21,13 @@
     "vue-router": "^4.4.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.1.4",
     "@vitejs/plugin-vue": "^5.2.1",
+    "@vue/test-utils": "^2.6.0",
+    "jsdom": "^26.1.0",
     "tailwindcss": "^4.1.4",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "vitest": "^3.2.7"
   }
 }

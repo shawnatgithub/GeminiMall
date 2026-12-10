@@ -31,6 +31,7 @@ from ezdxf.path import make_path
 from shapely.geometry import Point, Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from display_text import TEXT_DISPLAY_ALLOW, display_text_ok  # noqa: E402
 from level_config import SHOP_LAYER, add_level_args, config, rel  # noqa: E402
 
 logging.getLogger("ezdxf").setLevel(logging.ERROR)
@@ -64,6 +65,8 @@ DROP_LAYER = _has("BEAM", "DIM", "S-1-", "S-0-BEAM", "REBAR", "Defpoints", "ZNQ"
 TEXT_DROP = re.compile(r"(%%|^\d+([xX×]\d+)?(\(.*\))?$|^[HhMmNn]?\d+[xX×]|^\(H[+-]|^t=\d|^-\d|\d{4}年|强度等级|标高|配筋|未注明|^[A-Z]{1,4}\d{3,4}$|^[甲乙丙]$|^FHJ\d)")
 TEXT_KEEP = re.compile(r"([一-鿿]|^[A-Z]{2,}\d|^\d+-\d+[a-zA-Z]?$|^[A-Z]\d?-?[A-Z]?\d+$)")
 TEXT_GROUPS = {"labels", "cores", "axes"}  # 只收语义图层上的文字, 未归类图层(门窗编号等)一律不收
+# 上面三道只筛"这条文字像不像噪声"; 能否显示到底图上由 display_text_ok 白名单终审
+# (口径与理由见 scripts/display_text.py, PRD §7.2)。默认空清单 → 底图不显示任何 CAD 文字。
 
 
 def classify(layer: str) -> str | None:
@@ -138,6 +141,9 @@ def main() -> None:
             txt = (e.dxf.text if t != "MTEXT" else e.plain_text()).strip()
             if not txt or TEXT_DROP.search(txt) or not TEXT_KEEP.search(txt) or group not in TEXT_GROUPS:
                 dropped["text_noise"] += 1
+                continue
+            if not display_text_ok(txt):
+                dropped["text_display_denied"] += 1
                 continue
             group = "labels"
             entities.append((group, e, txt))
@@ -243,8 +249,9 @@ def main() -> None:
         groups.setdefault(group, []).append(el)
         kept[group] += 1
 
-    # 底图文字: 仅保留插入点落在店铺分区(红线)内的标注（2026-11-13 业务确认, PRD §7.2）;
-    # 红线外的管井/楼梯/轴网标注暂不显示。编号采集由 shop_codes 独立负责, 不受此影响。
+    # 底图文字: 能走到这里的已经过 display_text_ok 白名单放行, 再按业务口径要求
+    # 插入点落在店铺分区(红线)内（PRD §7.2）; 红线外的管井/楼梯/轴网标注不显示。
+    # 编号采集由 shop_codes 独立负责, 不受底图文字过滤影响 (RULE-CODE-01)。
     text_outside = 0
     for group, e, txt in text_items:
         t = e.dxftype()
@@ -315,6 +322,7 @@ def main() -> None:
         "crop_bbox_mm": [bx0, by0, bx1, by1], "svg_size_m": [round(W, 1), round(H, 1)],
         "svg_bytes": svg_path.stat().st_size,
         "labels_outside_shops_dropped": text_outside,
+        "labels_display_allowed": len(re.findall(r"<text", svg)),
         "kept_entities": dict(kept), "out_of_crop": out_of_crop,
         "dropped_top": dropped.most_common(15),
         "unrecoverable_proxy_entities": sum(proxy_layers.values()),
