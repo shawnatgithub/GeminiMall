@@ -1,0 +1,261 @@
+{
+  "source": "CADFiles\\GLA面积线20260713(更新版)\\DXFfromT3Sliced\\AX-QL-5F-area_t3.dxf",
+  "dxf_version": "AC1032",
+  "units": "mm(INSUNITS=4) → SVG m",
+  "crop_bbox_mm": [
+    751661.7352357497,
+    -15510.744132740525,
+    915681.183520523,
+    230524.1713380728
+  ],
+  "svg_size_m": [
+    164.0,
+    246.0
+  ],
+  "svg_bytes": 515324,
+  "labels_outside_shops_dropped": 0,
+  "labels_display_allowed": 0,
+  "kept_entities": {
+    "cores": 1752,
+    "columns": 261,
+    "walls": 2744,
+    "voids": 242,
+    "facade": 1640,
+    "labels": 22,
+    "axes": 3,
+    "zones": 22
+  },
+  "out_of_crop": 83,
+  "dropped_top": [
+    [
+      "AX-QL-5F-S-plan$0$XRF-AR-P-L4-N$0$Ax-C2-QL-5F-Plan$0$Ax-C2-QL-5F-Plan$0$Ax-C2-QL-5F-Plan$0$苏宁-多层商业$0$CINEMA-影厅座椅",
+      19610
+    ],
+    [
+      "0",
+      2935
+    ],
+    [
+      "text_noise",
+      1996
+    ],
+    [
+      "AX-QL-5F-N-plan$0$模板图层$0$S-0-BEAM",
+      746
+    ],
+    [
+      "AX-TL-core-5F$0$LOL314__ Window",
+      710
+    ],
+    [
+      "POINT",
+      631
+    ],
+    [
+      "AX-QL-N-ZTS-5F$0$DIM_ELEV",
+      456
+    ],
+    [
+      "HATCH",
+      335
+    ],
+    [
+      "AX-QL-S-Elevator.dwg$0$A-ANNO-DIMS",
+      231
+    ],
+    [
+      "AX-QL-5F-N-plan$0$LAYER3",
+      177
+    ],
+    [
+      "AX-QL-5F-N-plan$0$裙房1F-RF建筑底图$0$裙房5F建筑底图$0$AX-QL-5F-N-plan$0$XRF-AR-P-L5-N$0$暖-设备-空调箱",
+      170
+    ],
+    [
+      "AX-QL-N-ZTS-5F$0$Ax-C2C3C7-1F-Plan$0$Ax-C3-QL-5F-Plan$0$A-ANN0-ELEV",
+      162
+    ],
+    [
+      "AX-QL-N-Elevator$0$PUB_DIM",
+      162
+    ],
+    [
+      "AX-QL-5F-N-plan$0$S-0-BEAM",
+      107
+    ],
+    [
+      "SX-COLS-5f~rf-1-xt$0$单形心",
+      104
+    ]
+  ],
+  "unrecoverable_proxy_entities": 0,
+  "proxy_layers_top": [],
+  "zones": [
+    {
+      "id": "L5-ZONE-01",
+      "area_m2": 16.17,
+      "cx_m": 812.85,
+      "cy_m": 212.0,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-02",
+      "area_m2": 427.68,
+      "cx_m": 812.95,
+      "cy_m": 188.51,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-03",
+      "area_m2": 181.39,
+      "cx_m": 864.34,
+      "cy_m": 190.72,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-04",
+      "area_m2": 173.87,
+      "cx_m": 830.46,
+      "cy_m": 180.62,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-05",
+      "area_m2": 162.01,
+      "cx_m": 868.49,
+      "cy_m": 169.92,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-06",
+      "area_m2": 477.86,
+      "cx_m": 826.15,
+      "cy_m": 155.95,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-07",
+      "area_m2": 13.34,
+      "cx_m": 839.89,
+      "cy_m": 129.46,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-08",
+      "area_m2": 68.01,
+      "cx_m": 846.56,
+      "cy_m": 133.57,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-09",
+      "area_m2": 67.89,
+      "cx_m": 882.52,
+      "cy_m": 119.65,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-10",
+      "area_m2": 45.76,
+      "cx_m": 895.65,
+      "cy_m": 104.4,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-11",
+      "area_m2": 35.28,
+      "cx_m": 847.52,
+      "cy_m": 82.91,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-12",
+      "area_m2": 117.31,
+      "cx_m": 817.81,
+      "cy_m": 67.76,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-13",
+      "area_m2": 95.59,
+      "cx_m": 834.29,
+      "cy_m": 72.78,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-14",
+      "area_m2": 57.32,
+      "cx_m": 890.43,
+      "cy_m": 71.37,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-15",
+      "area_m2": 10.07,
+      "cx_m": 884.4,
+      "cy_m": 63.16,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-16",
+      "area_m2": 311.51,
+      "cx_m": 813.24,
+      "cy_m": 47.26,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-17",
+      "area_m2": 81.86,
+      "cx_m": 866.49,
+      "cy_m": 45.95,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-18",
+      "area_m2": 675.7,
+      "cx_m": 793.09,
+      "cy_m": 37.83,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-19",
+      "area_m2": 98.51,
+      "cx_m": 840.84,
+      "cy_m": 41.02,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-20",
+      "area_m2": 212.03,
+      "cx_m": 824.47,
+      "cy_m": 32.53,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-21",
+      "area_m2": 228.55,
+      "cx_m": 846.26,
+      "cy_m": 28.24,
+      "source_layer": "店铺分区"
+    },
+    {
+      "id": "L5-ZONE-22",
+      "area_m2": 183.58,
+      "cx_m": 791.25,
+      "cy_m": 10.86,
+      "source_layer": "店铺分区"
+    }
+  ],
+  "zone_coincident_dupes_dropped": 16,
+  "zone_total_area_m2": 3741.29,
+  "checks": {
+    "zones_closed": true,
+    "zone_ids_unique": true,
+    "svg_zone_ids_match": true,
+    "no_script_external_refs": true,
+    "space_codes_pending": 22
+  },
+  "warnings": [
+    "店铺分区无编码文字, 22 个分区需人工对照招商图填写 space_code (见 zones_mapping.csv)"
+  ]
+}

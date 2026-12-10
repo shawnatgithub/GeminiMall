@@ -12,14 +12,16 @@
     176.8,
     281.3
   ],
-  "svg_bytes": 614145,
+  "svg_bytes": 610117,
+  "labels_outside_shops_dropped": 0,
+  "labels_display_allowed": 0,
   "kept_entities": {
     "cores": 2879,
-    "labels": 56,
     "voids": 48,
     "facade": 1460,
     "walls": 4591,
     "columns": 162,
+    "labels": 23,
     "zones": 27
   },
   "out_of_crop": 12,
