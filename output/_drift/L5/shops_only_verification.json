@@ -1,0 +1,46 @@
+{
+  "floor": "L5",
+  "shop_count": 22,
+  "non_shop_geometry_count": 0,
+  "visible_text_count": 0,
+  "original_svg_bytes": 515302,
+  "shops_only_svg_bytes": 8988,
+  "size_reduction_percent": 98.26,
+  "shop_ids_paths_areas_identical_to_archive": true,
+  "mapping_csv_rows_identical": true,
+  "spaces_csv_rows_identical": true,
+  "all_shop_polygons_valid": true,
+  "existing_invalid_polygons": [],
+  "acceptance_failures": [
+    "[FAIL] \u5e97\u94fa\u5206\u533a 22 \u4e2a = \u7f16\u53f7\u6587\u5b57 6 \u4e2a (\u5c55\u5f00\u540e\u7f16\u53f7 6 \u4e2a)"
+  ],
+  "viewbox_m": [
+    13.0,
+    13.0,
+    138.019,
+    220.035
+  ],
+  "total_shop_area_m2": 3741.29,
+  "filled_codes": 6,
+  "existing_unresolved_code_zones": [
+    "L5-ZONE-21",
+    "L5-ZONE-22",
+    "L5-ZONE-13",
+    "L5-ZONE-15",
+    "L5-ZONE-14",
+    "L5-ZONE-10",
+    "L5-ZONE-09",
+    "L5-ZONE-07",
+    "L5-ZONE-08",
+    "L5-ZONE-11",
+    "L5-ZONE-01",
+    "L5-ZONE-17",
+    "L5-ZONE-03",
+    "L5-ZONE-05",
+    "L5-ZONE-12",
+    "L5-ZONE-18"
+  ],
+  "root_delivery_absent": true,
+  "svg_sha256": "bfc0b51d76ce7802e37f1cda3becda09a88ad58d8c63981e898a51702bd50f82",
+  "render_engine": "MuPDF"
+}

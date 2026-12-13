@@ -39,6 +39,7 @@ logging.getLogger("ezdxf").setLevel(logging.ERROR)
 FLATTEN_MM = 10.0        # 曲线离散化最大弦高 (mm)
 ZONE_FLATTEN_MM = 5.0    # 分区边界更精细
 CROP_MARGIN_M = 15.0     # 以店铺分区 bbox 外扩
+SHOPS_VIEW_MARGIN_M = 2.0  # Display padding only; never change the coordinate origin.
 DEDUPE_TOL_MM = 1500.0   # 重合分区副本判据: 重心偏移小于该值视为同一间店铺画了两遍
 
 LEVEL = "L1"             # 由 main() 按 --level 覆盖
@@ -108,8 +109,13 @@ def main() -> None:
     add_level_args(ap)
     ap.add_argument("dxf_pos", nargs="?", type=Path, help=argparse.SUPPRESS)
     ap.add_argument("out_pos", nargs="?", type=Path, help=argparse.SUPPRESS)
-    ap.add_argument("--force-root", action="store_true",
+    publish = ap.add_mutually_exclusive_group()
+    publish.add_argument("--force-root", action="store_true",
                     help="允许用新结果覆盖项目根的 {楼层}_base.svg (默认不覆盖已有成果)")
+    publish.add_argument("--no-root", action="store_true",
+                         help="Write conversion outputs only; never create or overwrite the root SVG")
+    ap.add_argument("--shops-only", action="store_true",
+                    help="Emit recognized shop polygons only, with a tight canvas and no CAD background")
     ns = ap.parse_args()
     # 旧调用风格 (位置参数) 仍可用, --dxf/--out 优先
     cli_dxf = ns.dxf or ns.dxf_pos
@@ -118,6 +124,8 @@ def main() -> None:
     LEVEL, SHOP_LAYER = cfg["level"], cfg["shop_layer"]
     src, out = cfg["dxf"], cfg["out"]
     zone_prefix, level = cfg["zone_prefix"], cfg["level"]
+    if ns.no_root and (out / f"{level}_base.svg").resolve() == cfg["root_svg"].resolve():
+        ap.error("--no-root requires an output directory separate from the project root")
     out.mkdir(parents=True, exist_ok=True)
 
     doc = ezdxf.readfile(str(src))
@@ -181,6 +189,12 @@ def main() -> None:
             zones = [z for i, z in enumerate(zones) if i in keep]
             entities = [x for x in entities
                         if x[0] != "zones" or id(x[1]) in keep_ent]
+
+    if not zones:
+        raise SystemExit(f"No recognized shop polygons on layer {SHOP_LAYER!r} in {src}")
+    if ns.shops_only:
+        shop_entities = {id(e) for e, *_ in zones}
+        entities = [item for item in entities if id(item[1]) in shop_entities]
 
     # 裁剪范围: 分区 bbox 外扩
     zx = [p[0] for _, pts, _, _ in zones for p in pts]
@@ -284,15 +298,30 @@ def main() -> None:
     #layer-zones path.space:hover{fill:rgba(240,166,60,0.38)}
     #layer-zones path.space.selected{fill:rgba(240,166,60,0.5);stroke:#ffd28a;stroke-width:0.25}
     """
+    vx = vy = 0.0
+    if ns.shops_only:
+        # Keep path coordinates and crop_bbox_mm stable for code matching and identity.
+        vx = vy = CROP_MARGIN_M - SHOPS_VIEW_MARGIN_M
+        W -= 2 * vx
+        H -= 2 * vy
+        style = f"""
+    #{level}-base{{background:#fff}}
+    #layer-zones path.space{{fill:#e8eef6;stroke:#334155;stroke-width:0.16;stroke-linejoin:round;cursor:pointer}}
+    #layer-zones path.space:hover{{fill:#cbdcf0}}
+    #layer-zones path.space.selected{{fill:#b8d3f0;stroke:#1d4ed8;stroke-width:0.25}}
+    """
     order = ["axes", "facade", "walls", "columns", "cores", "voids", "zones", "labels"]
-    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {fmt(W)} {fmt(H)}" '
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{fmt(vx)} {fmt(vy)} {fmt(W)} {fmt(H)}" '
              f'id="{level}-base" data-source="{src.name}" data-units="m">',
              f"<style>{style}</style>"]
     for g in order:
         if g not in groups:
             continue
         hidden = ' style="display:none"' if g in ("facade", "axes") else ""
-        parts.append(f'<g id="layer-{g}" data-entity-count="{kept[g]}"{hidden}>{"".join(groups[g])}</g>')
+        # Presentation attributes also work in SVG viewers without CSS selectors.
+        paint = (' fill="#e8eef6" stroke="#334155" stroke-width="0.16" stroke-linejoin="round"'
+                 if ns.shops_only and g == "zones" else "")
+        parts.append(f'<g id="layer-{g}" data-entity-count="{kept[g]}"{hidden}{paint}>{"".join(groups[g])}</g>')
     parts.append("</svg>")
     svg = "\n".join(parts)
     svg_path = out / f"{level}_base.svg"
@@ -300,7 +329,9 @@ def main() -> None:
 
     # 交付物 {楼层}_base.svg 位于项目根: 只在“还没有”时发布, 内容不同时默认不覆盖已有成果
     root_svg = cfg["root_svg"]
-    if not root_svg.exists():
+    if ns.no_root:
+        pass
+    elif not root_svg.exists():
         root_svg.write_text(svg, encoding="utf-8")
         print(f"已发布交付物底图: {rel(root_svg)}")
     elif root_svg.read_text(encoding="utf-8") != svg:
@@ -320,6 +351,9 @@ def main() -> None:
     report = {
         "source": rel(src), "dxf_version": doc.dxfversion, "units": "mm(INSUNITS=4) → SVG m",
         "crop_bbox_mm": [bx0, by0, bx1, by1], "svg_size_m": [round(W, 1), round(H, 1)],
+        **({"render_mode": "shops-only",
+            "svg_viewbox_m": [float(fmt(v)) for v in (vx, vy, W, H)],
+            "view_margin_m": SHOPS_VIEW_MARGIN_M} if ns.shops_only else {}),
         "svg_bytes": svg_path.stat().st_size,
         "labels_outside_shops_dropped": text_outside,
         "labels_display_allowed": len(re.findall(r"<text", svg)),

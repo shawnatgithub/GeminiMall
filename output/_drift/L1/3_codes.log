@@ -1,0 +1,10 @@
+读取上一版映射表: 42 行 (保留其中的人工修改)
+店铺分区 42 个, CAD 编号文字 42 个
+匹配方式: 编号文字在分区内 42
+人工修改 0 个;  正式编码 42/42
+需处理 0 个, 需核对 0 个
+
+映射表 (用 Excel 修改): D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L1\mapping\L1_shop_mapping.csv
+正式登记表:            D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L1\mapping\L1_spaces.csv
+带编码的 SVG:          D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L1\mapping\L1_base_coded.svg
+核对页:                D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L1\mapping\shop_codes_preview.html

@@ -1,12 +1,16 @@
 === L5 产物验收 ===  店铺图层 '店铺分区'  编号规则 L
-    源头 DXF: CADFiles\GLA面积线20260713(更新版)\DXFfromT3Sliced\AX-QL-5F-area_t3.dxf
-  [OK ] base_svg: D:\Codex\ChoukaiManager\output\_drift\L5\L5_base.svg
-  [OK ] coded_svg: D:\Codex\ChoukaiManager\output\_drift\L5\mapping\L5_base_coded.svg
-  [OK ] mapping: D:\Codex\ChoukaiManager\output\_drift\L5\mapping\L5_shop_mapping.csv
-  [OK ] spaces: D:\Codex\ChoukaiManager\output\_drift\L5\mapping\L5_spaces.csv
-  [OK ] preview: D:\Codex\ChoukaiManager\output\_drift\L5\mapping\shop_codes_preview.html
-  [OK ] report: D:\Codex\ChoukaiManager\output\_drift\L5\convert_report.json
-  [OK ] zones_csv: D:\Codex\ChoukaiManager\output\_drift\L5\zones_mapping.csv
+    源头 DXF: D:\Codex\ChoukaiManager\CADFiles\GLA面积线20260713(更新版)\DXFfromT3Sliced\AX-QL-5F-area_t3.dxf
+  [OK ] base_svg: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L5\L5_base.svg
+  [OK ] coded_svg: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L5\mapping\L5_base_coded.svg
+  [OK ] mapping: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L5\mapping\L5_shop_mapping.csv
+  [OK ] spaces: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L5\mapping\L5_spaces.csv
+  [OK ] preview: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L5\mapping\shop_codes_preview.html
+  [OK ] report: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L5\convert_report.json
+  [OK ] zones_csv: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L5\zones_mapping.csv
+  [OK ] base shops-only structure: OK
+  [OK ] coded shops-only structure: OK
+  [OK ] Shop geometry matches between base and coded SVG
+  [OK ] Base and coded canvas match
 
 --- DXF 源头核对 ---
   [FAIL] 店铺分区 22 个 = 编号文字 6 个 (展开后编号 6 个)

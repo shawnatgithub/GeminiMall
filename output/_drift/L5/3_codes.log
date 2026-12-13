@@ -20,7 +20,7 @@
   [处理] (无编号) L5-ZONE-07: 缺编号: 请在'人工修改编号'列填写
   [处理] (无编号) L5-ZONE-15: 缺编号: 请在'人工修改编号'列填写
 
-映射表 (用 Excel 修改): D:\Codex\ChoukaiManager\output\_drift\L5\mapping\L5_shop_mapping.csv
-正式登记表:            D:\Codex\ChoukaiManager\output\_drift\L5\mapping\L5_spaces.csv
-带编码的 SVG:          D:\Codex\ChoukaiManager\output\_drift\L5\mapping\L5_base_coded.svg
-核对页:                D:\Codex\ChoukaiManager\output\_drift\L5\mapping\shop_codes_preview.html
+映射表 (用 Excel 修改): D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L5\mapping\L5_shop_mapping.csv
+正式登记表:            D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L5\mapping\L5_spaces.csv
+带编码的 SVG:          D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L5\mapping\L5_base_coded.svg
+核对页:                D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L5\mapping\shop_codes_preview.html

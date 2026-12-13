@@ -1,4 +1,4 @@
-楼层 L2   DXF CADFiles\GLA面积线20260713(更新版)\DXFfromT3Sliced\AX-QL-2F-area_t3.dxf   图层 '店铺分区'
+楼层 L2   DXF D:\Codex\ChoukaiManager\CADFiles\GLA面积线20260713(更新版)\DXFfromT3Sliced\AX-QL-2F-area_t3.dxf   图层 '店铺分区'
 闭合分区 37 个 (>1.0㎡)   文字实体 2350 条 (未做任何过滤)
 
 === 1) 重合分区 (面积相同+重心重合, 重复绘制) 0 组 ===
