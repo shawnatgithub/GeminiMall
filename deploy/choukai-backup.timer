@@ -1,0 +1,11 @@
+[Unit]
+Description=Choukai twice-daily backup with missed-run recovery
+
+[Timer]
+OnCalendar=*-*-* 00,12:00:00
+RandomizedDelaySec=10m
+Persistent=true
+Unit=choukai-backup.service
+
+[Install]
+WantedBy=timers.target

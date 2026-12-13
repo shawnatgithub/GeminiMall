@@ -55,4 +55,6 @@ export const RISK_META = {
 /* 业态（与种子/规格矩阵一致） */
 export const BUSINESS_FORMATS = ['零售', '餐饮', '超市', '影院', '儿童', '服务', '娱乐', '主力店']
 
-export const FLOORS = ['L1', 'B1']
+/* 楼层导航器与校验的唯一来源：地上 5 层 + B1。L6 未纳入（18 分区零编号，spec 决策 6），
+   放开它必须先有裁决过的刷新包。 */
+export const FLOORS = ['L1', 'L2', 'L3', 'L4', 'L5', 'B1']

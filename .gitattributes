@@ -1,0 +1,68 @@
+# 统一归一化：仓库内部用 LF；shell / systemd 单元必须是 LF，
+# 否则容器/服务里执行会报 "bad interpreter"。
+* text=auto
+
+# Shell / Linux 侧文件强制 LF
+*.sh          text eol=lf
+*.service     text eol=lf
+*.timer       text eol=lf
+*.socket      text eol=lf
+Dockerfile*   text eol=lf
+docker-entrypoint.sh text eol=lf
+.gitattributes text eol=lf
+.gitignore     text eol=lf
+.editorconfig  text eol=lf
+
+# Windows 脚本强制 CRLF
+*.ps1         text eol=crlf
+*.bat         text eol=crlf
+*.cmd         text eol=crlf
+
+# 常见源码/配置
+*.py          text
+*.js          text
+*.mjs         text
+*.vue         text
+*.json        text
+*.yml         text
+*.yaml        text
+*.md          text
+*.html        text
+*.css         text
+*.conf        text
+*.ini         text
+*.cfg         text
+*.csv         text
+*.toml        text
+
+# SVG 是文本（diff 友好），但避免行尾处理破坏内嵌 base64
+*.svg         text eol=lf
+
+# 二进制：绝不换行转换、不做 diff
+*.db          binary
+*.sqlite      binary
+*.db-journal  binary
+*.png         binary
+*.jpg         binary
+*.jpeg        binary
+*.gif         binary
+*.ico         binary
+*.pdf         binary
+*.xlsx        binary
+*.xls         binary
+*.docx        binary
+*.pptx        binary
+*.zip         binary
+*.gz          binary
+*.whl         binary
+*.pyd         binary
+*.dll         binary
+*.exe         binary
+
+# CAD 原始文件二进制
+*.dwg         binary
+*.dxf         binary
+*.bak         binary
+
+# 生成的前端资源不做 diff
+app/frontend/dist/**  -diff -merge linguist-generated=true

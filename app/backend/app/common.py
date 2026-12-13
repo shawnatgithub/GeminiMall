@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from fastapi import HTTPException
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import inspect, select
+from sqlalchemy.orm import Session, object_session
 
 from .models import Space
 from .security import filter_fields
@@ -20,6 +20,9 @@ def check_version(obj, version: int | None, fields: list[str]) -> None:
     """乐观锁（API-03）：写接口必带 version；不一致 409 并携带最新值供前端展示差异。"""
     if version is None:
         raise HTTPException(400, detail={"code": "VERSION_REQUIRED", "message": "写操作必须携带 version"})
+    db = object_session(obj)
+    if db is not None:
+        db.info["version_check"] = (type(obj), inspect(obj).identity, tuple(fields))
     if obj.version != version:
         latest = {f: (str(getattr(obj, f)) if getattr(obj, f) is not None else None) for f in fields}
         raise HTTPException(409, detail={"code": "VERSION_CONFLICT", "message": "数据已被他人更新",

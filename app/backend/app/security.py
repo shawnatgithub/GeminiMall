@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .config import JWT_ALGORITHM, JWT_SECRET, JWT_TTL_HOURS
-from .db import get_db
+from .db import SessionLocal
 from .models import FieldVisibility, User
 
 bearer = HTTPBearer(auto_error=False)
@@ -33,6 +33,17 @@ ROLE_BIZ = "business_admin"
 ROLE_PATROL = "patrol"
 ROLE_VIEWER = "viewer"
 WRITE_ROLES = (ROLE_ADMIN, ROLE_BIZ, ROLE_PATROL)
+SHOP_MASTER_FIELDS = frozenset({"space_code", "leasing_code", "area_m2", "business_format"})
+
+
+def assert_master_data_write(user: User, fields) -> None:
+    protected = SHOP_MASTER_FIELDS.intersection(fields)
+    if protected and user.role != ROLE_ADMIN:
+        raise HTTPException(403, detail={
+            "code": "MASTER_DATA_FORBIDDEN",
+            "message": "Permission denied: only system administrators may change shop master data",
+            "details": {"fields": sorted(protected)},
+        })
 
 
 def hash_password(password: str) -> str:
@@ -79,8 +90,7 @@ def decode_token(token: str) -> dict:
     return payload
 
 
-def current_user(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(bearer),
-                 db: Session = Depends(get_db)) -> User:
+def authenticated_user(request: Request, creds: HTTPAuthorizationCredentials | None, db: Session) -> User:
     if creds is None:
         raise HTTPException(401, detail={"code": "UNAUTHENTICATED", "message": "未认证"})
     payload = decode_token(creds.credentials)
@@ -95,6 +105,15 @@ def current_user(request: Request, creds: HTTPAuthorizationCredentials | None = 
             raise HTTPException(403, detail={"code": "PASSWORD_CHANGE_REQUIRED",
                                              "message": "首次登录须修改初始密码"})
     return user
+
+
+def current_user(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> User:
+    # Release the auth connection in the same worker invocation that acquired it.
+    # Holding it until the endpoint runs can exhaust both the connection pool and
+    # the worker pool under a burst of authenticated requests. The principal is
+    # detached; routes changing the account must load it in their write session.
+    with SessionLocal() as db:
+        return authenticated_user(request, creds, db)
 
 
 def require_roles(*roles: str):

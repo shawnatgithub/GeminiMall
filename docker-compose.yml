@@ -8,7 +8,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-choukai}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-choukai_secret}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-choukai}
     volumes:
       - db_data:/var/lib/postgresql/data
@@ -25,14 +25,30 @@ services:
       dockerfile: app/backend/Dockerfile
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-choukai}:${POSTGRES_PASSWORD:-choukai_secret}@db:5432/${POSTGRES_DB:-choukai}
-      JWT_SECRET: ${JWT_SECRET:-please-change-me-to-a-long-random-secret}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-choukai}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-choukai}
+      JWT_SECRET: ${JWT_SECRET:?Set a random JWT_SECRET of at least 32 characters}
+      APP_ENV: production
+      BUSINESS_CONFIG_FILE: /run/config/business.json
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       PROJECT_ID: ${PROJECT_ID:-choukai-mvp}
       AUTO_SEED: "0"
-      SEED_DEMO: ${SEED_DEMO:-1}
+      SEED_DEMO: "0"
+      IMPORT_DISPATCHER: "1"
       CHOUKAI_DATA_DIR: /srv/app/backend/data
     volumes:
       - api_data:/srv/app/backend/data
+      - type: bind
+        source: ${BUSINESS_CONFIG_PATH:?Set BUSINESS_CONFIG_PATH to the validated business JSON file}
+        target: /run/config/business.json
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 120s
+      retries: 3
     depends_on:
       db:
         condition: service_healthy
@@ -47,7 +63,8 @@ services:
     ports:
       - "${HTTP_PORT:-8080}:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   db_data:

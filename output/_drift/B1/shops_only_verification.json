@@ -1,0 +1,31 @@
+{
+  "floor": "B1",
+  "shop_count": 55,
+  "non_shop_geometry_count": 0,
+  "visible_text_count": 0,
+  "original_svg_bytes": 509915,
+  "shops_only_svg_bytes": 23669,
+  "size_reduction_percent": 95.36,
+  "shop_ids_paths_areas_identical_to_archive": true,
+  "mapping_csv_rows_identical": true,
+  "spaces_csv_rows_identical": true,
+  "all_shop_polygons_valid": false,
+  "existing_invalid_polygons": [
+    "B1-ZONE-27"
+  ],
+  "acceptance_failures": [
+    "[FAIL] \u6bcf\u4e2a\u7f16\u53f7\u6587\u5b57\u6b63\u597d\u843d\u5728 1 \u4e2a\u5206\u533a: 53/55"
+  ],
+  "viewbox_m": [
+    13.0,
+    13.0,
+    187.898,
+    282.993
+  ],
+  "total_shop_area_m2": 10810.2,
+  "filled_codes": 55,
+  "existing_unresolved_code_zones": [],
+  "root_delivery_absent": true,
+  "svg_sha256": "ae5da9c6173c67cef7c6a4e813cc2dfca8a27cbbc38818a91c3f00db93c2e599",
+  "render_engine": "MuPDF"
+}

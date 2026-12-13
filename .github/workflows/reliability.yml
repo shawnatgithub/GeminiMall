@@ -1,0 +1,186 @@
+name: Reliability qualification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      browser_load:
+        description: Run the 50-browser PostgreSQL load checks on 97 and 194 shops
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    container: python:3.12-bookworm
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgresql]
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: choukai_test_control
+          POSTGRES_USER: test_runner
+          POSTGRES_PASSWORD: isolated_ci_only
+        # Job and service containers share their isolated qualification network.
+        options: >-
+          --health-cmd "pg_isready -U test_runner -d choukai_test_control"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      CHOUKAI_TEST_POSTGRES_URL: ${{ matrix.database == 'postgresql' && 'postgresql+psycopg://test_runner:isolated_ci_only@postgres:5432/choukai_test_control' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install -r app/backend/requirements.txt pytest httpx
+      - name: PostgreSQL archive and encrypted repository tools
+        if: matrix.database == 'postgresql'
+        run: |
+          apt-get update
+          apt-get install -y postgresql-client-15 restic
+      - name: API, recovery, migrations and isolated SVG release gates
+        run: python -m pytest app/backend/tests -q --junitxml=qualification-${{ matrix.database }}.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-${{ matrix.database }}
+          path: qualification-${{ matrix.database }}.xml
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: app/frontend/dist
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgresql]
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: choukai_test_control
+          POSTGRES_USER: test_runner
+          POSTGRES_PASSWORD: isolated_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_runner -d choukai_test_control"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      QUALIFICATION_DATABASE: ${{ matrix.database }}
+      QUALIFICATION_POSTGRES_CONTROL_URL: postgresql+psycopg://test_runner:isolated_ci_only@127.0.0.1:5432/choukai_test_control
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+      - run: python -m pip install -r app/backend/requirements.txt
+      - run: npm --prefix app/frontend ci
+      - run: node app/frontend/node_modules/@playwright/test/cli.js install --with-deps chromium
+      - name: Real multi-context ownership and synchronization
+        run: npm --prefix app/frontend run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-${{ matrix.database }}
+          path: |
+            app/frontend/test-results
+            app/frontend/playwright-report
+          retention-days: 7
+
+  browser-load:
+    if: github.event_name == 'workflow_dispatch' && inputs.browser_load
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shops: [97, 194]
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: choukai_test_control
+          POSTGRES_USER: test_runner
+          POSTGRES_PASSWORD: isolated_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_runner -d choukai_test_control"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      QUALIFICATION_DATABASE: postgresql
+      QUALIFICATION_POSTGRES_CONTROL_URL: postgresql+psycopg://test_runner:isolated_ci_only@127.0.0.1:5432/choukai_test_control
+      QUALIFICATION_SHOPS: ${{ matrix.shops }}
+      QUALIFICATION_CLIENTS: '50'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+      - run: python -m pip install -r app/backend/requirements.txt
+      - run: npm --prefix app/frontend ci
+      - run: node app/frontend/node_modules/@playwright/test/cli.js install --with-deps chromium
+      - run: npm --prefix app/frontend run test:load
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-load-${{ matrix.shops }}
+          path: app/frontend/test-results/load
+          retention-days: 7
+
+  compose-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      POSTGRES_PASSWORD: isolated_ci_only
+      JWT_SECRET: isolated-ci-only-secret-not-for-deployment
+      BUSINESS_CONFIG_PATH: ./deploy/business-config.json
+      RECOVERY_ENV_FILE: ./deploy/recovery.env.example
+      MONITOR_ENV_FILE: ./deploy/monitor.env.example
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - name: Recovery profile syntax and container
+        run: |
+          docker compose -f docker-compose.yml -f deploy/recovery.compose.yml --profile operations config --no-env-resolution --quiet
+          docker build -f deploy/Dockerfile.recovery -t choukai-recovery:qualification .
+          docker run --rm choukai-recovery:qualification --help
+          docker run --rm --entrypoint python choukai-recovery:qualification -m scripts.monitor --help
+      - name: Backup, monitoring and alert scheduler units
+        run: systemd-analyze verify deploy/choukai-backup.service deploy/choukai-backup.timer deploy/choukai-monitor.service deploy/choukai-monitor.timer deploy/choukai-alert@.service

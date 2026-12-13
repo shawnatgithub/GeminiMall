@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """编号规则自检 (任务要求 3): 固化 L1 踩过的坑 —— 过滤规则不能丢掉带小写后缀的编号。
-覆盖: NLxxx / NLxxxa / nl-xxx / 空格与连字符变体 → 统一写成 NL-xxxA;
+覆盖: NLxxx / NLxxxa / nl-xxx / 空格与连字符变体 → 统一写成 NL-xxxa (后缀折叠到小写, 决策 9);
       合并写法 NL219+NL218 由 COMBO_RX 识别 (2F 出现);
       以及"像编号却被拒"的漏网判据 (check_level_output.scan_missed);
       B1 这类不同前缀的楼层用同一套判据不能误报 (B1-4区/B3-B1 不是铺号);
-      招商编号改名 NLxxx→Lxxx 的两条路线: L (只换输出前缀, 采纳集合必须与 NL 逐字相同)
-      与 Lcad (图纸改写 Lxxx 的过渡版, 梁/门窗编号 L12、L1822 不能当铺号)。
+      招商编号改名 NLxxx→Lxxx 的两条路线: L (已登记到 L1~L5 的现行规则) 与
+      Lcad (图纸改写 Lxxx 的过渡版, 梁/门窗编号 L12、L1822 不能当铺号)。
 用法: python scripts/test_code_rules.py [-o output/_rules.txt]
 """
 from __future__ import annotations
@@ -19,14 +19,14 @@ import shop_codes
 from check_level_output import LOOSE_RX
 from shop_codes import norm_code
 
-# (原文, 期望 norm_code) —— 小写后缀必须与大写后缀归一为同一个号
+# (原文, 期望 norm_code) —— 小写后缀必须与大写后缀归一为同一个号, 且统一落成小写
 NORM_CASES = [
-    ("NL201", "NL-201"), ("NL201A", "NL-201A"), ("NL201a", "NL-201A"),
-    ("nl201a", "NL-201A"), ("NL-201", "NL-201"), ("NL-201a", "NL-201A"),
-    ("NL 201 a", "NL-201A"), ("  NL201A  ", "NL-201A"), ("NL101B", "NL-101B"),
-    ("NL101b", "NL-101B"),
+    ("NL201", "NL-201"), ("NL201A", "NL-201a"), ("NL201a", "NL-201a"),
+    ("nl201a", "NL-201a"), ("NL-201", "NL-201"), ("NL-201a", "NL-201a"),
+    ("NL 201 a", "NL-201a"), ("  NL201A  ", "NL-201a"), ("NL101B", "NL-101b"),
+    ("NL101b", "NL-101b"),
     # L3 实测: "NL337+NL338" 被 CAD 拆成两个文字实体, 第二个带前导 +
-    ("+NL338", "NL-338"), ("NL338+", "NL-338"), ("、NL338", "NL-338"), ("+NL338a", "NL-338A"),
+    ("+NL338", "NL-338"), ("NL338+", "NL-338"), ("、NL338", "NL-338"), ("+NL338a", "NL-338a"),
 ]
 # 必须被识别为"编号文字"的原文 (CODE_RX 或 COMBO_RX 命中, 否则会被静默丢弃)
 ACCEPTED = ["NL201", "NL201a", "nl-201A", "+NL338", "NL338+", "NL219+NL218", "NL219/NL218", "NL219、NL218", "NL219,NL218"]
@@ -45,7 +45,7 @@ LOOSE_miss = ["509.30m", "2", "店铺分区"]
 
 # --- B1 规则 (编号 B101~B155, 前缀里带数字, 是对漏网判据的压力测试) ---
 B1_NORM = [("B102", "B1-02"), ("B1-02", "B1-02"), ("b155", "B1-55"), ("B1 12", "B1-12"),
-           ("+B130", "B1-30"), ("B130a", "B1-30A")]
+           ("+B130", "B1-30"), ("B130a", "B1-30a"), ("B130A", "B1-30a")]
 B1_ACCEPTED = ["B102", "B155", "b1-07", "+B130"]
 B1_REJECTED = ["B1", "B10", "B1000", "B1-4区", "B3-B1", "1#商铺(B1-L1)", "B1电梯厅", "509.30m"]
 # 前缀紧跟数字却被拒 → 应报 missed
@@ -58,16 +58,18 @@ B1_LOOSE = ["201A", "490"]
 # 位数判据: B1 的序号位数是 2, 不能把前缀里的 1 算进去 (否则 3 位尺寸标注会被误判)
 B1_WIDTHS = {2}
 
-# --- L 规则 (招商口径改名 NLxxx→Lxxx, 图纸未重出): 同时吃 NL401/L401, 输出 L401 ---
-# 口径确认值: 前缀 + 三位序号 + 大写后缀, 中间不写连字符 (所以下面期望都是 L201 而非 L-201)
-L_NORM = [("NL201", "L201"), ("NL201a", "L201A"), ("NL-201", "L201"),
-          ("nl101b", "L101B"), ("+NL338", "L338"), ("NL 201 a", "L201A"),
+# --- L 规则 (招商口径, 已登记到 L1~L5): 同时吃 NL401/L401, 输出 L401a ---
+# 口径确认值: 前缀 + 三位序号 + 小写拆铺后缀, 中间不写连字符 (所以下面期望都是 L201 而非 L-201)
+L_NORM = [("NL201", "L201"), ("NL201a", "L201a"), ("NL-201", "L201"),
+          ("nl101b", "L101b"), ("+NL338", "L338"), ("NL 201 a", "L201a"),
+          # 图纸大写写法必须折叠成小写 (业务写 L101a, 不写 L101A)
+          ("NL201A", "L201a"), ("NL101B", "L101b"),
           # round-trip: 自己的输出必须能再被自己解析, 否则 space_code 全空
-          ("L201", "L201"), ("L-201", "L201"), ("L 201 a", "L201A")]
+          ("L201", "L201"), ("L-201", "L201"), ("L 201 a", "L201a")]
 
 # --- Lcad 规则 (图纸也改写为 Lxxx 的过渡版): 两种写法都吃, 输出统一 Lxxx ---
-LCAD_NORM = [("L401", "L401"), ("L-401a", "L401A"), ("NL401", "L401"),
-             ("+NL401", "L401"), ("NL-401A", "L401A"), ("L 401 A", "L401A")]
+LCAD_NORM = [("L401", "L401"), ("L-401a", "L401a"), ("NL401", "L401"),
+             ("+NL401", "L401"), ("NL-401A", "L401a"), ("L 401 A", "L401a")]
 LCAD_ACCEPTED = ["L401", "NL401", "L-401A", "NL401+NL402", "L401/L402", "、L401"]
 LCAD_REJECTED = ["L1822", "M1822", "FM1822", "L12", "L18'22", "SLAB1", "L", "L401ABCD",
                  "158.99m", "NL411-1", ""]
@@ -139,14 +141,15 @@ def main():
     run_rule(fails, NORM_CASES, ACCEPTED, REJECTED, MISSED_hits, NL_NOISE + LOOSE_miss,
              LOOSE_hits, {2, 3, 4, 5, 6})
 
-    # 大小写后缀必须归一到同一编号 (L1 丢过 4 个带后缀的)
-    chk(norm_code("NL101a") == norm_code("NL101A") == "NL-101A", "小写后缀与大写后缀归一为同一编号", fails)
+    # 大小写后缀必须归一到同一编号 (L1 丢过 4 个带后缀的), 且归一到小写形态
+    chk(norm_code("NL101a") == norm_code("NL101A") == "NL-101a",
+        "小写后缀与大写后缀归一为同一编号且统一小写 (PRD §6.3 拆铺写法)", fails)
     # 合并写法展开后得到 2 个编号
     combo = [x.strip() for x in re.split(r"\s*[+/、,]\s*", "NL219+NL218")]
     chk([norm_code(c) for c in combo] == ["NL-219", "NL-218"], f"NL219+NL218 展开 = {combo}", fails)
     # 空间编码格式 {楼层}-SHOP-{编号}
     head = shop_codes.RULE["head"]
-    chk(f"L2-SHOP-{norm_code('NL201a')[len(head):]}" == "L2-SHOP-201A", "空间编码 = {楼层}-SHOP-{编号}", fails)
+    chk(f"L2-SHOP-{norm_code('NL201a')[len(head):]}" == "L2-SHOP-201a", "空间编码 = {楼层}-SHOP-{编号}", fails)
 
     print("\n=== 编号规则自检 · B1 规则 (负一层, 前缀含数字) ===")
     shop_codes.set_rule("B1")
@@ -155,7 +158,7 @@ def main():
     chk(f"B1-SHOP-{norm_code('B102')[len(head):]}" == "B1-SHOP-02", "B1 空间编码 = B1-SHOP-{两位序号}", fails)
 
     # --- 招商编号改名 (NLxxx → Lxxx) 两条路线的口径固化 ---
-    print("\n=== 编号规则自检 · L 规则 (图纸仍写 NL, 输出改 L401A) ===")
+    print("\n=== 编号规则自检 · L 规则 (图纸仍写 NL, 输出改 L401a) ===")
     shop_codes.set_rule("L")
     run_rule(fails, L_NORM, ACCEPTED, REJECTED, MISSED_hits, NL_NOISE + LOOSE_miss,
              LOOSE_hits, {3})
@@ -171,8 +174,8 @@ def main():
     chk(not rt, f"L 规则 round-trip 成立 (输出能再被自己解析, 否则空间编码会全空): {rt or '无'}", fails)
     chk(shop_codes.RULE["key"] == "NL", "L 规则的漏号关键字仍为 NL (漏号检查行为零变化)", fails)
     head = shop_codes.RULE["head"]
-    chk(f"L2-SHOP-{norm_code('NL201a')[len(head):]}" == "L2-SHOP-201A",
-        "改名后空间编码不变 (仍 {楼层}-SHOP-{序号}, 不至于让已挂状态断链)", fails)
+    chk(f"L2-SHOP-{norm_code('NL201a')[len(head):]}" == "L2-SHOP-201a",
+        "改名后空间编码仅后缀变小写 (仍 {楼层}-SHOP-{序号}, 不至于让已挂状态断链)", fails)
 
     print("\n=== 编号规则自检 · Lcad 规则 (图纸改写为 Lxxx 的过渡版) ===")
     shop_codes.set_rule("Lcad")
@@ -196,20 +199,20 @@ def main():
         if not c1 or c1 != c2 or not c1.startswith(shop_codes.RULE["head"]):
             rt_bad.append(f"{name}: {s!r}→{c1!r}→{c2!r}")
             continue
-        if not re.match(r"^\d+[A-Z]?$", c1[len(shop_codes.RULE["head"]):]):
-            rt_bad.append(f"{name}: {c1!r} 剥 head 后不是“数字+可选字母”, 空间编码会破格式")
+        if not re.match(r"^\d+[a-z]?$", c1[len(shop_codes.RULE["head"]):]):
+            rt_bad.append(f"{name}: {c1!r} 剥 head 后不是“数字+可选小写字母”, 不合空间编码契约")
     chk(not rt_bad, f"每条规则都吃自己的输出且剥 head 后仍合空间编码格式: {rt_bad or '无'}", fails)
 
     # --- 下一代口径 (如 SLxxx) 不必手写正则: rename_rule 参数化验证 ---
-    print("\n=== 编号规则自检 · rename_rule 工厂 (以假想的 SL401A 为例, 未登记入库) ===")
+    print("\n=== 编号规则自检 · rename_rule 工厂 (以假想的 SL401a 为例, 未登记入库) ===")
     shop_codes.CODE_RULES["_SL"] = shop_codes.rename_rule("SL", ("NL", "L"), digits=3, watch="all")
     shop_codes.set_rule("_SL")
-    run_rule(fails, [("NL401", "SL401"), ("L401a", "SL401A"), ("SL401", "SL401"),
-                    ("SL-401a", "SL401A")],
+    run_rule(fails, [("NL401", "SL401"), ("L401a", "SL401a"), ("SL401", "SL401"),
+                    ("SL-401a", "SL401a"), ("L401A", "SL401a")],
              ["NL401", "L401", "SL401A", "NL401+NL402", "、SL401"],
              LCAD_REJECTED + ["SLAB1"], ["NL411-1"], LCAD_NOISE, ["L1822", "401A"], {3})
     chk(shop_codes.RULE["key"] == "L", "SL 口径的漏号关键字仍为 L (NL/L/SL 三种写法一并盯住)", fails)
-    chk(norm_code(norm_code("nl401b")) == "SL401B", "SL 口径 round-trip 成立 (工厂参数化不靠手写正则)", fails)
+    chk(norm_code(norm_code("nl401b")) == "SL401b", "SL 口径 round-trip 成立 (工厂参数化不靠手写正则)", fails)
     del shop_codes.CODE_RULES["_SL"]
     shop_codes.set_rule("NL")   # 复位, 避免影响同进程后续使用
 

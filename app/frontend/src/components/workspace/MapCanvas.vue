@@ -319,9 +319,14 @@ defineExpose({ fitSelection, resetView })
       <MdIconButton :icon="isFullscreen ? 'fullscreen_exit' : 'fullscreen'" title="全屏" @click="toggleFullscreen" />
     </div>
 
-    <!-- 加载/错误态 -->
+    <!-- 加载/待发布/错误态 -->
     <div v-if="map.svgStatus === 'loading'" class="map-overlay">
       <MdIcon name="progress" :size="40" spin />
+    </div>
+    <div v-else-if="map.svgPending" class="map-overlay">
+      <MdIcon name="layers" :size="40" />
+      <p class="type-body">该楼层尚无生效底图</p>
+      <p class="type-label-sm" style="color:var(--md-on-surface-variant);">上传新版平面图并完成编号确认后即可发布</p>
     </div>
     <div v-else-if="map.svgStatus === 'error'" class="map-overlay map-overlay--error">
       <MdIcon name="error" :size="40" />
@@ -349,7 +354,7 @@ defineExpose({ fitSelection, resetView })
 <style scoped>
 .map-canvas { position: relative; width: 100%; height: 100%; overflow: hidden; background:
   radial-gradient(circle at 50% 40%, var(--md-surface-container-low) 0%, var(--md-surface) 100%); }
-.map-floors { position: absolute; top: 16px; left: 16px; display: flex; gap: 4px; padding: 4px; background: var(--md-surface-container); border-radius: var(--shape-full); box-shadow: var(--elev-2); }
+.map-floors { position: absolute; top: 16px; left: 16px; z-index: 1; display: flex; gap: 4px; padding: 4px; background: var(--md-surface-container); border-radius: var(--shape-full); box-shadow: var(--elev-2); }
 .map-floor { min-width: 48px; height: 36px; padding: 0 16px; border: none; border-radius: var(--shape-full); background: transparent; color: var(--md-on-surface-variant); font-weight: 600; font-size: .875rem; }
 .map-floor.is-active { background: var(--md-primary); color: var(--md-on-primary); }
 .map-toolbar { position: absolute; bottom: 16px; left: 16px; display: flex; flex-direction: column; gap: 2px; padding: 4px; background: var(--md-surface-container); border-radius: var(--shape-lg); box-shadow: var(--elev-2); }

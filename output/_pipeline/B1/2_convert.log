@@ -1,6 +1,6 @@
 已按 --force-root 覆盖: B1_base.svg
-SVG: D:\Codex\ChoukaiManager\output\AX-DXS-B1-t3\B1_base.svg (504 KB), 画布 213.9×309.0 m
-保留实体: {'labels': 153, 'zones': 55, 'walls': 5411, 'cores': 2225, 'facade': 265, 'voids': 14, 'axes': 127, 'columns': 22}
+SVG: D:\Codex\ChoukaiManager\output\AX-DXS-B1-t3\B1_base.svg (498 KB), 画布 213.9×309.0 m
+保留实体: {'labels': 106, 'zones': 55, 'walls': 5411, 'cores': 2225, 'facade': 265, 'voids': 14, 'axes': 127, 'columns': 22}
 分区: 55 个, 总面积 10810.2 ㎡
 对账表: D:\Codex\ChoukaiManager\output\AX-DXS-B1-t3\zones_mapping.csv
 报告: D:\Codex\ChoukaiManager\output\AX-DXS-B1-t3\convert_report.json

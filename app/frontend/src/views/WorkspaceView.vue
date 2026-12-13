@@ -3,8 +3,9 @@
    ≥1280 三列（左 300 可收为 60 图标栏 / 中地图 / 右 380 可收起）；
    992–1279 左图标栏 + 右抽屉；<992 全屏地图 + 底部 Sheet + 全屏详情。
    右列三态：空选统计 / 单选详情 / 多选矩阵。目录 locate → 地图 fitSelection。 */
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useMapStore } from '@/stores/map'
+import { useCollaborationStore } from '@/stores/collaboration'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { LAYER_ORDER, LAYER_META } from '@/utils/states'
@@ -17,6 +18,7 @@ import RightPanel from '@/components/workspace/RightPanel.vue'
 import MobileSheet from '@/components/workspace/MobileSheet.vue'
 
 const map = useMapStore()
+const collaboration = useCollaborationStore()
 const auth = useAuthStore()
 const ui = useUiStore()
 
@@ -28,7 +30,7 @@ const layerIcons = computed(() => LAYER_ORDER.map((id) => ({ id, ...LAYER_META[i
 const showDesktopRight = computed(() => ui.isDesktop && !map.rightCollapsed)
 const showMobileDetail = computed(() => ui.isMobile && map.selectionMode !== 'empty' && !map.selectMode)
 /* 首登强制改密完成前不挂载数据层（避免后台 403 / 底图加载失败）。 */
-const unlocked = computed(() => !auth.mustChangePassword)
+const unlocked = computed(() => auth.isAuthenticated && !auth.mustChangePassword)
 
 function locate(uid) {
   mapCanvas.value?.fitSelection(uid ? [uid] : null)
@@ -45,8 +47,14 @@ watch(() => map.selectionMode, (m) => {
   if (ui.isMobile && m !== 'empty' && !map.selectMode) ui.setSheet('peek')
 })
 
-onMounted(() => { if (unlocked.value) map.init(auth.defaultLayer, auth.defaultFloor) })
-watch(unlocked, (v) => { if (v) map.init(auth.defaultLayer, auth.defaultFloor) })
+watch(unlocked, (value) => {
+  if (!value) { collaboration.stop(); return }
+  map.layer = auth.defaultLayer; map.floor = auth.defaultFloor
+  map.mapStatus = 'loading'
+  map.loadSvg(map.floor).catch(() => {})
+  collaboration.start({ revalidate: () => auth.restore() })
+}, { immediate: true, flush: 'sync' })
+onBeforeUnmount(() => collaboration.stop())
 </script>
 
 <template>
@@ -86,6 +94,9 @@ watch(unlocked, (v) => { if (v) map.init(auth.defaultLayer, auth.defaultFloor) }
 
         <!-- 顶部工具条 -->
         <div class="center__toolbar">
+          <span v-if="collaboration.status !== 'live'" class="stale-chip type-label-sm" role="status">
+            {{ collaboration.status === 'connecting' ? 'Synchronizing…' : 'Disconnected — reconnecting…' }}
+          </span>
           <button v-if="map.mapStatus === 'stale'" type="button" class="stale-chip type-label-sm" @click="refresh">
             <MdIcon name="schedule" :size="14" /> 数据可能过期 · 点击刷新
           </button>

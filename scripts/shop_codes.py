@@ -53,11 +53,12 @@ LABEL_MIN_PX = 12       # 核对页编号在屏幕上的最小字号(px), 任何
 LABEL_SAFETY = 1.04     # 下限再留 4% 余量: 显示器缩放/<100% 浏览器缩放时不会掉到 11.9x
 LABEL_FS_MIN, LABEL_FS_MAX = 0.9, 2.2   # 按面积自适应的字号上下限(SVG 单位 = m)
 # 编号规则库: 楼层→规则由 level_config.LEVELS["code_rule"] 指定, 默认与 L1 相同。
-#   现用规则: NL (L1~L5) / B1 (负一层); L 与 Lcad 是“招商编号改口径 NLxxx→Lxxx”
-#   的两条路线 (图纸未改 / 图纸已改), 由 rename_rule() 生成, 未登记到任何楼层。
+#   现用规则: L (L1~L5, 招商口径) / B1 (负一层); NL 是图纸旧写法, 只剩 L6 与
+#   未登记楼层的默认值; Lcad 是“图纸也改写 Lxxx”的过渡版, 未登记到任何楼层。
+#   四条路线都由 rename_rule() 生成或同构, 见下。
 #   rx    单个编号 (带 (\d+) 数字组 与 ([A-Za-z]?) 后缀组), 允许前后带连接符
 #   one   合并写法里的一段 (如 "NL219+NL218" 写在一个文字实体里, 2F 出现)
-#   head  规范化后的前缀, norm_code 拼 head + 数字 + 大写后缀; 空间编码取 head 之后的部分
+#   head  规范化后的前缀, norm_code 拼 head + 数字 + 小写后缀; 空间编码取 head 之后的部分
 #   key   供漏号硬检查使用: 文本含该关键字且含数字却未通过 rx → 判定为被过滤器吞掉
 #   probe 漏号检查用的宽松形态: 前缀紧跟数字, 允许前后带少量连接符/多字母后缀
 #         (如 NL201AB、+NL338)。不能只用"含 key + 有数字": B1 的 key="B1" 会撞上
@@ -82,7 +83,7 @@ def rename_rule(out_head: str, cad_heads: tuple = ("NL",), *,
          认不回自己的输出会让 space_code 全空 + 每行报“格式不规范”(上一轮试跑当场撞到过)。
       2) 位数固定 digits —— extract 对所有图层文字跑 rx 且不分图层, 放开位数就会把梁编号 L12、
          门窗编号 L1822 当铺号吃掉, NEAR_TEXT_M = 3 m 就近规则还会把它们拾给零编号分区。
-    out_head   输出前缀 (招商新口径的写法, 不带分隔符就写裸字母): "L" → L401A
+    out_head   输出前缀 (招商新口径的写法, 不带分隔符就写裸字母): "L" → L401a
     cad_heads  图纸上会出现的旧写法前缀, 元组可同时给多种 (新老两版混排)
     digits     序号位数 (必须等于本层号段的位数)
     watch      "cad" 图纸没跟着改 → 漏号扫描只看旧写法, 行为与改名前逐字一致
@@ -101,7 +102,7 @@ def rename_rule(out_head: str, cad_heads: tuple = ("NL",), *,
         probe = "|".join(tolerant(h) if len(h) > 1 else
                          rf"\S{{0,2}}{h}\s*-?\s*\d{{{digits}}}\s*[A-Za-z]{{0,3}}" for h in heads)
         family = rf"(?i)^\s*\S{{0,2}}(?:{alt})\s*-?\s*\d{{2,4}}\s*[A-Za-z]?\s*\S{{0,2}}$"
-    hint = f"{out_head}+{digits} 位序号+可选大写字母, 如 {out_head}401A"
+    hint = f"{out_head}+{digits} 位序号+可选小写字母, 如 {out_head}401a"
     if old:
         hint += f" (图纸旧写法 {'/'.join(old)} 同样接受)"
     return {"rx": rf"^\s*[+/、,]?\s*(?:{alt})\s*-?\s*(\d{{{digits}}})\s*([A-Za-z]?)\s*[+/、,]?\s*$",
@@ -115,15 +116,15 @@ CODE_RULES: dict[str, dict] = {
            "one": r"NL\s*-?\s*\d+\s*[A-Za-z]?", "head": "NL-", "key": "NL",
            "probe": r"^\s*\S{0,3}NL\s*-?\s*\d{1,6}\s*[A-Za-z]{0,3}\s*\S{0,3}$",
            "family": r"(?i)^\s*\S{0,2}NL\s*-?\s*\d{2,}\s*[A-Za-z]?\s*\S{0,2}$",
-           "hint": "NL-数字+可选字母, 如 NL-101A"},
+           "hint": "NL-数字+可选字母, 如 NL-101a"},
     # B1: 图上编号形如 B101~B155 (楼层码 B1 + 两位序号), 无 NL 前缀
     "B1": {"rx": r"^\s*[+/、,]?\s*B1\s*-?\s*(\d{2})\s*([A-Za-z]?)\s*[+/、,]?\s*$",
            "one": r"B1\s*-?\s*\d{2}\s*[A-Za-z]?", "head": "B1-", "key": "B1",
            "probe": r"^\s*\S{0,3}B1\s*-?\s*\d{1,4}\s*[A-Za-z]{0,3}\s*\S{0,3}$",
            "family": r"(?i)^\s*\S{0,2}B1\s*-?\s*\d{1,}\s*[A-Za-z]?\s*\S{0,2}$",
            "hint": "B1-两位序号, 如 B1-02"},
-    # L / Lcad: 招商编号改口径的两条路线, 口径按 2026-11 确认值 = L401A
-    #   (前缀 L + 三位序号 + 大写后缀, 中间不写连字符)。
+    # L / Lcad: 招商编号改口径的两条路线, 口径按 2026-12 确认值 = L401a
+    #   (前缀 L + 三位序号 + 小写拆铺后缀, 中间不写连字符)。
     #   L: 图纸仍写 NL401, 招商/平台先改口径。与改名前逐字同判, 漏号关键字仍是 NL。
     #   Lcad: 图纸也改成 L401 或新旧两版混排, 漏号扫描同时盯住两种写法。
     "L": rename_rule("L", ("NL",), digits=3, watch="cad"),
@@ -161,10 +162,17 @@ ERR_KEYS = ("编号重复", "缺编号", "格式不规范", "个编号文字")
 
 
 def norm_code(raw: str) -> str:
-    """按当前楼层规则规范化编号: NL102 → NL-102, nl101a → NL-101A, B102 → B1-02;
-    不符合格式返回空串。"""
+    """按当前楼层规则规范化编号: NL102 → NL-102, NL101A → NL-101a, B102 → B1-02;
+    不符合格式返回空串。
+
+    后缀折叠方向是**小写** (2026-12-05 口径, PRD §6.3 / 决策 9): 业务写法是拆铺
+    `L401a`/`L401b`, 而 CAD 文字大小写混用 (`NL101a` 与 `NL-101A` 同层并存)。
+    这里保留折叠而不是按原样输出 —— 折叠才让下面的 C_FINAL 与 space_code 恒为一种
+    写法, 于是第 316 行按精确字符串计数的重复号检查仍然成立; 若改成"原样保留",
+    `L101a` 与 `L101A` 会被当成两个不同铺号而漏报重复。
+    """
     m = CODE_RX.match(raw or "")
-    return f"{RULE['head']}{m.group(1)}{m.group(2).upper()}" if m else ""
+    return f"{RULE['head']}{m.group(1)}{m.group(2).lower()}" if m else ""
 
 
 def nat_key(code: str):

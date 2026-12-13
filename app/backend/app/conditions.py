@@ -12,8 +12,14 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .audit import snapshot, write_audit
 from .models import (ConditionCatalog, FormatSpecMatrix, NodeInstance,
                      Space, SpaceCondition)
+
+CONDITION_SNAPSHOT_FIELDS = [c.name for c in SpaceCondition.__table__.columns
+                             if c.name not in {"created_at", "updated_at"}]
+MATRIX_SNAPSHOT_FIELDS = [c.name for c in FormatSpecMatrix.__table__.columns
+                          if c.name not in {"created_at", "updated_at"}]
 
 # ---------------------------------------------------------------- 条件目录种子
 
@@ -263,14 +269,16 @@ def band_rows(db: Session, fmt: str, area: float) -> list[FormatSpecMatrix]:
     return [r for r in rows if r.area_min < area and (r.area_max is None or area <= r.area_max)]
 
 
-def generate_conditions(db: Session, space: Space, operator: str = "system") -> int:
+def generate_conditions(db: Session, space: Space, operator: str = "system", *,
+                        source: str = "system", batch_id: str | None = None) -> int:
     """铺位绑定业态后按 业态+面积段 自动生成标准条件；planned_date 继承 TC 进场交铺。"""
-    if not space.business_format or not space.area_m2 or float(space.area_m2) <= 0:
-        return 0
-    area = float(space.area_m2)
-    rows = band_rows(db, space.business_format, area)
-    if not rows:
-        return 0
+    area = float(space.area_m2 or 0)
+    rows = band_rows(db, space.business_format, area) if space.business_format and area > 0 else []
+    existing = {c.condition_key: c for c in db.scalars(select(SpaceCondition).where(
+        SpaceCondition.project_id == space.project_id,
+        SpaceCondition.space_uid == space.space_uid)).all()}
+    active_keys = set()
+    changed = []
     handover = db.scalar(select(NodeInstance).where(NodeInstance.space_uid == space.space_uid,
                                                     NodeInstance.layer_id == "tc",
                                                     NodeInstance.node_key == "tc_handover"))
@@ -288,17 +296,45 @@ def generate_conditions(db: Session, space: Space, operator: str = "system") -> 
             std = formula_standard(r.condition_key, area, band_values)
             if std is None:
                 continue                     # 公式输入缺失（如影厅人均面积=0）→ 不生成
-        exists = db.scalar(select(SpaceCondition).where(SpaceCondition.space_uid == space.space_uid,
-                                                        SpaceCondition.condition_key == r.condition_key))
-        if exists:
-            continue
+        active_keys.add(r.condition_key)
         required = bool(cat.required_default) and r.value_source == "business"
-        db.add(SpaceCondition(space_uid=space.space_uid, condition_key=r.condition_key,
-                              source="standard", required=required, standard_value=std,
-                              planned_date=planned, value_source=r.value_source,
-                              status="未就绪", is_applicable=True, added_by=operator))
-        created += 1
+        cond = existing.get(r.condition_key)
+        if cond is None:
+            cond = SpaceCondition(project_id=space.project_id, space_uid=space.space_uid,
+                                  condition_key=r.condition_key, source="standard", required=required,
+                                  standard_value=std, planned_date=planned, value_source=r.value_source,
+                                  status="未就绪", is_applicable=True, added_by=operator,
+                                  updated_by=operator)
+            db.add(cond)
+            changed.append((cond, None))
+            created += 1
+        elif cond.source == "standard":
+            values = {"required": required, "standard_value": std,
+                      "value_source": r.value_source, "is_applicable": True}
+            if any(getattr(cond, key) != value for key, value in values.items()):
+                before = snapshot(cond, CONDITION_SNAPSHOT_FIELDS)
+                for key, value in values.items():
+                    setattr(cond, key, value)
+                refresh_condition_status(db, cond)
+                cond.version += 1
+                cond.updated_by = operator
+                changed.append((cond, before))
+    for key, cond in existing.items():
+        if cond.source == "standard" and key not in active_keys and (cond.is_applicable or cond.required):
+            before = snapshot(cond, CONDITION_SNAPSHOT_FIELDS)
+            cond.is_applicable = False
+            cond.required = False
+            cond.version += 1
+            cond.updated_by = operator
+            changed.append((cond, before))
     db.flush()
+    for cond, before in changed:
+        action = "create" if before is None else "update"
+        write_audit(db, object_type="condition", object_id=cond.id,
+                    action=f"import_{action}" if source == "import" else action,
+                    operator=operator, before=before, after=snapshot(cond, CONDITION_SNAPSHOT_FIELDS),
+                    reason="Reconcile shop standards without replacing recorded facts",
+                    source=source, batch_id=batch_id)
     return created
 
 
@@ -315,25 +351,39 @@ def refresh_condition_status(db: Session, cond: SpaceCondition) -> None:
         cond.ready_at = None
 
 
-def sign_off_recommended(db: Session, condition_keys: list[str] | None, operator: str) -> int:
+def affected_matrix_shops(db, rows, project_id):
+    formats = {r.business_format for r in rows}
+    shops = db.scalars(select(Space).where(Space.project_id == project_id,
+        Space.status == "active", Space.business_format.in_(formats))).all()
+    return sorted((s for s in shops if any(r.business_format == s.business_format
+        and r.area_min < float(s.area_m2 or 0)
+        and (r.area_max is None or float(s.area_m2 or 0) <= r.area_max) for r in rows)),
+        key=lambda s: s.space_uid)
+
+
+def sign_off_recommended(db: Session, condition_keys: list[str] | None, operator: str, *,
+                         project_id="choukai-mvp", rows=None) -> int:
     """推荐值转签（DEC-SHOP-05）：矩阵 recommended→business，存量实例 required 按 required_default 恢复。"""
-    q = select(FormatSpecMatrix).where(FormatSpecMatrix.value_source == "recommended")
-    if condition_keys:
-        q = q.where(FormatSpecMatrix.condition_key.in_(condition_keys))
-    rows = db.scalars(q).all()
-    keys = {r.condition_key for r in rows}
-    for r in rows:
-        r.value_source = "business"
-        r.updated_by = operator
-    n = 0
-    if keys:
-        conds = db.scalars(select(SpaceCondition).where(SpaceCondition.condition_key.in_(keys),
-                                                        SpaceCondition.value_source == "recommended")).all()
-        for c in conds:
-            cat = db.get(ConditionCatalog, c.condition_key)
-            c.value_source = "business"
-            c.required = bool(cat.required_default) if cat else False
-            c.updated_by = operator
-            n += 1
+    if rows is None:
+        q = select(FormatSpecMatrix).where(FormatSpecMatrix.project_id == project_id,
+                                           FormatSpecMatrix.value_source == "recommended")
+        if condition_keys:
+            q = q.where(FormatSpecMatrix.condition_key.in_(condition_keys))
+        rows = db.scalars(q).all()
+    shops = affected_matrix_shops(db, rows, project_id)
+    for row in rows:
+        before = snapshot(row, MATRIX_SNAPSHOT_FIELDS)
+        row.value_source = "business"
+        row.version += 1
+        row.updated_by = operator
+        write_audit(db, object_type="format_spec_matrix", object_id=row.id, action="sign_off",
+                    operator=operator, before=before, after=snapshot(row, MATRIX_SNAPSHOT_FIELDS))
     db.flush()
-    return n
+    changed = 0
+    for shop in shops:
+        before = {c.id: c.version for c in db.scalars(select(SpaceCondition).where(
+            SpaceCondition.space_uid == shop.space_uid)).all()}
+        generate_conditions(db, shop, operator=operator, source="ui")
+        changed += sum(before.get(c.id) != c.version for c in db.scalars(select(SpaceCondition).where(
+            SpaceCondition.space_uid == shop.space_uid)).all())
+    return changed

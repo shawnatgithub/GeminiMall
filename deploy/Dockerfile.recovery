@@ -1,0 +1,9 @@
+FROM python:3.12-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+RUN apt-get update && apt-get install -y --no-install-recommends postgresql-client-15 restic openssh-client ca-certificates \
+    && apt-get clean
+RUN pip install 'sqlalchemy>=2.0,<3' 'psycopg[binary]>=3.2,<4'
+WORKDIR /opt/choukai
+COPY app/backend/scripts/recovery.py app/backend/scripts/monitor.py ./scripts/
+ENTRYPOINT ["python", "-m", "scripts.recovery"]

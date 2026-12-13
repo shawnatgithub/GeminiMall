@@ -12,19 +12,20 @@
     171.5,
     262.3
   ],
-  "svg_bytes": 870402,
-  "labels_outside_shops_dropped": 95,
+  "svg_bytes": 870174,
+  "labels_outside_shops_dropped": 0,
+  "labels_display_allowed": 0,
   "kept_entities": {
     "voids": 66,
     "zones": 42,
     "cores": 5031,
-    "labels": 118,
+    "labels": 116,
     "columns": 875,
     "axes": 272,
     "walls": 4183,
     "facade": 2396
   },
-  "out_of_crop": 348,
+  "out_of_crop": 303,
   "dropped_top": [
     [
       "0",
@@ -67,6 +68,10 @@
       144
     ],
     [
+      "text_display_denied",
+      142
+    ],
+    [
       "SX-PLAN-1f-1$0$S-0-SLAB-JY",
       128
     ],
@@ -81,10 +86,6 @@
     [
       "SX-PLAN-1f-1$0$S-0-SOPN",
       102
-    ],
-    [
-      "AX-QL-1F-S-stairs$0$AX-QL-1F-S-stairs$0$PUB_HATCH",
-      90
     ]
   ],
   "unrecoverable_proxy_entities": 0,

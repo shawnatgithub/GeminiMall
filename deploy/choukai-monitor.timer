@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Choukai operational gates every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=5s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

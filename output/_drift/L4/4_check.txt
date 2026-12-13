@@ -1,19 +1,23 @@
 === L4 产物验收 ===  店铺图层 '店铺分区'  编号规则 L
-    源头 DXF: CADFiles\GLA面积线20260713(更新版)\DXFfromT3Sliced\AX-QL-4F-area_t3.dxf
-  [OK ] base_svg: D:\Codex\ChoukaiManager\output\_drift\L4\L4_base.svg
-  [OK ] coded_svg: D:\Codex\ChoukaiManager\output\_drift\L4\mapping\L4_base_coded.svg
-  [OK ] mapping: D:\Codex\ChoukaiManager\output\_drift\L4\mapping\L4_shop_mapping.csv
-  [OK ] spaces: D:\Codex\ChoukaiManager\output\_drift\L4\mapping\L4_spaces.csv
-  [OK ] preview: D:\Codex\ChoukaiManager\output\_drift\L4\mapping\shop_codes_preview.html
-  [OK ] report: D:\Codex\ChoukaiManager\output\_drift\L4\convert_report.json
-  [OK ] zones_csv: D:\Codex\ChoukaiManager\output\_drift\L4\zones_mapping.csv
+    源头 DXF: D:\Codex\ChoukaiManager\CADFiles\GLA面积线20260713(更新版)\DXFfromT3Sliced\AX-QL-4F-area_t3.dxf
+  [OK ] base_svg: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L4\L4_base.svg
+  [OK ] coded_svg: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L4\mapping\L4_base_coded.svg
+  [OK ] mapping: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L4\mapping\L4_shop_mapping.csv
+  [OK ] spaces: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L4\mapping\L4_spaces.csv
+  [OK ] preview: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L4\mapping\shop_codes_preview.html
+  [OK ] report: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L4\convert_report.json
+  [OK ] zones_csv: D:\Codex\ChoukaiManager\.worktrees\l2-shops-only\output\_drift\L4\zones_mapping.csv
+  [OK ] base shops-only structure: OK
+  [OK ] coded shops-only structure: OK
+  [OK ] Shop geometry matches between base and coded SVG
+  [OK ] Base and coded canvas match
 
 --- DXF 源头核对 ---
   [OK ] 店铺分区 27 个 = 编号文字 27 个 (展开后编号 30 个)
   [OK ] 每个编号文字正好落在 1 个分区: 27/27
   [INFO] 分区内编号文字数分布: 1 个文字→27 区
   [INFO] 编号文字所在图层: AX-QL-N-ZTS-4F$0$A-ANNO-TEXT 27
-  [OK ] 编号文字均符合 L+3 位序号+可选大写字母, 如 L401A (图纸旧写法 NL 同样接受) (不规范: 无)
+  [OK ] 编号文字均符合 L+3 位序号+可选小写字母, 如 L401a (图纸旧写法 NL 同样接受) (不规范: 无)
   [FAIL] 含 NL 但被编号过滤器漏掉的文字: ['NL411-1', 'NL411-2']
   [OK ] 落在零编号分区内且位数/首位与编号一致的疑似漏号: 无
   [INFO] 已拒且形似编号但不属店铺区的文字 (门窗表/尺寸等, 不计漏号): 76 条; 含 NL 但中文丢成 '?' 的注释 (不计漏号): 0 条
@@ -22,6 +26,8 @@
   [OK ] 底图 data-source = AX-QL-4F-area_t3.dxf
   [OK ] 底图每个分区都有 data-area-m2 (27/27)
   [OK ] data-category=SHOP 数量 = 分区数 (27)
+  [OK ] 底图文字 0 个均落在店铺红线内 (红线外: 0)
+  [OK ] 底图显示文字 0 条均在白名单内 (越界: 无; 放行清单: 空)
   [OK ] 带编码 SVG 的分区 id/顺序与底图一致 (几何未被改动)
   [INFO] 带编码 SVG: data-space-code 已填 20, 空 7 ['L4-ZONE-25', 'L4-ZONE-17', 'L4-ZONE-23', 'L4-ZONE-22', 'L4-ZONE-19', 'L4-ZONE-18', 'L4-ZONE-12']
   [INFO] 空格子均为待人工指定编号的分区: ['L4-ZONE-25', 'L4-ZONE-17', 'L4-ZONE-23', 'L4-ZONE-22', 'L4-ZONE-19', 'L4-ZONE-18', 'L4-ZONE-12']
@@ -45,6 +51,7 @@
   [OK ] spaces.csv level/category 正确
   [OK ] spaces.csv 空间编码格式 {楼层}-SHOP-{编号} (20 行)
   [OK ] spaces.csv 空间编码唯一
+  [OK ] spaces.csv 空间编码大小写不敏感唯一
   [OK ] spaces.csv 与 SVG data-space-code 完全一致
   [OK ] 核对页无残留占位符 (残留: 无)
   [OK ] 核对页色块 27 个 = 分区数 27

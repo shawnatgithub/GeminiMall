@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
 import { api, setToken, getToken, onUnauthorized } from '@/api/client'
+import { stopEditing } from '@/composables/useEditLease'
+import { useCollaborationStore } from './collaboration'
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -57,10 +59,14 @@ export const useAuthStore = defineStore('auth', {
       }
     },
     async logout() {
+      useCollaborationStore().stop()
+      stopEditing()
       try { await api.logout() } catch { /* 忽略网络错误，本地仍清除 */ }
       this.clear()
     },
     clear() {
+      useCollaborationStore().stop()
+      stopEditing()
       setToken('')
       this.token = ''
       this.user = null

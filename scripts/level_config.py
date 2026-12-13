@@ -26,17 +26,21 @@ T3_DIR = Path("CADFiles/GLA面积线20260713(更新版)/DXFfromT3Sliced")
 # 可选键 (不写则用全局默认 店铺分区 / NL 规则):
 #   shop_layer  该层店铺闭合线所在图层 (B1 来源不同, 图层名不一样)
 #   code_rule   该楼层的编号规则名, 对应 shop_codes.CODE_RULES 的键
+# 地上各层招商编号统一 "L" 口径 (2026-12-05 确认): 前缀 L + 三位序号, 首位数字即楼层
+# (L2 层为 L2XX), 拆铺用字母后缀; 图纸上仍写作 NL###, 由规则读出后改发 L###。
+# B1 走 "B1" 规则 (B + 三位), L6 不在产品范围 (FLOORS 已排除), 沿用默认 NL 不改。
 LEVELS: dict[str, dict] = {
     # B1 探查结论 (output/_zone_B1_biz.txt): 无 "店铺分区" 图层, 店铺闭合线在
     # "260128商业线" (55 条、无重合副本), 编号 B101~B155 连续 55 个,
     # 在图层 AX-DXS-B1-plan$0$A-ANNO-TEXT —— 图层名与编号前缀均与 L1 不同
     "B1": {"dxf": T3_DIR / "AX-DXS-B1-area(G)_t8_t3.dxf", "site": "AX-DXS-B1-t3",
            "shop_layer": "260128商业线", "code_rule": "B1"},
-    "L1": {"dxf": Path("dont_read_this_fold/AX-QL-1F-area_t3-转T3.dxf"), "site": "AX-QL-1F-t3"},
-    "L2": {"dxf": T3_DIR / "AX-QL-2F-area_t3.dxf", "site": "AX-QL-2F-t3"},
-    "L3": {"dxf": T3_DIR / "AX-QL-3F-area_t3.dxf", "site": "AX-QL-3F-t3"},
-    "L4": {"dxf": T3_DIR / "AX-QL-4F-area_t3.dxf", "site": "AX-QL-4F-t3"},
-    "L5": {"dxf": T3_DIR / "AX-QL-5F-area_t3.dxf", "site": "AX-QL-5F-t3"},
+    "L1": {"dxf": Path("dont_read_this_fold/AX-QL-1F-area_t3-转T3.dxf"), "site": "AX-QL-1F-t3",
+           "code_rule": "L"},
+    "L2": {"dxf": T3_DIR / "AX-QL-2F-area_t3.dxf", "site": "AX-QL-2F-t3", "code_rule": "L"},
+    "L3": {"dxf": T3_DIR / "AX-QL-3F-area_t3.dxf", "site": "AX-QL-3F-t3", "code_rule": "L"},
+    "L4": {"dxf": T3_DIR / "AX-QL-4F-area_t3.dxf", "site": "AX-QL-4F-t3", "code_rule": "L"},
+    "L5": {"dxf": T3_DIR / "AX-QL-5F-area_t3.dxf", "site": "AX-QL-5F-t3", "code_rule": "L"},
     "L6": {"dxf": T3_DIR / "AX-QL-6F-area_t3.dxf", "site": "AX-QL-6F-t3"},
 }
 

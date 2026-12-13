@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import re
 import sys
+import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
@@ -94,6 +96,62 @@ def rings(d: str):
     return [pts] if len(pts) >= 3 else []
 
 
+def shops_only_errors(svg: str, level: str) -> list[str]:
+    """Validate the converter's positive-content contract, including hidden content."""
+    if "<!DOCTYPE" in svg.upper() or "<!ENTITY" in svg.upper():
+        return ["DTD/entity declarations are not allowed"]
+    try:
+        root = ET.fromstring(svg)
+    except ET.ParseError as exc:
+        return [f"Invalid SVG XML: {exc}"]
+    ns = "{http://www.w3.org/2000/svg}"
+    errors = []
+    if root.tag != ns + "svg" or root.get("data-units") != "m":
+        errors.append("Expected an SVG root with meter units")
+    groups = root.findall(ns + "g")
+    if len(groups) != 1 or groups[0].get("id") != "layer-zones":
+        errors.append("Expected exactly one layer-zones group")
+    parents = {child: parent for parent in root.iter() for child in parent}
+    for node, parent in parents.items():
+        allowed = (
+            (node.tag == ns + "style" and parent is root)
+            or (node.tag == ns + "g" and parent is root and node.get("id") == "layer-zones")
+            or (node.tag == ns + "path" and parent in groups and parent.get("id") == "layer-zones")
+            or (node.tag == ns + "title" and parent.tag == ns + "path")
+        )
+        if not allowed:
+            errors.append(f"Unexpected element: {node.tag.rsplit('}', 1)[-1]}")
+    if any("transform" in node.attrib for node in root.iter()):
+        errors.append("Shop coordinates must not be transformed")
+    try:
+        x, y, width, height = map(float, root.get("viewBox", "").split())
+        if not all(math.isfinite(v) for v in (x, y, width, height)) or width <= 0 or height <= 0:
+            raise ValueError
+    except ValueError:
+        return errors + ["Invalid viewBox"]
+    paths = root.findall(f".//{ns}path")
+    if not paths:
+        errors.append("No shop polygons")
+    ids = [p.get("id", "") for p in paths]
+    if len(ids) != len(set(ids)):
+        errors.append("Duplicate shop IDs")
+    number = r"-?\d+(?:\.\d+)?"
+    ring_pattern = rf"M{number} {number}(?: L{number} {number}){{2,}} Z"
+    for path in paths:
+        zid = path.get("id", "")
+        if (not re.fullmatch(rf"{re.escape(level)}-ZONE-\d+", zid)
+                or path.get("class") != "space" or path.get("data-category") != "SHOP"):
+            errors.append(f"Unrecognized shop path: {zid or '(no ID)'}")
+        d = path.get("d", "")
+        if not re.fullmatch(ring_pattern, d):
+            errors.append(f"Shop path is not a closed polygon: {zid}")
+            continue
+        pts = rings(d)[0]
+        if any(not (x <= px <= x + width and y <= py <= y + height) for px, py in pts):
+            errors.append(f"Shop outside viewBox: {zid}")
+    return errors
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -107,6 +165,8 @@ def main():
                     help="被校验的底图; 默认用项目根交付物 {楼层}_base.svg")
     ap.add_argument("--mapping", type=Path, default=None,
                     help="映射表副本; 指定后 coded_svg/spaces/核对页 按 shop_codes 的临时输出规则取同目录")
+    ap.add_argument("--shops-only", action="store_true",
+                    help="Reject all non-shop geometry and verify the tight canvas")
     ap.add_argument("--code-rule", default=None,
                     help="编号规则名 (NL/L/Lcad/B1); 试跑新口径时与 shop_codes 传同一个值")
     ns = ap.parse_args()
@@ -148,6 +208,23 @@ def main():
         chk(p.exists(), f"{k}: {p}")
     if fails:
         raise SystemExit("缺少产物, 后续检查中止")
+
+    if ns.shops_only:
+        svg_texts = [paths[name].read_text(encoding="utf-8") for name in ("base_svg", "coded_svg")]
+        for label, text in zip(("base", "coded"), svg_texts):
+            errors = shops_only_errors(text, level)
+            chk(not errors, f"{label} shops-only structure: {'; '.join(errors) if errors else 'OK'}")
+        if not fails:
+            roots = [ET.fromstring(text) for text in svg_texts]
+            geometry = [[(p.get("id"), p.get("d"), p.get("data-area-m2"))
+                         for p in root.iter("{http://www.w3.org/2000/svg}path")] for root in roots]
+            chk(geometry[0] == geometry[1], "Shop geometry matches between base and coded SVG")
+            chk(roots[0].get("viewBox") == roots[1].get("viewBox"), "Base and coded canvas match")
+        if fails:
+            if report_fp:
+                sys.stdout = sys.__stdout__
+                report_fp.close()
+            raise SystemExit(1)
 
     # ---- DXF 源头: 分区数 / 编号文字数 / 每个文字落位 ----
     print("\n--- DXF 源头核对 ---")
@@ -200,6 +277,14 @@ def main():
         chk(not outside, f"底图文字 {len(txt_pts)} 个均落在店铺红线内 (红线外: {len(outside)})")
     else:
         chk(not txt_pts, f"底图文字 {len(txt_pts)} 个 (无分区, 应为 0)")
+
+    # ---- 底图显示文字白名单口径 (2026-11-22 业务确认, PRD §7.2) ----
+    # 位置判据拦不住业态标注 (CAD 本来就写在铺位框里), 故补内容终审:
+    # 凡未列入 scripts/display_text.TEXT_DISPLAY_ALLOW 的文字一律不得进底图。
+    shown = re.findall(r'<text[^>]*>([^<]*)</text>', base)
+    denied = [s for s in shown if not dxf_to_svg.display_text_ok(s)]
+    chk(not denied, f"底图显示文字 {len(shown)} 条均在白名单内 "
+                    f"(越界: {denied[:5] or '无'}; 放行清单: {dxf_to_svg.TEXT_DISPLAY_ALLOW or '空'})")
 
     # ---- 带编码 SVG ----
     coded = paths["coded_svg"].read_text(encoding="utf-8")
@@ -257,9 +342,13 @@ def main():
         else:
             chk(False, "spaces.csv 无数据行 (本层无编号文字, 待设计方补号)")
     chk(all(r["level"] == level and r["category"] == "SHOP" for r in sp), "spaces.csv level/category 正确")
-    chk(all(re.fullmatch(rf"{level}-SHOP-\d+[A-Z]?", r["space_code"]) for r in sp),
+    # 后缀允许大小写: 管线输出已折叠为小写 (决策 9 / PRD §6.3), 但这里故意与平台契约
+    # app/backend/app/code_contract.py::SPACE_CODE_RE 取同一 pattern, 不把历史大写值判死。
+    chk(all(re.fullmatch(rf"{level}-SHOP-\d+[A-Za-z]?", r["space_code"]) for r in sp),
         f"spaces.csv 空间编码格式 {{楼层}}-SHOP-{{编号}} ({len(sp)} 行)")
     chk(len({r["space_code"] for r in sp}) == len(sp), "spaces.csv 空间编码唯一")
+    # 小写口径下精确串查重已等价于大小写不敏感; 仍显式查一遍, 防历史大写值回流时同一铺位两个写法
+    chk(len({r["space_code"].lower() for r in sp}) == len(sp), "spaces.csv 空间编码大小写不敏感唯一")
     chk(sorted(r["space_code"] for r in sp) == sorted(filled), "spaces.csv 与 SVG data-space-code 完全一致")
 
     # ---- 核对页 ----
